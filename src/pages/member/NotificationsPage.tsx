@@ -1,0 +1,320 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { User } from '@supabase/supabase-js'
+import EmptyState from '../../components/ui/EmptyState'
+import { getBackendErrorMessage } from '../../lib/errorMessage'
+import { supabaseIsConfigured } from '../../lib/supabase'
+import {
+  DEFAULT_NOTIFICATION_PREFS,
+  deleteNotification,
+  fetchMyNotifications,
+  fetchNotificationPreferences,
+  markAllNotificationsRead,
+  markNotificationRead,
+  saveNotificationPreferences,
+  type NotificationKind,
+  type NotificationPreferences,
+  type NotificationRow,
+} from '../../lib/trustAdminApi'
+
+type NotificationsPageProps = {
+  user: User | null
+}
+
+const KIND_LABELS: Record<NotificationKind, { label: string; className: string }> = {
+  join_request: { label: 'Collab request', className: 'tag tag-amber' },
+  join_decision: { label: 'Team update', className: 'tag tag-green' },
+  connection: { label: 'Connection', className: 'tag tag-cyan' },
+  comment_reply: { label: 'Reply', className: 'tag' },
+  verification: { label: 'Verification', className: 'tag tag-green' },
+  system: { label: 'System', className: 'tag tag-terracotta' },
+}
+
+const PREF_ITEMS: { key: keyof NotificationPreferences; label: string; hint: string }[] = [
+  { key: 'join_requests', label: 'Project join requests', hint: 'When someone asks to join your team or responds.' },
+  { key: 'connections', label: 'Connection requests', hint: 'When members want to connect with you.' },
+  { key: 'replies', label: 'Discussion replies', hint: 'When someone replies to your posts or comments.' },
+  { key: 'verification', label: 'Verification updates', hint: 'Status updates from community reviewers.' },
+  { key: 'events', label: 'Events & announcements', hint: 'Upcoming hackathons and community sessions.' },
+]
+
+function safeInternalHref(href: string | null | undefined): string {
+  if (!href || !href.startsWith('/') || href.startsWith('//')) return '/app/home'
+  return href
+}
+
+export default function NotificationsPage({ user }: NotificationsPageProps) {
+  const [items, setItems] = useState<NotificationRow[]>([])
+  const [prefs, setPrefs] = useState<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFS)
+  const [filter, setFilter] = useState<'all' | 'unread'>('all')
+  const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
+  const [isSavingPrefs, setIsSavingPrefs] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    if (!user || !supabaseIsConfigured) {
+      setIsLoading(false)
+      return
+    }
+    let active = true
+    setIsLoading(true)
+    setError('')
+
+    Promise.all([fetchMyNotifications(user.id), fetchNotificationPreferences(user.id)])
+      .then(([notifs, savedPrefs]) => {
+        if (!active) return
+        setItems(notifs)
+        setPrefs(savedPrefs)
+      })
+      .catch((caught) => {
+        if (active) setError(getBackendErrorMessage(caught, 'Could not load notifications right now.'))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => { active = false }
+  }, [user?.id])
+
+  if (!user) {
+    return (
+      <section className="page-shell wrap">
+        <EmptyState
+          title="Sign in to view notifications"
+          description="Track replies, collaboration requests, connections, and verification updates."
+          action={<Link to="/signin" className="button button-primary button-sm" style={{ marginTop: 8 }}>Sign in →</Link>}
+        />
+      </section>
+    )
+  }
+
+  const unreadCount = items.filter((n) => !n.is_read).length
+  const visibleItems = filter === 'unread' ? items.filter((n) => !n.is_read) : items
+
+  async function handleMarkRead(id: string) {
+    if (!user) return
+    setBusyId(id)
+    setError('')
+    try {
+      await markNotificationRead(id, user.id)
+      setItems((prev) => prev.map((row) => (row.id === id ? { ...row, is_read: true } : row)))
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not update notification.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleMarkAllRead() {
+    if (!user || unreadCount === 0) return
+    setBusyId('all')
+    setError('')
+    try {
+      await markAllNotificationsRead(user.id)
+      setItems((prev) => prev.map((row) => ({ ...row, is_read: true })))
+      setNotice('All notifications marked as read.')
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not mark notifications as read.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleDelete(id: string) {
+    if (!user) return
+    setBusyId(id)
+    setError('')
+    try {
+      await deleteNotification(id, user.id)
+      setItems((prev) => prev.filter((row) => row.id !== id))
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not remove notification.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleTogglePref(key: keyof NotificationPreferences) {
+    if (!user) return
+    const next = { ...prefs, [key]: !prefs[key] }
+    setPrefs(next)
+    setIsSavingPrefs(true)
+    setError('')
+    setNotice('')
+    try {
+      await saveNotificationPreferences(user.id, next)
+      setNotice('Notification preferences saved.')
+    } catch (caught) {
+      setPrefs(prefs)
+      setError(getBackendErrorMessage(caught, 'Could not save preferences.'))
+    } finally {
+      setIsSavingPrefs(false)
+    }
+  }
+
+  return (
+    <section className="page-shell wrap">
+      <div className="page-top-bar">
+        <div className="page-intro">
+          <p className="eyebrow">Member inbox</p>
+          <h1>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</h1>
+          <p>Stay on top of replies, team requests, connections, and verification decisions.</p>
+        </div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="button button-secondary button-sm"
+            disabled={unreadCount === 0 || busyId === 'all'}
+            onClick={() => { void handleMarkAllRead() }}
+          >
+            Mark all read
+          </button>
+          <Link to="/app/home" className="button button-ghost button-sm">Back to home</Link>
+        </div>
+      </div>
+
+      {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
+      {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
+
+      <div className="community-layout">
+        <aside className="community-sidebar">
+          <p className="eyebrow" style={{ margin: 0 }}>Preferences</p>
+          <p className="text-muted" style={{ fontSize: 12.5, margin: 0 }}>
+            Saved to your account. Used as delivery controls as email alerts roll out.
+          </p>
+          <div style={{ display: 'grid', gap: 10, marginTop: 4 }}>
+            {PREF_ITEMS.map((item) => (
+              <label
+                key={item.key}
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  cursor: isSavingPrefs ? 'wait' : 'pointer',
+                  fontSize: 13,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={prefs[item.key]}
+                  disabled={isSavingPrefs}
+                  onChange={() => { void handleTogglePref(item.key) }}
+                  style={{ marginTop: 3 }}
+                />
+                <span style={{ display: 'grid', gap: 2 }}>
+                  <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{item.label}</strong>
+                  <span className="text-muted" style={{ fontSize: 12 }}>{item.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </aside>
+
+        <div>
+          <div className="filter-bar" style={{ marginBottom: 16 }}>
+            <button
+              type="button"
+              className={`filter-chip ${filter === 'all' ? 'active' : ''}`}
+              onClick={() => setFilter('all')}
+            >
+              All ({items.length})
+            </button>
+            <button
+              type="button"
+              className={`filter-chip ${filter === 'unread' ? 'active' : ''}`}
+              onClick={() => setFilter('unread')}
+            >
+              Unread ({unreadCount})
+            </button>
+          </div>
+
+          {!supabaseIsConfigured ? (
+            <EmptyState
+              title="Connect Supabase to load notifications"
+              description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local."
+            />
+          ) : isLoading ? (
+            <EmptyState title="Loading notifications…" description="Fetching your recent activity." />
+          ) : visibleItems.length === 0 ? (
+            <EmptyState
+              title={filter === 'unread' ? 'You are all caught up' : 'No notifications yet'}
+              description={
+                filter === 'unread'
+                  ? 'Every notification has been read.'
+                  : 'Activity from replies, connections, and team requests will appear here.'
+              }
+            />
+          ) : (
+            <div style={{ display: 'grid', gap: 12 }}>
+              {visibleItems.map((item) => {
+                const badge = KIND_LABELS[item.kind] ?? KIND_LABELS.system
+                const href = safeInternalHref(item.href)
+                const isBusy = busyId === item.id
+
+                return (
+                  <article
+                    key={item.id}
+                    className="card"
+                    style={{
+                      display: 'grid',
+                      gap: 10,
+                      borderColor: item.is_read ? 'var(--border)' : 'var(--wave-blue)',
+                      background: item.is_read ? 'var(--bg-surface)' : 'rgba(82, 199, 235, 0.05)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span className={badge.className}>{badge.label}</span>
+                        {!item.is_read && <span className="tag tag-amber">Unread</span>}
+                      </div>
+                      <span className="text-muted" style={{ fontSize: 12 }}>
+                        {new Date(item.created_at).toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'grid', gap: 4 }}>
+                      <h3 style={{ fontSize: 17, margin: 0 }}>{item.title}</h3>
+                      {item.body && <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>{item.body}</p>}
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                      <Link
+                        to={href}
+                        className="button button-primary button-sm"
+                        onClick={() => {
+                          if (!item.is_read) void handleMarkRead(item.id)
+                        }}
+                      >
+                        Open →
+                      </Link>
+                      {!item.is_read && (
+                        <button
+                          type="button"
+                          className="button button-secondary button-sm"
+                          disabled={isBusy}
+                          onClick={() => { void handleMarkRead(item.id) }}
+                        >
+                          Mark read
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="button button-ghost button-sm"
+                        disabled={isBusy}
+                        onClick={() => { void handleDelete(item.id) }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -1,21 +1,92 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LEARNING_RESOURCES } from '../../data'
+import type { User } from '@supabase/supabase-js'
+import EmptyState from '../../components/ui/EmptyState'
+import { isSafeHttpUrl } from '../../lib/format'
+import { getBackendErrorMessage } from '../../lib/errorMessage'
+import {
+  fetchLearningResources,
+  fetchMyLearningProgress,
+  setLearningProgress,
+  type LearningProgressStatus,
+  type PublicLearningResource,
+} from '../../lib/hubsApi'
+import { supabaseIsConfigured } from '../../lib/supabase'
 
-export default function LearnPage() {
+const PROGRESS_OPTIONS: { value: LearningProgressStatus; label: string }[] = [
+  { value: 'saved', label: 'Saved' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'done', label: 'Done' },
+]
+
+export default function LearnPage({ user }: { user: User | null }) {
+  const [resources, setResources] = useState<PublicLearningResource[]>([])
+  const [progress, setProgress] = useState<Map<string, LearningProgressStatus>>(new Map())
   const [topicFilter, setTopicFilter] = useState('All')
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!supabaseIsConfigured) {
+      setIsLoading(false)
+      return
+    }
+    let active = true
+    setIsLoading(true)
+    setError('')
+
+    Promise.all([
+      fetchLearningResources(),
+      user ? fetchMyLearningProgress(user.id) : Promise.resolve(new Map<string, LearningProgressStatus>()),
+    ])
+      .then(([rows, progressMap]) => {
+        if (!active) return
+        setResources(rows)
+        setProgress(progressMap)
+      })
+      .catch((caught) => {
+        if (active) setError(getBackendErrorMessage(caught, 'Could not load learning resources right now.'))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => { active = false }
+  }, [user?.id])
 
   const topics = useMemo(() => {
-    const unique = new Set(LEARNING_RESOURCES.map((item) => item.topic))
+    const unique = new Set(resources.map((item) => item.topic))
     return ['All', ...unique]
-  }, [])
+  }, [resources])
 
   const visible = useMemo(() => {
-    if (topicFilter === 'All') return LEARNING_RESOURCES
-    return LEARNING_RESOURCES.filter((item) => item.topic === topicFilter)
-  }, [topicFilter])
+    if (topicFilter === 'All') return resources
+    return resources.filter((item) => item.topic === topicFilter)
+  }, [resources, topicFilter])
 
-  const featured = LEARNING_RESOURCES.find((r) => r.featured)
+  const featured = resources.find((r) => r.is_featured)
+  const doneCount = [...progress.values()].filter((s) => s === 'done').length
+
+  async function toggleProgress(resourceId: string, nextStatus: LearningProgressStatus) {
+    if (!user) return
+    const current = progress.get(resourceId) ?? null
+    const target = current === nextStatus ? null : nextStatus
+    setBusyId(resourceId)
+    setError('')
+
+    try {
+      await setLearningProgress(resourceId, user.id, target)
+      const updated = new Map(progress)
+      if (target === null) updated.delete(resourceId)
+      else updated.set(resourceId, target)
+      setProgress(updated)
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not save your progress right now.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   return (
     <section className="page-shell wrap">
@@ -28,57 +99,101 @@ export default function LearnPage() {
             roadmaps, and DSA practice so members can learn the basics and start shipping faster.
           </p>
         </div>
-        <Link to="/projects" className="button button-secondary button-sm">
-          Apply it in a project →
-        </Link>
-      </div>
-
-      {featured && (
-        <div
-          className="collab-banner"
-          style={{ marginBottom: 32, gridTemplateColumns: '1fr auto', alignItems: 'center' }}
-        >
-          <div>
-            <span className="tag tag-amber" style={{ marginBottom: 12 }}>Featured DSA roadmap</span>
-            <h2>{featured.title}</h2>
-            <p style={{ marginBottom: 0 }}>{featured.description}</p>
-          </div>
-          <a href={featured.url} target="_blank" rel="noreferrer" className="button button-primary">
-            Open DSA sheet ↗
-          </a>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          {user && (
+            <span className="tag tag-green">{doneCount} / {resources.length} completed</span>
+          )}
+          <Link to="/projects" className="button button-secondary button-sm">
+            Apply it in a project →
+          </Link>
         </div>
-      )}
-
-      <div className="chip-bar" role="group" aria-label="Filter learning resources by topic" style={{ marginBottom: 22 }}>
-        {topics.map((topic) => (
-          <button
-            key={topic}
-            type="button"
-            className={`filter-chip ${topicFilter === topic ? 'active' : ''}`}
-            onClick={() => setTopicFilter(topic)}
-          >
-            {topic}
-          </button>
-        ))}
       </div>
 
-      <div className="grid-3">
-        {visible.map((resource) => (
-          <article key={resource.title} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="tag-list">
-              <span className="tag tag-cyan">{resource.topic}</span>
-              <span className="tag">{resource.level}</span>
-            </div>
-            <h3>{resource.title}</h3>
-            <p>{resource.description}</p>
-            <div style={{ marginTop: 'auto', paddingTop: 10 }}>
-              <a href={resource.url} target="_blank" rel="noreferrer" className="text-link">
-                Open resource ↗
+      {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 20 }}>{error}</p>}
+
+      {!supabaseIsConfigured ? (
+        <EmptyState
+          title="Connect Supabase to load the learning hub"
+          description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view curated resources and track progress."
+        />
+      ) : isLoading ? (
+        <EmptyState title="Loading resources…" description="Fetching curated roadmaps and guides." />
+      ) : (
+        <>
+          {featured && isSafeHttpUrl(featured.url) && (
+            <div
+              className="collab-banner"
+              style={{ marginBottom: 32, gridTemplateColumns: '1fr auto', alignItems: 'center' }}
+            >
+              <div>
+                <span className="tag tag-amber" style={{ marginBottom: 12 }}>Featured DSA roadmap</span>
+                <h2>{featured.title}</h2>
+                <p style={{ marginBottom: 0 }}>{featured.description}</p>
+              </div>
+              <a href={featured.url} target="_blank" rel="noreferrer" className="button button-primary">
+                Open DSA sheet ↗
               </a>
             </div>
-          </article>
-        ))}
-      </div>
+          )}
+
+          {topics.length > 1 && (
+            <div className="chip-bar" role="group" aria-label="Filter learning resources by topic" style={{ marginBottom: 22 }}>
+              {topics.map((topic) => (
+                <button
+                  key={topic}
+                  type="button"
+                  className={`filter-chip ${topicFilter === topic ? 'active' : ''}`}
+                  onClick={() => setTopicFilter(topic)}
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="grid-3">
+            {visible.map((resource) => {
+              const myStatus = progress.get(resource.id)
+              const isBusy = busyId === resource.id
+
+              return (
+                <article key={resource.id} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div className="tag-list">
+                    <span className="tag tag-cyan">{resource.topic}</span>
+                    <span className="tag">{resource.level}</span>
+                  </div>
+                  <h3>{resource.title}</h3>
+                  <p>{resource.description}</p>
+
+                  {user && (
+                    <div className="chip-bar" role="group" aria-label={`Track progress for ${resource.title}`} style={{ marginTop: 4 }}>
+                      {PROGRESS_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          disabled={isBusy}
+                          className={`filter-chip ${myStatus === opt.value ? 'active' : ''}`}
+                          onClick={() => { void toggleProgress(resource.id, opt.value) }}
+                        >
+                          {myStatus === opt.value ? `✓ ${opt.label}` : opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{ marginTop: 'auto', paddingTop: 10 }}>
+                    {isSafeHttpUrl(resource.url) && (
+                      <a href={resource.url} target="_blank" rel="noreferrer" className="text-link">
+                        Open resource ↗
+                      </a>
+                    )}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </>
+      )}
     </section>
   )
 }

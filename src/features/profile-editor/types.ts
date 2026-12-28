@@ -31,6 +31,7 @@ export type PortfolioDraft = {
   name: string
   headline: string
   bio: string
+  avatarUrl: string
   skills: string
   memberRole: string
   interests: string
@@ -68,6 +69,7 @@ export const emptyDraft: PortfolioDraft = {
   name: '',
   headline: '',
   bio: '',
+  avatarUrl: '',
   skills: '',
   memberRole: 'builder',
   interests: '',

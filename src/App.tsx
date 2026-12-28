@@ -1,23 +1,40 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
-import AuthPanel from './features/auth/AuthPanel'
-import PortfolioBuilder from './features/profile-editor/PortfolioBuilder'
+import ErrorBoundary from './components/ui/ErrorBoundary'
+import EmptyState from './components/ui/EmptyState'
 import HomePage from './pages/public/HomePage'
-import MembersPage from './pages/community/MembersPage'
-import ProfilePage from './pages/community/ProfilePage'
-import ProjectsPage from './pages/community/ProjectsPage'
-import ProjectDetailPage from './pages/community/ProjectDetailPage'
-import AchievementsPage from './pages/community/AchievementsPage'
-import EventsPage from './pages/hubs/EventsPage'
-import LearnPage from './pages/hubs/LearnPage'
-import AboutPage from './pages/public/AboutPage'
-import CollaboratePage from './pages/public/CollaboratePage'
-import AppHomePage from './pages/member/AppHomePage'
-import { GuidelinesPage, PrivacyPage, TermsPage } from './pages/public/LegalPages'
 import { supabase } from './lib/supabase'
+
+// Route-level code splitting keeps initial mobile bundle lean.
+const AuthPanel = lazy(() => import('./features/auth/AuthPanel'))
+const PortfolioBuilder = lazy(() => import('./features/profile-editor/PortfolioBuilder'))
+const MembersPage = lazy(() => import('./pages/community/MembersPage'))
+const ProfilePage = lazy(() => import('./pages/community/ProfilePage'))
+const ProjectsPage = lazy(() => import('./pages/community/ProjectsPage'))
+const ProjectDetailPage = lazy(() => import('./pages/community/ProjectDetailPage'))
+const AchievementsPage = lazy(() => import('./pages/community/AchievementsPage'))
+const EventsPage = lazy(() => import('./pages/hubs/EventsPage'))
+const LearnPage = lazy(() => import('./pages/hubs/LearnPage'))
+const CommunityPage = lazy(() => import('./pages/community/CommunityPage'))
+const PostDetailPage = lazy(() => import('./pages/community/PostDetailPage'))
+const AboutPage = lazy(() => import('./pages/public/AboutPage'))
+const CollaboratePage = lazy(() => import('./pages/public/CollaboratePage'))
+const AppHomePage = lazy(() => import('./pages/member/AppHomePage'))
+const NotificationsPage = lazy(() => import('./pages/member/NotificationsPage'))
+const VerificationPage = lazy(() => import('./pages/member/VerificationPage'))
+const AdminPage = lazy(() => import('./pages/admin/AdminPage'))
+const GuidelinesPage = lazy(() =>
+  import('./pages/public/LegalPages').then((m) => ({ default: m.GuidelinesPage })),
+)
+const PrivacyPage = lazy(() =>
+  import('./pages/public/LegalPages').then((m) => ({ default: m.PrivacyPage })),
+)
+const TermsPage = lazy(() =>
+  import('./pages/public/LegalPages').then((m) => ({ default: m.TermsPage })),
+)
 
 const LEGACY_HASH_MAP: Record<string, string> = {
   home: '/',
@@ -57,6 +74,14 @@ function ScrollAndLegacyRedirect() {
   return null
 }
 
+function RouteFallback() {
+  return (
+    <section className="page-shell wrap">
+      <EmptyState title="Loading…" description="Preparing this page." />
+    </section>
+  )
+}
+
 function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolean }) {
   const navigate = useNavigate()
 
@@ -71,33 +96,44 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
       <ScrollAndLegacyRedirect />
       <Navbar user={user} />
       <main className="app-main">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/members" element={<MembersPage />} />
-          <Route path="/members/:slug" element={<ProfilePage />} />
-          <Route path="/projects" element={<ProjectsPage />} />
-          <Route path="/projects/:id" element={<ProjectDetailPage />} />
-          <Route path="/achievements" element={<AchievementsPage />} />
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/learn" element={<LearnPage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/collaborate" element={<CollaboratePage />} />
-          <Route path="/guidelines" element={<GuidelinesPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
+        <ErrorBoundary>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/members" element={<MembersPage />} />
+              <Route path="/members/:slug" element={<ProfilePage user={user} />} />
+              <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/projects/:id" element={<ProjectDetailPage user={user} />} />
+              <Route path="/achievements" element={<AchievementsPage />} />
+              <Route path="/community" element={<CommunityPage user={user} />} />
+              <Route path="/community/posts/:id" element={<PostDetailPage user={user} />} />
+              <Route path="/community/:slug" element={<CommunityPage user={user} />} />
+              <Route path="/events" element={<EventsPage user={user} />} />
+              <Route path="/event" element={<Navigate to="/events" replace />} />
+              <Route path="/learn" element={<LearnPage user={user} />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/collaborate" element={<CollaboratePage />} />
+              <Route path="/guidelines" element={<GuidelinesPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
 
-          <Route path="/signin" element={<AuthPanel key="sign-in" initialMode="sign-in" />} />
-          <Route path="/signup" element={<AuthPanel key="sign-up" initialMode="sign-up" />} />
-          <Route path="/reset-password" element={<AuthPanel key="update-password" initialMode="update-password" />} />
+              <Route path="/signin" element={<AuthPanel key="sign-in" initialMode="sign-in" />} />
+              <Route path="/signup" element={<AuthPanel key="sign-up" initialMode="sign-up" />} />
+              <Route path="/reset-password" element={<AuthPanel key="update-password" initialMode="update-password" />} />
 
-          <Route path="/app/home" element={<AppHomePage user={user} />} />
-          <Route path="/dashboard" element={<Navigate to="/app/home" replace />} />
-          <Route path="/profile/edit" element={<PortfolioBuilder user={user} />} />
-          <Route path="/portfolio-builder" element={<Navigate to="/profile/edit" replace />} />
-          <Route path="/search" element={<Navigate to="/members" replace />} />
+              <Route path="/app/home" element={<AppHomePage user={user} />} />
+              <Route path="/app/notifications" element={<NotificationsPage user={user} />} />
+              <Route path="/app/verification" element={<VerificationPage user={user} />} />
+              <Route path="/admin" element={<AdminPage user={user} />} />
+              <Route path="/dashboard" element={<Navigate to="/app/home" replace />} />
+              <Route path="/profile/edit" element={<PortfolioBuilder user={user} />} />
+              <Route path="/portfolio-builder" element={<Navigate to="/profile/edit" replace />} />
+              <Route path="/search" element={<Navigate to="/members" replace />} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <Footer />
     </div>

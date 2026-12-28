@@ -173,7 +173,7 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
 
       <div className="builder-layout">
         <form className="builder-form" onSubmit={handleFormSubmit}>
-          <AboutSection draft={draft} onChange={updateField} />
+          <AboutSection draft={draft} userId={user?.id} onChange={updateField} />
 
           <ProjectsSection
             projects={draft.projects}

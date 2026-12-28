@@ -1,4 +1,4 @@
-import { getProjectStatusClass, getProjectStatusLabel } from '../../lib/format'
+import { getProjectStatusClass, getProjectStatusLabel, isSafeHttpUrl } from '../../lib/format'
 import { splitCsv, type PortfolioDraft } from './types'
 
 type LivePreviewProps = {
@@ -18,7 +18,11 @@ export default function LivePreview({ draft }: LivePreviewProps) {
       <div className="portfolio-sheet">
         <div className="portfolio-sheet-intro">
           <div className="avatar-circle">
-            {draft.name.trim() ? draft.name.trim().charAt(0).toUpperCase() : 'Y'}
+            {isSafeHttpUrl(draft.avatarUrl) ? (
+              <img src={draft.avatarUrl} alt={draft.name || 'Profile avatar'} />
+            ) : (
+              draft.name.trim() ? draft.name.trim().charAt(0).toUpperCase() : 'Y'
+            )}
           </div>
           <h2>{draft.name || 'Your name'}</h2>
           <p className="portfolio-headline">{draft.headline || 'Your headline or focus area'}</p>

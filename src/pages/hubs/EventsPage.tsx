@@ -1,7 +1,93 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { STARTER_EVENTS } from '../../data'
+import type { User } from '@supabase/supabase-js'
+import EmptyState from '../../components/ui/EmptyState'
+import { isSafeHttpUrl } from '../../lib/format'
+import { getBackendErrorMessage } from '../../lib/errorMessage'
+import {
+  fetchEventRsvpCounts,
+  fetchMyEventRsvps,
+  fetchPublishedEvents,
+  setEventRsvp,
+  type EventRsvpCounts,
+  type EventRsvpStatus,
+  type PublicEvent,
+} from '../../lib/hubsApi'
+import { supabaseIsConfigured } from '../../lib/supabase'
 
-export default function EventsPage() {
+function formatEventType(value: string): string {
+  return value.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase())
+}
+
+function formatFormat(value: PublicEvent['format']): string {
+  if (value === 'in_person') return 'In person'
+  if (value === 'hybrid') return 'Online & In-person'
+  return 'Online'
+}
+
+export default function EventsPage({ user }: { user: User | null }) {
+  const [events, setEvents] = useState<PublicEvent[]>([])
+  const [counts, setCounts] = useState<Map<string, EventRsvpCounts>>(new Map())
+  const [myRsvps, setMyRsvps] = useState<Map<string, EventRsvpStatus>>(new Map())
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!supabaseIsConfigured) {
+      setIsLoading(false)
+      return
+    }
+    let active = true
+    setIsLoading(true)
+    setError('')
+
+    fetchPublishedEvents()
+      .then(async (rows) => {
+        if (!active) return
+        setEvents(rows)
+        const ids = rows.map((e) => e.id)
+        const [countMap, rsvpMap] = await Promise.all([
+          fetchEventRsvpCounts(ids),
+          user ? fetchMyEventRsvps(user.id) : Promise.resolve(new Map<string, EventRsvpStatus>()),
+        ])
+        if (!active) return
+        setCounts(countMap)
+        setMyRsvps(rsvpMap)
+      })
+      .catch((caught) => {
+        if (active) setError(getBackendErrorMessage(caught, 'Could not load events right now.'))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => { active = false }
+  }, [user?.id])
+
+  async function toggleRsvp(eventId: string, nextStatus: EventRsvpStatus) {
+    if (!user) return
+    const current = myRsvps.get(eventId) ?? null
+    const target = current === nextStatus ? null : nextStatus
+    setBusyId(eventId)
+    setError('')
+
+    try {
+      await setEventRsvp(eventId, user.id, target)
+      const updated = new Map(myRsvps)
+      if (target === null) updated.delete(eventId)
+      else updated.set(eventId, target)
+      setMyRsvps(updated)
+
+      const freshCounts = await fetchEventRsvpCounts(events.map((e) => e.id))
+      setCounts(freshCounts)
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not update your RSVP right now.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   return (
     <section className="page-shell wrap">
       <div className="page-top-bar">
@@ -9,8 +95,8 @@ export default function EventsPage() {
           <p className="eyebrow" style={{ color: 'var(--accent-terracotta)' }}>Events &amp; hackathons</p>
           <h1>Build together on a deadline.</h1>
           <p>
-            Join workshops, project-building sessions, and open hackathons. Form a team with Next Wave members,
-            ship a working prototype, and share what you learned afterward.
+            Join workshops, project-building sessions, and open hackathons. Mark what you’re interested in
+            or attending so the community can team up.
           </p>
         </div>
         <Link to="/collaborate" className="button button-secondary button-sm">
@@ -18,42 +104,94 @@ export default function EventsPage() {
         </Link>
       </div>
 
-      <div className="grid-3">
-        {STARTER_EVENTS.map((event) => (
-          <article key={event.title} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div className="tag-list">
-              <span className="tag tag-terracotta">{event.type}</span>
-              <span className="tag">{event.format}</span>
-            </div>
-            <h3>{event.title}</h3>
-            <p>{event.description}</p>
-            <div style={{ marginTop: 'auto', paddingTop: 10 }}>
-              {event.internal ? (
-                <Link to={event.url} className="button button-secondary button-sm">
-                  {event.cta} →
-                </Link>
-              ) : (
-                <a href={event.url} target="_blank" rel="noreferrer" className="button button-primary button-sm">
-                  {event.cta} ↗
-                </a>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
+      {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 20 }}>{error}</p>}
 
-      <div className="prose-panel" style={{ marginTop: 32, maxWidth: '100%' }}>
-        <div>
-          <p className="eyebrow">Coming in Phase 2</p>
-          <h2>Live community event calendar &amp; RSVPs</h2>
-          <p>
-            We are moving curated community events, registration deadlines, and member RSVPs directly into
-            Supabase so organizers and leads can post upcoming workshops and hackathons right here. In the
-            meantime, reach out to our leads on the <Link to="/collaborate" className="text-link">Collaborate page</Link> to
-            announce an event or find a hackathon team.
-          </p>
+      {!supabaseIsConfigured ? (
+        <EmptyState
+          title="Connect Supabase to load live events"
+          description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view events and RSVP."
+        />
+      ) : isLoading ? (
+        <EmptyState title="Loading events…" description="Fetching published hackathons and community sessions." />
+      ) : events.length === 0 ? (
+        <EmptyState
+          title="No upcoming events posted yet"
+          description="Check back soon or contact our leads to co-host a workshop, hackathon, or project-building session."
+          action={
+            <Link to="/collaborate" className="button button-secondary button-sm" style={{ marginTop: 6 }}>
+              Contact leads →
+            </Link>
+          }
+        />
+      ) : (
+        <div className="grid-3">
+          {events.map((event) => {
+            const eventCounts = counts.get(event.id) ?? { interested_count: 0, going_count: 0 }
+            const myStatus = myRsvps.get(event.id)
+            const isBusy = busyId === event.id
+
+            return (
+              <article key={event.id} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div className="tag-list">
+                  <span className="tag tag-terracotta">{formatEventType(event.event_type)}</span>
+                  <span className="tag">{formatFormat(event.format)}</span>
+                  {event.is_featured && <span className="tag tag-amber">Featured</span>}
+                </div>
+
+                <h3>{event.title}</h3>
+                <p>{event.description}</p>
+
+                <div className="text-muted" style={{ fontSize: 12.5 }}>
+                  <span>By {event.organizer}</span>
+                  {event.start_at && <span> · {new Date(event.start_at).toLocaleDateString()}</span>}
+                  {event.registration_deadline && (
+                    <span> · Deadline {new Date(event.registration_deadline).toLocaleDateString()}</span>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                  {user ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        className={`filter-chip ${myStatus === 'interested' ? 'active' : ''}`}
+                        onClick={() => { void toggleRsvp(event.id, 'interested') }}
+                      >
+                        ★ Interested ({eventCounts.interested_count})
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        className={`filter-chip ${myStatus === 'going' ? 'active' : ''}`}
+                        onClick={() => { void toggleRsvp(event.id, 'going') }}
+                      >
+                        ✓ Going ({eventCounts.going_count})
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-muted" style={{ fontSize: 12.5 }}>
+                      {eventCounts.interested_count} interested · {eventCounts.going_count} going
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ marginTop: 'auto', paddingTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                  {isSafeHttpUrl(event.registration_url) ? (
+                    <a href={event.registration_url} target="_blank" rel="noreferrer" className="button button-primary button-sm">
+                      {event.cta_label} ↗
+                    </a>
+                  ) : !user ? (
+                    <Link to="/signin" className="button button-secondary button-sm">
+                      Sign in to RSVP →
+                    </Link>
+                  ) : null}
+                </div>
+              </article>
+            )
+          })}
         </div>
-      </div>
+      )}
     </section>
   )
 }

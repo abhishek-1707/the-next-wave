@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import {
   fetchProjectById,
@@ -10,13 +11,41 @@ import {
   type PublicProfile,
   type PublicProject,
 } from '../../lib/communityApi'
+import {
+  createProjectUpdate,
+  deleteProjectUpdate,
+  fetchMyJoinRequest,
+  fetchProjectJoinRequests,
+  fetchProjectMembers,
+  fetchProjectUpdates,
+  getUpdateTypeClass,
+  getUpdateTypeLabel,
+  respondToJoinRequest,
+  submitJoinRequest,
+  withdrawJoinRequest,
+  type LinkedProjectMember,
+  type ProjectJoinRequest,
+  type ProjectUpdate,
+  type ProjectUpdateType,
+} from '../../lib/collaborationApi'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabaseIsConfigured } from '../../lib/supabase'
 
-export default function ProjectDetailPage() {
+export default function ProjectDetailPage({ user }: { user: User | null }) {
   const { id = '' } = useParams()
   const [project, setProject] = useState<PublicProject | null>(null)
-  const [author, setAuthor] = useState<PublicProfile | null>(null)
+  const [profiles, setProfiles] = useState<PublicProfile[]>([])
+  const [linkedMembers, setLinkedMembers] = useState<LinkedProjectMember[]>([])
+  const [updates, setUpdates] = useState<ProjectUpdate[]>([])
+  const [joinRequests, setJoinRequests] = useState<ProjectJoinRequest[]>([])
+  const [myRequest, setMyRequest] = useState<ProjectJoinRequest | null>(null)
+
+  const [desiredRole, setDesiredRole] = useState('Contributor')
+  const [joinMessage, setJoinMessage] = useState('')
+  const [updateType, setUpdateType] = useState<ProjectUpdateType>('progress')
+  const [updateTitle, setUpdateTitle] = useState('')
+  const [updateBody, setUpdateBody] = useState('')
+  const [notice, setNotice] = useState('')
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
 
@@ -27,13 +56,29 @@ export default function ProjectDetailPage() {
     }
     let active = true
     setIsLoading(true)
+    setError('')
 
-    Promise.all([fetchProjectById(id), fetchPublicProfiles()])
-      .then(([proj, profiles]) => {
+    Promise.all([
+      fetchProjectById(id),
+      fetchPublicProfiles().catch(() => []),
+      fetchProjectMembers(id).catch(() => []),
+      fetchProjectUpdates(id).catch(() => []),
+    ])
+      .then(async ([proj, profileRows, memberRows, updateRows]) => {
         if (!active) return
         setProject(proj)
-        if (proj) {
-          setAuthor(profiles.find((p) => p.id === proj.user_id) ?? null)
+        setProfiles(profileRows)
+        setLinkedMembers(memberRows)
+        setUpdates(updateRows)
+
+        if (proj && user) {
+          if (user.id === proj.user_id) {
+            const reqs = await fetchProjectJoinRequests(proj.id).catch(() => [])
+            if (active) setJoinRequests(reqs)
+          } else {
+            const mine = await fetchMyJoinRequest(proj.id, user.id).catch(() => null)
+            if (active) setMyRequest(mine)
+          }
         }
       })
       .catch((caught) => {
@@ -44,7 +89,93 @@ export default function ProjectDetailPage() {
       })
 
     return () => { active = false }
-  }, [id])
+  }, [id, user?.id])
+
+  const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
+  const author = project ? profilesById.get(project.user_id) : undefined
+  const isOwner = Boolean(user && project && user.id === project.user_id)
+  const isLinkedMember = Boolean(user && linkedMembers.some((m) => m.profile_id === user.id))
+  const canPostUpdate = isOwner || isLinkedMember
+
+  async function handleJoinSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (!user || !project) return
+    setError('')
+    setNotice('')
+    try {
+      const created = await submitJoinRequest({
+        projectId: project.id,
+        applicantId: user.id,
+        desiredRole,
+        message: joinMessage,
+      })
+      setMyRequest(created)
+      setJoinMessage('')
+      setNotice('Collaboration request sent to the project lead.')
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not send collaboration request.'))
+    }
+  }
+
+  async function handleWithdraw() {
+    if (!myRequest) return
+    setError('')
+    try {
+      await withdrawJoinRequest(myRequest.id)
+      setMyRequest({ ...myRequest, status: 'withdrawn' })
+      setNotice('Request withdrawn.')
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not withdraw request.'))
+    }
+  }
+
+  async function handleRespond(requestId: string, decision: 'accepted' | 'declined') {
+    if (!project) return
+    setError('')
+    try {
+      await respondToJoinRequest(requestId, decision)
+      setJoinRequests((prev) => prev.map((r) => (r.id === requestId ? { ...r, status: decision } : r)))
+      if (decision === 'accepted') {
+        const refreshed = await fetchProjectMembers(project.id)
+        setLinkedMembers(refreshed)
+        setNotice('Teammate accepted and added to linked project members.')
+      } else {
+        setNotice('Request declined.')
+      }
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not update request.'))
+    }
+  }
+
+  async function handlePostUpdate(event: FormEvent) {
+    event.preventDefault()
+    if (!user || !project) return
+    setError('')
+    try {
+      const created = await createProjectUpdate({
+        projectId: project.id,
+        authorId: user.id,
+        updateType,
+        title: updateTitle,
+        body: updateBody,
+      })
+      setUpdates((prev) => [created, ...prev])
+      setUpdateTitle('')
+      setUpdateBody('')
+      setNotice('Timeline update posted.')
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not post update.'))
+    }
+  }
+
+  async function handleDeleteUpdate(updateId: string) {
+    try {
+      await deleteProjectUpdate(updateId)
+      setUpdates((prev) => prev.filter((u) => u.id !== updateId))
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not delete update.'))
+    }
+  }
 
   if (!supabaseIsConfigured) {
     return (
@@ -66,15 +197,6 @@ export default function ProjectDetailPage() {
     )
   }
 
-  if (error) {
-    return (
-      <section className="page-shell wrap">
-        <Link to="/projects" className="breadcrumb">← Back to projects</Link>
-        <EmptyState title="Could not load project" description={error} variant="error" />
-      </section>
-    )
-  }
-
   if (!project) {
     return (
       <section className="page-shell wrap">
@@ -84,13 +206,17 @@ export default function ProjectDetailPage() {
     )
   }
 
-  const members = (project.team_members ?? []).filter((m) => m.name || m.contribution)
+  const staticMembers = (project.team_members ?? []).filter((m) => m.name || m.contribution)
+  const pendingRequests = joinRequests.filter((r) => r.status === 'pending')
 
   return (
-    <section className="page-shell wrap">
+    <section className="page-shell wrap" style={{ maxWidth: 960 }}>
       <Link to="/projects" className="breadcrumb">← Back to projects</Link>
 
-      <article className="prose-panel" style={{ maxWidth: 920 }}>
+      {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
+      {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
+
+      <article className="prose-panel" style={{ maxWidth: '100%', marginBottom: 28 }}>
         <div className="tag-list">
           <span className={getProjectStatusClass(project.project_status)}>
             {getProjectStatusLabel(project.project_status)}
@@ -106,7 +232,7 @@ export default function ProjectDetailPage() {
           <h1 style={{ fontSize: 'clamp(28px, 4vw, 42px)', marginBottom: 10 }}>{project.title}</h1>
           {author && (
             <p className="text-muted" style={{ margin: 0 }}>
-              Posted by{' '}
+              Led by{' '}
               <Link to={`/members/${author.slug}`} className="text-link">
                 {author.display_name}
               </Link>
@@ -150,11 +276,29 @@ export default function ProjectDetailPage() {
           </div>
         )}
 
-        {members.length > 0 && (
+        {(linkedMembers.length > 0 || staticMembers.length > 0) && (
           <div>
-            <h2>Team contributions</h2>
+            <h2>Team &amp; contributions</h2>
             <div className="grid-2" style={{ marginTop: 10 }}>
-              {members.map((member, index) => (
+              {linkedMembers.map((member) => {
+                const prof = member.profile_id ? profilesById.get(member.profile_id) : undefined
+                return (
+                  <div key={member.id} className="lead-mini-card">
+                    <b>
+                      {prof ? (
+                        <Link to={`/members/${prof.slug}`} className="text-link">{prof.display_name}</Link>
+                      ) : member.display_name}
+                    </b>
+                    <span>{member.role}{member.is_lead ? ' · Lead' : ''}</span>
+                    {member.contribution && (
+                      <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                        {member.contribution}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+              {staticMembers.map((member, index) => (
                 <div key={`${member.name}-${index}`} className="lead-mini-card">
                   <b>{member.name || 'Team member'}</b>
                   <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
@@ -179,11 +323,165 @@ export default function ProjectDetailPage() {
           )}
           {author && (
             <Link to={`/members/${author.slug}`} className="button button-ghost">
-              View creator profile
+              View lead profile
             </Link>
           )}
         </div>
       </article>
+
+      {/* Owner: Incoming join requests */}
+      {isOwner && pendingRequests.length > 0 && (
+        <div className="detail-section">
+          <h2>Collaboration requests <span className="detail-count">{pendingRequests.length}</span></h2>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {pendingRequests.map((req) => {
+              const applicant = profilesById.get(req.applicant_id)
+              return (
+                <article key={req.id} className="card" style={{ display: 'grid', gap: 10 }}>
+                  <div className="post-card-meta">
+                    <span className="tag tag-amber">{req.desired_role}</span>
+                    <strong>
+                      {applicant ? (
+                        <Link to={`/members/${applicant.slug}`} className="text-link">{applicant.display_name}</Link>
+                      ) : 'Community member'}
+                    </strong>
+                    <span>· {new Date(req.created_at).toLocaleDateString()}</span>
+                  </div>
+                  {req.message && <p>{req.message}</p>}
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" className="button button-primary button-sm" onClick={() => { void handleRespond(req.id, 'accepted') }}>
+                      Accept &amp; add to team
+                    </button>
+                    <button type="button" className="button button-ghost button-sm" onClick={() => { void handleRespond(req.id, 'declined') }}>
+                      Decline
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Visitor: Request to join */}
+      {user && !isOwner && !isLinkedMember && (project.project_status === 'recruiting' || project.project_status === 'idea' || project.project_status === 'building') && (
+        <div className="detail-section">
+          <h2>Collaborate on this project</h2>
+          {myRequest?.status === 'pending' ? (
+            <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <span className="tag tag-amber" style={{ marginBottom: 6 }}>Request pending</span>
+                <p style={{ margin: 0 }}>Applied as <strong>{myRequest.desired_role}</strong>.</p>
+              </div>
+              <button type="button" className="button button-ghost button-sm" onClick={() => { void handleWithdraw() }}>
+                Withdraw request
+              </button>
+            </div>
+          ) : (
+            <form className="post-composer" onSubmit={handleJoinSubmit}>
+              <label className="field-label">
+                Role you’d like to help with
+                <input
+                  className="field-input"
+                  required
+                  maxLength={60}
+                  value={desiredRole}
+                  onChange={(e) => setDesiredRole(e.target.value)}
+                  placeholder="e.g. Frontend Dev, UI Designer, Hardware"
+                />
+              </label>
+              <label className="field-label">
+                Short note to the lead
+                <textarea
+                  className="field-textarea"
+                  rows={2}
+                  maxLength={600}
+                  value={joinMessage}
+                  onChange={(e) => setJoinMessage(e.target.value)}
+                  placeholder="Share relevant skills or why you're excited to join."
+                />
+              </label>
+              <button type="submit" className="button button-primary button-sm" style={{ justifySelf: 'start' }}>
+                Request to join →
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* Project timeline updates */}
+      <div className="detail-section">
+        <h2>Project timeline <span className="detail-count">{updates.length}</span></h2>
+
+        {canPostUpdate && (
+          <form className="post-composer" onSubmit={handlePostUpdate}>
+            <div className="form-grid-2">
+              <label className="field-label">
+                Update title
+                <input
+                  className="field-input"
+                  required
+                  minLength={3}
+                  maxLength={140}
+                  value={updateTitle}
+                  onChange={(e) => setUpdateTitle(e.target.value)}
+                  placeholder="e.g. Shipped MVP authentication & API"
+                />
+              </label>
+              <label className="field-label">
+                Update type
+                <select className="field-select" value={updateType} onChange={(e) => setUpdateType(e.target.value as ProjectUpdateType)}>
+                  <option value="progress">Progress</option>
+                  <option value="milestone">Milestone</option>
+                  <option value="demo">Demo</option>
+                  <option value="blocker">Blocker</option>
+                </select>
+              </label>
+            </div>
+            <label className="field-label">
+              Details
+              <textarea
+                className="field-textarea"
+                rows={3}
+                required
+                maxLength={2000}
+                value={updateBody}
+                onChange={(e) => setUpdateBody(e.target.value)}
+                placeholder="Share what changed, what broke, or what's next."
+              />
+            </label>
+            <button type="submit" className="button button-primary button-sm" style={{ justifySelf: 'start' }}>
+              Post update →
+            </button>
+          </form>
+        )}
+
+        {updates.length === 0 ? (
+          <EmptyState title="No timeline updates yet" description="Milestones, demos, and progress notes posted by the team will appear here." />
+        ) : (
+          <div style={{ display: 'grid', gap: 12 }}>
+            {updates.map((upd) => {
+              const updAuthor = profilesById.get(upd.author_id)
+              return (
+                <article key={upd.id} className="comment-card">
+                  <div className="post-card-meta">
+                    <span className={getUpdateTypeClass(upd.update_type)}>{getUpdateTypeLabel(upd.update_type)}</span>
+                    <strong>{updAuthor ? updAuthor.display_name : 'Team member'}</strong>
+                    <span>· {new Date(upd.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: 17 }}>{upd.title}</h3>
+                  <p className="post-body-full" style={{ fontSize: 14 }}>{upd.body}</p>
+                  {(user?.id === upd.author_id || isOwner) && (
+                    <button type="button" className="auth-link-btn" style={{ fontSize: 12, color: 'var(--status-danger)', justifySelf: 'start' }} onClick={() => { void handleDeleteUpdate(upd.id) }}>
+                      Delete
+                    </button>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </section>
   )
 }

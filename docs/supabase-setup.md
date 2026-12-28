@@ -25,9 +25,17 @@ Open the SQL Editor in Supabase and run these files in order:
 2. `supabase/migrations/20261222000200_self_publishing.sql` — Removes the blocking moderation trigger and enables **self-publishing** (`status = 'approved'`).
 3. `supabase/migrations/20261222000300_project_team_contributions.sql` — Adds `projects.team_members` (`jsonb`).
 4. `supabase/migrations/20261222000400_validate_team_contributions.sql` — Enforces shape/size validation on `team_members` (max 20 entries, `{ name, contribution }`).
-5. `supabase/migrations/20261228000100_community_profiles_and_fields.sql` — Adds profile visibility (`public` / `members` / `private`), `verification_level` (protected by trigger so only admins can change it), `member_role`, `interests`, `external_links`, and project `project_status`, `roles_needed`, `topics`, plus `updated_at` triggers.
+5. `supabase/migrations/20261228000100_community_profiles_and_fields.sql` — Adds profile visibility (`public` / `members` / `private`), `verification_level` (protected by trigger), `member_role`, `interests`, `external_links`, and project `project_status`, `roles_needed`, `topics`, plus `updated_at` triggers.
+6. `supabase/migrations/20261228000200_database_hardening.sql` — Hardens `protect_profile_verification()` for SQL Editor / `service_role`, adds URL/JSON/role/array constraints, guards `rejected` status, adds feed indexes, and creates the transactional `publish_my_portfolio(...)` RPC preserving existing profile slugs.
+7. `supabase/migrations/20261228000300_storage_buckets.sql` — Creates Storage buckets (`avatars`, `project-media`, `event-banners`, `achievement-evidence`, and strictly private `verification-docs`) with MIME/size caps and owner/admin RLS policies.
+8. `supabase/migrations/20261228000400_security_advisor_fixes.sql` — Revokes unused `EXECUTE` grants on trigger functions and `anon` execute on `is_admin()`.
+9. `supabase/migrations/20261228000500_phase2_hubs_and_fts.sql` — Enables `pg_trgm`, adds `events`, `event_rsvps`, `learning_paths`, `learning_resources`, `user_learning_progress` with RLS, seeds starter hubs, and adds PostgreSQL full-text search indexes + `search_community()` RPC.
+10. `supabase/migrations/20261228000600_publish_rpc_avatar_url.sql` — Adds `profiles.avatar_url` persistence to `publish_my_portfolio()`.
+11. `supabase/migrations/20261228000700_phase3a_community.sql` — Creates Phase 3A community tables (`communities` seeded with 10 topics, `community_members`, `posts`, `comments`, `reactions`, `bookmarks`, `reports`, `user_blocks`), moderation/hierarchy guards, aggregate RPCs, and adds `posts` to `search_community()`.
+12. `supabase/migrations/20261228000800_phase3b_collaboration.sql` — Creates Phase 3B collaboration tables (`project_members`, `project_join_requests`, `project_updates`, `connections`) and atomic `respond_to_join_request()` RPC.
+13. `supabase/migrations/20261228000900_phase3c_trust_admin.sql` — Expands `user_roles` (`admin`, `moderator`, `event_organizer`, `mentor`, `organization`), adds `is_moderator_or_admin()`, `audit_logs`, `notifications`, `notification_preferences` (+ triggers), `verification_requests`, and atomic `review_verification_request()` RPC.
 
-> The frontend automatically falls back to base columns if migration `20261228000100` hasn't been run yet, so existing databases keep working while you upgrade.
+> All 13 migrations are already applied to the hosted `the-next-wave` project (`tifgdbfnxjviqxradree`) — 25 public tables, all with RLS enabled.
 
 ## 3. Add the first administrator
 

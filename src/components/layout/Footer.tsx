@@ -18,6 +18,7 @@ export default function Footer() {
           <div className="footer-col">
             <h4>Explore</h4>
             <ul>
+              <li><Link to="/community">Community feed</Link></li>
               <li><Link to="/members">Members directory</Link></li>
               <li><Link to="/projects">Projects &amp; teams</Link></li>
               <li><Link to="/achievements">Achievements</Link></li>

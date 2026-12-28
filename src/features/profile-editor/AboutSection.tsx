@@ -1,13 +1,42 @@
+import { useState, type ChangeEvent } from 'react'
 import { COMMUNITY_TOPICS } from '../../data'
+import { isSafeHttpUrl } from '../../lib/format'
+import { removePublicStorageUrl, uploadAvatarImage } from '../../lib/storageApi'
+import { getBackendErrorMessage } from '../../lib/errorMessage'
 import type { ProfileVisibility } from '../../lib/types'
 import type { PortfolioDraft } from './types'
 
 type AboutSectionProps = {
   draft: PortfolioDraft
+  userId?: string
   onChange: <K extends keyof PortfolioDraft>(field: K, value: PortfolioDraft[K]) => void
 }
 
-export default function AboutSection({ draft, onChange }: AboutSectionProps) {
+export default function AboutSection({ draft, userId, onChange }: AboutSectionProps) {
+  const [isUploading, setIsUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
+
+  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !userId) return
+
+    setIsUploading(true)
+    setUploadError('')
+    const previousUrl = draft.avatarUrl
+    try {
+      const publicUrl = await uploadAvatarImage(userId, file)
+      onChange('avatarUrl', publicUrl)
+      if (previousUrl && previousUrl !== publicUrl) {
+        void removePublicStorageUrl('avatars', previousUrl).catch(() => {})
+      }
+    } catch (caught) {
+      setUploadError(getBackendErrorMessage(caught, 'Could not upload profile photo.'))
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
   return (
     <section className="form-section">
       <div className="form-section-title">
@@ -15,6 +44,45 @@ export default function AboutSection({ draft, onChange }: AboutSectionProps) {
         <div>
           <h2>About you</h2>
           <p>Introduce yourself to peers, collaborators, and mentors.</p>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <div className="avatar-circle avatar-circle-lg" aria-hidden="true">
+          {isSafeHttpUrl(draft.avatarUrl) ? (
+            <img src={draft.avatarUrl} alt={draft.name || 'Profile avatar'} />
+          ) : (
+            draft.name.trim() ? draft.name.trim().charAt(0).toUpperCase() : 'Y'
+          )}
+        </div>
+        <div style={{ display: 'grid', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {userId ? (
+              <label className="button button-secondary button-sm" style={{ cursor: isUploading ? 'not-allowed' : 'pointer' }}>
+                {isUploading ? 'Uploading…' : 'Upload photo'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={isUploading}
+                  onChange={(e) => { void handleAvatarChange(e) }}
+                />
+              </label>
+            ) : (
+              <span className="field-hint">Sign in to upload a profile photo.</span>
+            )}
+            {draft.avatarUrl && (
+              <button
+                type="button"
+                className="remove-btn"
+                onClick={() => onChange('avatarUrl', '')}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+          <span className="field-hint">JPEG, PNG, or WebP up to 2 MB. Auto-compressed to WebP.</span>
+          {uploadError && <p className="alert alert-error" role="alert" style={{ padding: '6px 10px', fontSize: 12.5 }}>{uploadError}</p>}
         </div>
       </div>
 

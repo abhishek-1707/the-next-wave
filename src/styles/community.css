@@ -424,3 +424,166 @@
   border-color: rgba(82, 199, 235, 0.3);
   color: #bae6fd;
 }
+
+/* ============================================================================
+   Community Feed, Topics & Threaded Comments
+   ============================================================================ */
+
+.community-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.community-sidebar {
+  padding: 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  display: grid;
+  gap: 10px;
+}
+
+.community-topic-list {
+  display: grid;
+  gap: 4px;
+}
+
+.community-topic-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.community-topic-link:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.community-topic-link.active {
+  background: rgba(82, 199, 235, 0.12);
+  color: var(--wave-cyan);
+  font-weight: 600;
+}
+
+.community-topic-count {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.post-composer {
+  padding: 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.post-card {
+  padding: 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  display: grid;
+  gap: 12px;
+  transition: border-color 0.15s ease;
+}
+
+.post-card:hover {
+  border-color: var(--border-strong);
+}
+
+.post-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.post-card h3 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.post-card h3 a:hover {
+  color: var(--wave-cyan);
+}
+
+.post-body-preview {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.post-body-full {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.post-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.comment-thread {
+  display: grid;
+  gap: 12px;
+}
+
+.comment-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  display: grid;
+  gap: 10px;
+}
+
+.comment-card-accepted {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(52, 211, 153, 0.05);
+}
+
+.comment-replies {
+  margin-left: 26px;
+  padding-left: 16px;
+  border-left: 2px solid var(--border);
+  display: grid;
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .community-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .comment-replies {
+    margin-left: 12px;
+    padding-left: 12px;
+  }
+}

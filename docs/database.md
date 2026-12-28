@@ -79,12 +79,23 @@ Always apply migrations in strict filename order:
 | 3 | `20261222000300_project_team_contributions.sql` | Adds `projects.team_members jsonb` array column (default `'[]'`). |
 | 4 | `20261222000400_validate_team_contributions.sql` | Adds `is_valid_project_team_members(jsonb)` constraint: max 20 entries, exact keys `{name, contribution}`, non-empty `name` (≤ 70 chars), `contribution` (≤ 250 chars). |
 | 5 | `20261228000100_community_profiles_and_fields.sql` | Adds `profiles` (`avatar_url`, `member_role`, `interests`, `external_links`, `visibility`, `verification_level`), `projects` (`project_status`, `roles_needed`, `topics`), `set_updated_at()` triggers, `protect_profile_verification()` trigger, and visibility-aware RLS policies. |
+| 6 | `20261228000200_database_hardening.sql` | Fixes `protect_profile_verification()` for SQL Editor (`session_user`) & `service_role`; adds URL/JSON/array/role checks, `protect_rejected_content()`, `created_at desc` feed indexes, and transactional `publish_my_portfolio(...)` RPC preserving existing slugs. |
+| 7 | `20261228000300_storage_buckets.sql` | Configures Storage buckets (`avatars`, `project-media`, `event-banners`, `achievement-evidence`, strictly private `verification-docs`), MIME/size limits (no SVG), and owner/admin RLS policies. |
+| 8 | `20261228000400_security_advisor_fixes.sql` | Revokes unused `EXECUTE` privileges on trigger functions (`protect_profile_verification`, `protect_rejected_content`) and `anon` execute on `is_admin()`. |
+| 9 | `20261228000500_phase2_hubs_and_fts.sql` | Enables `pg_trgm` in `extensions`; creates `events`, `event_rsvps`, `learning_paths`, `learning_resources`, `user_learning_progress` with RLS, seeds starter events/resources, adds trigger-maintained `tsvector` + GIN indexes, `get_event_rsvp_counts()`, and visibility-safe `search_community()` RPC. |
+| 10 | `20261228000600_publish_rpc_avatar_url.sql` | Updates `publish_my_portfolio()` RPC to persist `profiles.avatar_url` atomically. |
+| 11 | `20261228000700_phase3a_community.sql` | Creates `communities` (10 seeded topics), `community_members`, `posts`, `comments` (max depth 2 trigger), `reactions`, `bookmarks`, `reports`, `user_blocks`, moderation guards, privacy-safe aggregate RPCs (`get_community_stats`, `get_reaction_counts`), and adds `posts` to `search_community()`. |
+| 12 | `20261228000800_phase3b_collaboration.sql` | Creates `project_members`, `project_join_requests`, `project_updates`, `connections` (bidirectional unique pair), and atomic `respond_to_join_request()` RPC (`SECURITY INVOKER`). |
+| 13 | `20261228000900_phase3c_trust_admin.sql` | Expands `user_roles` allow-list (`admin`, `moderator`, `event_organizer`, `mentor`, `organization`), adds `is_moderator_or_admin()`, updates `reports` RLS for moderators, creates `audit_logs` (append-only), `notifications` + `notification_preferences` + 4 triggers, `verification_requests` (private `evidence_path`, 1 pending per user), and atomic `review_verification_request()` RPC. |
 
 ## 3. Triggers & Guard Functions
 
 - **`public.is_admin()`** (`security definer`, `search_path = ''`): Returns `true` when `auth.uid()` has `role = 'admin'` in `public.user_roles`.
 - **`public.is_valid_project_team_members(jsonb)`**: Enforces team-member JSON structure and length limits at the database boundary.
-- **`public.protect_profile_verification()`** (`security definer`): Prevents non-admin users from setting `verification_level` to anything other than `'registered'` on `INSERT`, or changing `verification_level` on `UPDATE`.
+- **`public.protect_profile_verification()`** (`security definer`): Prevents non-admin client users from setting `verification_level` to anything other than `'registered'` on `INSERT`, or changing it on `UPDATE` — while allowing admins, `service_role`, and direct SQL Editor sessions (`session_user`).
+- **`public.protect_rejected_content()`** (`security definer`): Prevents non-admins from overturning a `'rejected'` status back to `'approved'`.
+- **`public.is_safe_http_url(text)`**, **`public.is_valid_external_links(jsonb)`**, **`public.is_valid_tag_array(text[], int, int)`**: Immutable boundary validators for URLs (`http://`/`https://` only), allowed `external_links` keys, and array size/length limits.
+- **`public.publish_my_portfolio(jsonb, jsonb, jsonb)`** (`security invoker`): Atomic transactional save for profile, projects, and achievements under caller RLS; preserves existing `slug` so shared `/members/:slug` links never break.
 - **`public.set_updated_at()`**: Automatically updates `updated_at` on `profiles`, `projects`, and `achievements`.
 
 ## 4. Row-Level Security Matrix
@@ -100,5 +111,8 @@ Always apply migrations in strict filename order:
 
 ## 5. Planned Schema Additions (Not Yet Created)
 
-- **Phase 2:** `events`, `event_rsvps`, `learning_paths`, `learning_resources`, `user_learning_progress`.
-- **Phase 3:** `communities`, `community_members`, `posts`, `comments`, `reactions`, `project_join_requests`, `verification_requests` (private Storage bucket), `reports`, `audit_logs`, `notifications`, `notification_preferences`, and expanded `user_roles` (`moderator`, `event_organizer`, `mentor`, `organization`).
+- **Phase 2 (✅ Implemented & applied live):** `events`, `event_rsvps`, `learning_paths`, `learning_resources`, `user_learning_progress`, `tsvector` + GIN + `pg_trgm` search indexes, `get_event_rsvp_counts()`, and `search_community()` RPC.
+- **Phase 3A (✅ Implemented & applied live):** `communities`, `community_members`, `posts`, `comments`, `reactions`, `bookmarks`, `reports`, `user_blocks`.
+- **Phase 3B (✅ Implemented & applied live):** `project_members`, `project_join_requests`, `project_updates`, `connections`, and `respond_to_join_request()` RPC.
+- **Phase 3C (✅ Implemented & applied live):** `verification_requests`, `audit_logs`, `notifications`, `notification_preferences`, expanded `user_roles`, `is_moderator_or_admin()`, `review_verification_request()` RPC, `/app/notifications`, `/app/verification`, and `/admin` console.
+- **Phase 4 (Next):** Mentorship, organizations, curated opportunities, and `.ics` event exports.

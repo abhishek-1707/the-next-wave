@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import ProjectCard from '../../components/cards/ProjectCard'
 import VerificationBadge from '../../components/ui/VerificationBadge'
@@ -12,14 +13,29 @@ import {
   type PublicProfile,
   type PublicProject,
 } from '../../lib/communityApi'
+import {
+  fetchConnectionBetween,
+  fetchMemberContributions,
+  removeConnection,
+  respondToConnection,
+  sendConnectionRequest,
+  type ContributionSummary,
+  type MemberConnection,
+} from '../../lib/collaborationApi'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabaseIsConfigured } from '../../lib/supabase'
 
-export default function ProfilePage() {
+export default function ProfilePage({ user }: { user: User | null }) {
   const { slug = '' } = useParams()
   const [profile, setProfile] = useState<PublicProfile | null>(null)
   const [projects, setProjects] = useState<PublicProject[]>([])
   const [achievements, setAchievements] = useState<PublicAchievement[]>([])
+  const [contributions, setContributions] = useState<ContributionSummary>({
+    postCount: 0,
+    solvedAnswers: 0,
+    collaboratedProjects: [],
+  })
+  const [connection, setConnection] = useState<MemberConnection | null>(null)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
 
@@ -38,13 +54,19 @@ export default function ProfilePage() {
         if (!active) return
         setProfile(found)
         if (found) {
-          const [projRows, achRows] = await Promise.all([
+          const [projRows, achRows, contrib, conn] = await Promise.all([
             fetchProjectsByUserId(found.id),
             fetchPublicAchievements(found.id),
+            fetchMemberContributions(found.id).catch(() => ({ postCount: 0, solvedAnswers: 0, collaboratedProjects: [] })),
+            user && user.id !== found.id
+              ? fetchConnectionBetween(user.id, found.id).catch(() => null)
+              : Promise.resolve(null),
           ])
           if (!active) return
           setProjects(projRows)
           setAchievements(achRows)
+          setContributions(contrib)
+          setConnection(conn)
         }
       } catch (caught) {
         if (active) setError(getBackendErrorMessage(caught, 'Could not load this profile.'))
@@ -55,7 +77,37 @@ export default function ProfilePage() {
 
     void load()
     return () => { active = false }
-  }, [slug])
+  }, [slug, user?.id])
+
+  async function handleConnect() {
+    if (!user || !profile) return
+    try {
+      const created = await sendConnectionRequest(user.id, profile.id)
+      setConnection(created)
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not send connection request.'))
+    }
+  }
+
+  async function handleRespond(status: 'accepted' | 'declined') {
+    if (!connection) return
+    try {
+      await respondToConnection(connection.id, status)
+      setConnection({ ...connection, status })
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not respond to connection request.'))
+    }
+  }
+
+  async function handleRemoveConnection() {
+    if (!connection) return
+    try {
+      await removeConnection(connection.id)
+      setConnection(null)
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not remove connection.'))
+    }
+  }
 
   if (!supabaseIsConfigured) {
     return (
@@ -105,6 +157,7 @@ export default function ProfilePage() {
 
   const initial = profile.display_name.trim().charAt(0).toUpperCase() || 'M'
   const links = profile.external_links ?? {}
+  const isSelf = user?.id === profile.id
 
   return (
     <section className="page-shell wrap">
@@ -152,6 +205,37 @@ export default function ProfilePage() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {user && !isSelf && (
+            connection === null ? (
+              <button type="button" className="button button-primary button-sm" onClick={() => { void handleConnect() }}>
+                + Connect
+              </button>
+            ) : connection.status === 'accepted' ? (
+              <button type="button" className="button button-ghost button-sm" onClick={() => { void handleRemoveConnection() }}>
+                ✓ Connected
+              </button>
+            ) : connection.status === 'pending' && connection.requester_id === user.id ? (
+              <button type="button" className="button button-ghost button-sm" onClick={() => { void handleRemoveConnection() }}>
+                Pending (cancel)
+              </button>
+            ) : connection.status === 'pending' && connection.addressee_id === user.id ? (
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" className="button button-primary button-sm" onClick={() => { void handleRespond('accepted') }}>
+                  Accept
+                </button>
+                <button type="button" className="button button-ghost button-sm" onClick={() => { void handleRespond('declined') }}>
+                  Decline
+                </button>
+              </div>
+            ) : null
+          )}
+
+          {isSelf && (
+            <Link to="/profile/edit" className="button button-primary button-sm">
+              Edit profile
+            </Link>
+          )}
+
           {isSafeHttpUrl(links.github) && (
             <a href={links.github} target="_blank" rel="noreferrer" className="button button-secondary button-sm">
               GitHub ↗
@@ -170,6 +254,25 @@ export default function ProfilePage() {
         </div>
       </header>
 
+      {/* Contribution summary */}
+      <div className="detail-section">
+        <h2>Community contributions</h2>
+        <div className="grid-3">
+          <div className="pulse-metric">
+            <strong>{projects.length + contributions.collaboratedProjects.length}</strong>
+            <small>Projects led &amp; joined</small>
+          </div>
+          <div className="pulse-metric">
+            <strong>{contributions.postCount}</strong>
+            <small>Discussions &amp; posts</small>
+          </div>
+          <div className="pulse-metric">
+            <strong>{contributions.solvedAnswers}</strong>
+            <small>Accepted Q&amp;A answers</small>
+          </div>
+        </div>
+      </div>
+
       <div className="detail-section">
         <h2>
           Projects &amp; contributions <span className="detail-count">{projects.length}</span>
@@ -187,6 +290,22 @@ export default function ProfilePage() {
           />
         )}
       </div>
+
+      {contributions.collaboratedProjects.length > 0 && (
+        <div className="detail-section">
+          <h2>
+            Team collaborations <span className="detail-count">{contributions.collaboratedProjects.length}</span>
+          </h2>
+          <div className="grid-2">
+            {contributions.collaboratedProjects.map((item) => (
+              <Link key={item.project_id} to={`/projects/${item.project_id}`} className="card card-hover">
+                <span className="tag tag-cyan" style={{ marginBottom: 8 }}>{item.role}</span>
+                <h3>{item.title}</h3>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="detail-section">
         <h2>
