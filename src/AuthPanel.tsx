@@ -1,24 +1,37 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import BrandLogo from './components/BrandLogo'
 import { supabase } from './lib/supabase'
 import { getBackendErrorMessage } from './lib/errorMessage'
 
+export type AuthMode = 'sign-in' | 'sign-up' | 'forgot-password' | 'update-password'
+
 type AuthPanelProps = {
-  onClose: () => void
-  onSignedIn: () => void
+  initialMode?: AuthMode
 }
 
-function AuthPanel({ onClose, onSignedIn }: AuthPanelProps) {
-  const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
+export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
+  const navigate = useNavigate()
+  const [mode, setMode] = useState<AuthMode>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [canResendConfirmation, setCanResendConfirmation] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  function switchMode(next: AuthMode) {
+    setMode(next)
+    setError('')
+    setMessage('')
+    setCanResendConfirmation(false)
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase) return
+
     setIsSubmitting(true)
     setMessage('')
     setError('')
@@ -29,17 +42,32 @@ function AuthPanel({ onClose, onSignedIn }: AuthPanelProps) {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: `${window.location.origin}/app/home` },
         })
         if (signUpError) throw signUpError
         if (data.session) {
-          onSignedIn()
+          navigate('/app/home')
         } else {
-          setMessage('Account created. Sign in with your email and password.')
+          setMessage('Account created. Confirm your email from your inbox, then sign in.')
           setMode('sign-in')
         }
+      } else if (mode === 'forgot-password') {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        })
+        if (resetError) throw resetError
+        setMessage('If an account exists for that email, a password reset link has been sent.')
+      } else if (mode === 'update-password') {
+        if (password !== confirmPassword) {
+          setError('Passwords do not match.')
+          return
+        }
+        const { error: updateError } = await supabase.auth.updateUser({ password })
+        if (updateError) throw updateError
+        setMessage('Password updated successfully.')
+        window.setTimeout(() => navigate('/app/home'), 900)
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
         if (signInError) {
           if (/email not confirmed/i.test(signInError.message)) {
             setCanResendConfirmation(true)
@@ -48,13 +76,12 @@ function AuthPanel({ onClose, onSignedIn }: AuthPanelProps) {
           }
           throw signInError
         }
-        onSignedIn()
+        navigate('/app/home')
       }
     } catch (caught) {
       const errorMessage = getBackendErrorMessage(caught, 'Something went wrong. Please try again.')
       if (mode === 'sign-up' && /user already registered|email rate limit exceeded/i.test(errorMessage)) {
         setMode('sign-in')
-        setCanResendConfirmation(false)
         setError('An account with this email already exists. Sign in with your password.')
       } else {
         setError(errorMessage)
@@ -70,7 +97,6 @@ function AuthPanel({ onClose, onSignedIn }: AuthPanelProps) {
       setError('Enter your email address first.')
       return
     }
-
     setIsSubmitting(true)
     setError('')
     setMessage('')
@@ -78,66 +104,169 @@ function AuthPanel({ onClose, onSignedIn }: AuthPanelProps) {
       const { error: resendError } = await supabase.auth.resend({
         type: 'signup',
         email: email.trim(),
-        options: { emailRedirectTo: window.location.origin },
+        options: { emailRedirectTo: `${window.location.origin}/app/home` },
       })
       if (resendError) throw resendError
-      setMessage('A new confirmation link was requested. Check your inbox and spam folder.')
+      setMessage('A new confirmation link was sent. Check your inbox and spam folder.')
       setCanResendConfirmation(false)
     } catch (caught) {
-      setError(getBackendErrorMessage(caught, 'Could not resend the confirmation email. Please try again.'))
+      setError(getBackendErrorMessage(caught, 'Could not resend the confirmation email.'))
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  return (
-    <main className="auth-page">
-      <header className="builder-header">
-        <button className="builder-back" type="button" onClick={onClose}>&lt;- Back to Next Wave</button>
-        <a className="builder-brand" href="#auth">nextwave <span>/ your account</span></a>
-        <span />
-      </header>
+  const heading =
+    mode === 'sign-up'
+      ? 'Join The Next Wave.'
+      : mode === 'forgot-password'
+        ? 'Reset your password.'
+        : mode === 'update-password'
+          ? 'Choose a new password.'
+          : 'Welcome back.'
 
-      <section className="auth-card">
-        <p className="eyebrow">YOUR WORK, ALL IN ONE PLACE</p>
-        <h1>{mode === 'sign-in' ? 'Welcome back.' : 'Make a little space.'}</h1>
-        <p className="auth-intro">{mode === 'sign-in' ? 'Sign in to continue to your Next Wave portfolio.' : 'Create an account to keep your portfolio and work together.'}</p>
+  const intro =
+    mode === 'sign-up'
+      ? 'Create your member account to publish your profile, share projects, and collaborate with the community.'
+      : mode === 'forgot-password'
+        ? 'Enter your account email and we will send you a secure reset link.'
+        : mode === 'update-password'
+          ? 'Enter a new password (at least 8 characters) to finish recovering your account.'
+          : 'Sign in to continue to The Next Wave community.'
+
+  return (
+    <section className="auth-page">
+      <div className="auth-card">
+        <div className="auth-card-logo">
+          <Link to="/" aria-label="The Next Wave home">
+            <BrandLogo variant="compact" />
+          </Link>
+        </div>
+
+        <h1>{heading}</h1>
+        <p className="auth-intro">{intro}</p>
 
         {supabase ? (
           <form className="auth-form" onSubmit={submit}>
-            <label className="field-label">Email address
-              <input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
-            </label>
-            <label className="field-label">Password
-              <input type="password" autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" />
-            </label>
-            {error && <p className="auth-message auth-error" role="alert">{error}</p>}
-            {message && <p className="auth-message" role="status">{message}</p>}
-            {canResendConfirmation && <button className="auth-resend" type="button" disabled={isSubmitting} onClick={() => { void resendConfirmation() }}>
-              Resend confirmation email <span aria-hidden="true">-&gt;</span>
-            </button>}
-            <button className="button button-primary auth-submit" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Please wait...' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
-              {!isSubmitting && <span aria-hidden="true">-&gt;</span>}
+            {mode !== 'update-password' && (
+              <label className="field-label">
+                Email address
+                <input
+                  className="field-input"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                />
+              </label>
+            )}
+
+            {mode !== 'forgot-password' && (
+              <label className="field-label">
+                <span className="field-label-row">
+                  <span>{mode === 'update-password' ? 'New password' : 'Password'}</span>
+                  {mode === 'sign-in' && (
+                    <button type="button" className="auth-link-btn" style={{ fontSize: 12 }} onClick={() => switchMode('forgot-password')}>
+                      Forgot password?
+                    </button>
+                  )}
+                </span>
+                <input
+                  className="field-input"
+                  type="password"
+                  autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="At least 8 characters"
+                />
+              </label>
+            )}
+
+            {mode === 'update-password' && (
+              <label className="field-label">
+                Confirm new password
+                <input
+                  className="field-input"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder="Repeat your new password"
+                />
+              </label>
+            )}
+
+            {error && <p className="alert alert-error" role="alert">{error}</p>}
+            {message && <p className="alert alert-success" role="status">{message}</p>}
+
+            {canResendConfirmation && (
+              <button
+                type="button"
+                className="auth-link-btn"
+                disabled={isSubmitting}
+                onClick={() => { void resendConfirmation() }}
+              >
+                Resend confirmation email →
+              </button>
+            )}
+
+            <button className="button button-primary" type="submit" disabled={isSubmitting} style={{ width: '100%' }}>
+              {isSubmitting
+                ? 'Please wait…'
+                : mode === 'sign-up'
+                  ? 'Create account →'
+                  : mode === 'forgot-password'
+                    ? 'Send reset link →'
+                    : mode === 'update-password'
+                      ? 'Update password →'
+                      : 'Sign in →'}
             </button>
           </form>
         ) : (
           <div className="auth-setup-note">
             <h2>One setup step first</h2>
-            <p>Connect a Supabase project by adding its URL and publishable key to <code>.env.local</code>. The setup guide has the exact steps.</p>
-            <a href="https://supabase.com/docs/guides/getting-started/quickstarts/reactjs" target="_blank" rel="noreferrer">Supabase React setup guide <span aria-hidden="true">-&gt;</span></a>
+            <p style={{ marginBottom: 8 }}>
+              Connect a Supabase project by adding <code>VITE_SUPABASE_URL</code> and{' '}
+              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to <code>.env.local</code>.
+            </p>
+            <a
+              href="https://supabase.com/docs/guides/getting-started/quickstarts/reactjs"
+              target="_blank"
+              rel="noreferrer"
+              className="text-link"
+              style={{ fontSize: 13 }}
+            >
+              Supabase React setup guide ↗
+            </a>
           </div>
         )}
 
-        {supabase && <p className="auth-switch">
-          {mode === 'sign-in' ? 'New to Next Wave?' : 'Already have an account?'}{' '}
-          <button type="button" onClick={() => { setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in'); setError(''); setMessage(''); setCanResendConfirmation(false) }}>
-            {mode === 'sign-in' ? 'Create an account' : 'Sign in'}
-          </button>
-        </p>}
-      </section>
-    </main>
+        {supabase && mode !== 'update-password' && (
+          <p className="auth-switch">
+            {mode === 'sign-in' ? (
+              <>
+                New to The Next Wave?{' '}
+                <button type="button" className="auth-link-btn" onClick={() => switchMode('sign-up')}>
+                  Create an account
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <button type="button" className="auth-link-btn" onClick={() => switchMode('sign-in')}>
+                  Sign in
+                </button>
+              </>
+            )}
+          </p>
+        )}
+      </div>
+    </section>
   )
 }
-
-export default AuthPanel

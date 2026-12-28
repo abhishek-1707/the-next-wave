@@ -9,9 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/server": "^1.10.0",
     "@supabase/supabase-js": "^2.121.0",
     "react": "latest",
-    "react-dom": "latest"
+    "react-dom": "latest",
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@types/react": "latest",

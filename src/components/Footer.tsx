@@ -1,0 +1,58 @@
+import { Link } from 'react-router-dom'
+import BrandLogo from './BrandLogo'
+import { COMMUNITY } from '../data/communityContent'
+
+export default function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="wrap">
+        <div className="footer-grid">
+          <div className="footer-about">
+            <Link to="/" aria-label="The Next Wave home">
+              <BrandLogo variant="compact" showSubtitle />
+            </Link>
+            <p>{COMMUNITY.intro}</p>
+            <span className="footer-tagline">{COMMUNITY.rallyCry}</span>
+          </div>
+
+          <div className="footer-col">
+            <h4>Explore</h4>
+            <ul>
+              <li><Link to="/members">Members directory</Link></li>
+              <li><Link to="/projects">Projects &amp; teams</Link></li>
+              <li><Link to="/achievements">Achievements</Link></li>
+              <li><Link to="/events">Events &amp; hackathons</Link></li>
+              <li><Link to="/learn">Learning hub</Link></li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Community</h4>
+            <ul>
+              <li><Link to="/about">About us</Link></li>
+              <li><Link to="/about#structure">Community structure</Link></li>
+              <li><Link to="/collaborate">Open to collaboration</Link></li>
+              <li><Link to="/profile/edit">Share your work</Link></li>
+              <li><Link to="/signup">Join The Next Wave</Link></li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Trust &amp; Legal</h4>
+            <ul>
+              <li><Link to="/guidelines">Working rules &amp; guidelines</Link></li>
+              <li><Link to="/privacy">Privacy policy</Link></li>
+              <li><Link to="/terms">Terms of service</Link></li>
+              <li><Link to="/collaborate#contacts">Contact leads</Link></li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} {COMMUNITY.name}. {COMMUNITY.tagline}</span>
+          <span>Built by the community, for curious builders.</span>
+        </div>
+      </div>
+    </footer>
+  )
+}

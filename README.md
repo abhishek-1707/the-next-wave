@@ -1,20 +1,40 @@
-# Next Wave website
+# The Next Wave
 
-This project currently contains a responsive public homepage, a portfolio builder, Supabase sign-up/sign-in, and account save/load for profile, project, and achievement data. Members can submit portfolio content for admin approval. Public portfolio routes and an admin review screen are still to be built.
+**Learn. Build. Connect. Grow.**
+
+A creative engineering community platform built with **React, TypeScript, Vite, and Supabase** — bringing together members, collaborative projects with fair teammate credit, achievements, curated learning resources, and community events.
 
 ## Run locally
 
 ```powershell
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
-## Supabase preparation
+Build check:
+
+```powershell
+npm.cmd run build
+```
+
+## Main routes
+
+- `/` — Community homepage (mission, beliefs, member journey, live stats, projects, topics, collaboration)
+- `/members` & `/members/:slug` — Browseable member directory & shareable public profile pages
+- `/projects` & `/projects/:id` — Browseable community projects with status/topic filters & team contributions
+- `/achievements` — Community milestones & proof links
+- `/events` — Events & hackathons hub
+- `/learn` — Curated learning resources (featuring Striver’s A2Z DSA sheet)
+- `/about` — Vision, goals, working rules, and community structure
+- `/collaborate` — Partnership options & community leads (**Utkarsh Shakya**, **Abhishek Pratap Singh**)
+- `/guidelines`, `/privacy`, `/terms` — Community guidelines and draft legal pages
+- `/signin`, `/signup`, `/reset-password` — Supabase Auth (including email confirmation resend & password recovery)
+- `/app/home` — Member home with active builds & personal progress widget
+- `/profile/edit` — Member profile, project, team, and achievement editor (supports local drafts + Supabase publishing)
+
+## Supabase setup
 
 1. Create a Supabase project.
-2. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
-3. Run `npm install` to install the Supabase client and other dependencies.
-4. Apply the SQL migration in `supabase/migrations/` using the Supabase SQL editor.
-5. Follow `docs/supabase-setup.md` to create the first admin role safely.
-
-Never put a Supabase secret or service-role key in a `VITE_` variable or browser code.
+2. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+3. Apply **all five** SQL migrations in `supabase/migrations/` in filename order (see [docs/supabase-setup.md](docs/supabase-setup.md)).
+4. Never expose a Supabase secret or service-role key in `VITE_` variables or browser code.
