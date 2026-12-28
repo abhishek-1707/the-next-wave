@@ -1,0 +1,47 @@
+/* ============================================================================
+   The Next Wave — Dark Wave Design System
+   Palette derived directly from the Next Wave logo & community deck.
+   ============================================================================ */
+
+:root {
+  color-scheme: dark;
+  --bg-base: #121518;
+  --bg-surface: #181c21;
+  --bg-elevated: #1f252c;
+  --bg-glass: rgba(18, 21, 24, 0.86);
+
+  --border: #2a323c;
+  --border-strong: #394656;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8b98a9;
+
+  --wave-cyan: #52c7eb;
+  --wave-blue: #2b8ac6;
+  --wave-deep: #1e5b94;
+  --wave-gradient: linear-gradient(135deg, #52c7eb 0%, #2b8ac6 58%, #1e5b94 100%);
+  --wave-glow: rgba(82, 199, 235, 0.14);
+
+  --accent-amber: #f0b429;
+  --accent-amber-soft: rgba(240, 180, 41, 0.14);
+  --accent-terracotta: #e07a47;
+  --accent-terracotta-soft: rgba(224, 122, 71, 0.14);
+
+  --status-success: #34d399;
+  --status-success-soft: rgba(52, 211, 153, 0.14);
+  --status-danger: #f87171;
+  --status-danger-soft: rgba(248, 113, 113, 0.12);
+
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 18px 44px rgba(0, 0, 0, 0.42);
+  --wrap-width: 1180px;
+}

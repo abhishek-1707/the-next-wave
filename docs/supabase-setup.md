@@ -1,6 +1,6 @@
 # Supabase setup
 
-The Next Wave uses **Supabase Auth + PostgreSQL + Row-Level Security (RLS)**.
+The Next Wave uses **Supabase Auth + PostgreSQL + Row-Level Security (RLS)**. For the full ER diagram, table reference, and RLS policy matrix, see [database.md](./database.md).
 
 ## 1. Create the project and configure environment variables
 
