@@ -114,7 +114,9 @@ export async function loadMemberProfile(
     statusMessage:
       profileRow.status === 'approved'
         ? 'Your profile is live in the community. Publish again after making edits.'
-        : 'Your draft profile is loaded. Click Publish to make it visible.',
+        : profileRow.status === 'rejected'
+          ? 'This profile was rejected by a moderator and cannot be re-published without admin review.'
+          : 'Your draft profile is loaded. Click Publish to make it visible.',
     draft: {
       name: String(profileRow.display_name ?? ''),
       headline: String(profileRow.headline ?? ''),
@@ -234,7 +236,7 @@ export async function publishMemberProfile(
 
   // Fallback for databases where migration 20261228000200 hasn't been applied yet.
   const [
-    { data: existingProfile },
+    { data: existingProfile, error: existingProfileErr },
     { data: oldProjects, error: oldProjErr },
     { data: oldAchievements, error: oldAchErr },
   ] = await Promise.all([
@@ -242,6 +244,7 @@ export async function publishMemberProfile(
     client.from('projects').select('id').eq('user_id', userId),
     client.from('achievements').select('id').eq('user_id', userId),
   ])
+  if (existingProfileErr) throw existingProfileErr
   if (oldProjErr) throw oldProjErr
   if (oldAchErr) throw oldAchErr
 

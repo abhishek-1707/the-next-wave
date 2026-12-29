@@ -151,47 +151,55 @@ export default function LearnPage({ user }: { user: User | null }) {
             </div>
           )}
 
-          <div className="grid-3">
-            {visible.map((resource) => {
-              const myStatus = progress.get(resource.id)
-              const isBusy = busyId === resource.id
+          {visible.length === 0 ? (
+            <EmptyState
+              title="No matching learning resources"
+              description="Try selecting a different topic filter or check back soon as new curated guides are added."
+            />
+          ) : (
+            <div className="grid-3">
+              {visible.map((resource) => {
+                const myStatus = progress.get(resource.id)
+                const isBusy = busyId === resource.id
 
-              return (
-                <article key={resource.id} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div className="tag-list">
-                    <span className="tag tag-cyan">{resource.topic}</span>
-                    <span className="tag">{resource.level}</span>
-                  </div>
-                  <h3>{resource.title}</h3>
-                  <p>{resource.description}</p>
-
-                  {user && (
-                    <div className="chip-bar" role="group" aria-label={`Track progress for ${resource.title}`} style={{ marginTop: 4 }}>
-                      {PROGRESS_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          disabled={isBusy}
-                          className={`filter-chip ${myStatus === opt.value ? 'active' : ''}`}
-                          onClick={() => { void toggleProgress(resource.id, opt.value) }}
-                        >
-                          {myStatus === opt.value ? `✓ ${opt.label}` : opt.label}
-                        </button>
-                      ))}
+                return (
+                  <article key={resource.id} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div className="tag-list">
+                      <span className="tag tag-cyan">{resource.topic}</span>
+                      <span className="tag">{resource.level}</span>
                     </div>
-                  )}
+                    <h3>{resource.title}</h3>
+                    <p>{resource.description}</p>
 
-                  <div style={{ marginTop: 'auto', paddingTop: 10 }}>
-                    {isSafeHttpUrl(resource.url) && (
-                      <a href={resource.url} target="_blank" rel="noreferrer" className="text-link">
-                        Open resource ↗
-                      </a>
+                    {user && (
+                      <div className="chip-bar" role="group" aria-label={`Track progress for ${resource.title}`} style={{ marginTop: 4 }}>
+                        {PROGRESS_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            disabled={isBusy}
+                            aria-pressed={myStatus === opt.value}
+                            className={`filter-chip ${myStatus === opt.value ? 'active' : ''}`}
+                            onClick={() => { void toggleProgress(resource.id, opt.value) }}
+                          >
+                            {myStatus === opt.value ? `✓ ${opt.label}` : opt.label}
+                          </button>
+                        ))}
+                      </div>
                     )}
-                  </div>
-                </article>
-              )
-            })}
-          </div>
+
+                    <div style={{ marginTop: 'auto', paddingTop: 10 }}>
+                      {isSafeHttpUrl(resource.url) && (
+                        <a href={resource.url} target="_blank" rel="noreferrer" className="text-link">
+                          Open resource ↗
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
         </>
       )}
     </section>

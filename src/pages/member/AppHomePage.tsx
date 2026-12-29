@@ -21,6 +21,7 @@ export default function AppHomePage({ user }: AppHomePageProps) {
   const [profiles, setProfiles] = useState<PublicProfile[]>([])
   const [projects, setProjects] = useState<PublicProject[]>([])
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     if (!supabaseIsConfigured) {
@@ -36,7 +37,7 @@ export default function AppHomePage({ user }: AppHomePageProps) {
         setProjects(projectRows)
       })
       .catch(() => {
-        // Keep community dashboard usable even if public query fails
+        if (active) setLoadError('Could not load recent community activity right now. Please refresh shortly.')
       })
       .finally(() => {
         if (active) setIsLoading(false)
@@ -91,6 +92,7 @@ export default function AppHomePage({ user }: AppHomePageProps) {
       <div className="app-home-grid">
         {/* Left: Live community pulse */}
         <div style={{ display: 'grid', gap: 28 }}>
+          {loadError && <p className="alert alert-error" role="alert">{loadError}</p>}
           {recruitingProjects.length > 0 && (
             <div>
               <div className="section-header" style={{ marginBottom: 16 }}>
@@ -158,6 +160,15 @@ export default function AppHomePage({ user }: AppHomePageProps) {
               </Link>
               <Link to="/events" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
                 <span>Browse hackathons &amp; events</span><span>→</span>
+              </Link>
+              <Link to="/mentorship" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
+                <span>Find or become a mentor</span><span>→</span>
+              </Link>
+              <Link to="/opportunities" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
+                <span>Curated opportunities</span><span>→</span>
+              </Link>
+              <Link to="/organizations" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
+                <span>Organizations &amp; clubs</span><span>→</span>
               </Link>
             </div>
           </div>

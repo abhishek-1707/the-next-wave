@@ -27,6 +27,8 @@ const KIND_LABELS: Record<NotificationKind, { label: string; className: string }
   connection: { label: 'Connection', className: 'tag tag-cyan' },
   comment_reply: { label: 'Reply', className: 'tag' },
   verification: { label: 'Verification', className: 'tag tag-green' },
+  mentorship: { label: 'Mentorship', className: 'tag tag-cyan' },
+  organization: { label: 'Organization', className: 'tag tag-amber' },
   system: { label: 'System', className: 'tag tag-terracotta' },
 }
 
@@ -97,9 +99,11 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
     if (!user) return
     setBusyId(id)
     setError('')
+    setNotice('')
     try {
       await markNotificationRead(id, user.id)
       setItems((prev) => prev.map((row) => (row.id === id ? { ...row, is_read: true } : row)))
+      window.dispatchEvent(new CustomEvent('nextwave:notifications-changed'))
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update notification.'))
     } finally {
@@ -111,10 +115,12 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
     if (!user || unreadCount === 0) return
     setBusyId('all')
     setError('')
+    setNotice('')
     try {
       await markAllNotificationsRead(user.id)
       setItems((prev) => prev.map((row) => ({ ...row, is_read: true })))
       setNotice('All notifications marked as read.')
+      window.dispatchEvent(new CustomEvent('nextwave:notifications-changed'))
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not mark notifications as read.'))
     } finally {
@@ -126,9 +132,11 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
     if (!user) return
     setBusyId(id)
     setError('')
+    setNotice('')
     try {
       await deleteNotification(id, user.id)
       setItems((prev) => prev.filter((row) => row.id !== id))
+      window.dispatchEvent(new CustomEvent('nextwave:notifications-changed'))
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not remove notification.'))
     } finally {
@@ -138,8 +146,9 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
 
   async function handleTogglePref(key: keyof NotificationPreferences) {
     if (!user) return
-    const next = { ...prefs, [key]: !prefs[key] }
-    setPrefs(next)
+    const previous = prefs
+    const next = { ...previous, [key]: !previous[key] }
+    setPrefs((curr) => ({ ...curr, [key]: next[key] }))
     setIsSavingPrefs(true)
     setError('')
     setNotice('')
@@ -147,7 +156,7 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
       await saveNotificationPreferences(user.id, next)
       setNotice('Notification preferences saved.')
     } catch (caught) {
-      setPrefs(prefs)
+      setPrefs((curr) => ({ ...curr, [key]: previous[key] }))
       setError(getBackendErrorMessage(caught, 'Could not save preferences.'))
     } finally {
       setIsSavingPrefs(false)

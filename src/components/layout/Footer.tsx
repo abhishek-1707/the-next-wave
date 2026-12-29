@@ -24,6 +24,9 @@ export default function Footer() {
               <li><Link to="/achievements">Achievements</Link></li>
               <li><Link to="/events">Events &amp; hackathons</Link></li>
               <li><Link to="/learn">Learning hub</Link></li>
+              <li><Link to="/mentorship">Mentorship</Link></li>
+              <li><Link to="/opportunities">Opportunities</Link></li>
+              <li><Link to="/organizations">Organizations</Link></li>
             </ul>
           </div>
 

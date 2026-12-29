@@ -37,13 +37,20 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
           ? 'builder-achievements'
           : ''
     if (!targetId) return
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, 60)
+    return () => window.clearTimeout(timer)
   }, [location.hash])
 
   useEffect(() => {
-    if (!user || !supabase) return
+    if (!user || !supabase) {
+      setProfileSlug('')
+      setOnlineStatus('')
+      setOnlineError('')
+      setDraft(readSavedDraft())
+      return
+    }
     const client = supabase
     let active = true
     setIsLoadingOnline(true)

@@ -18,6 +18,7 @@ export type PublicEvent = {
   banner_url: string | null
   cta_label: string
   is_featured: boolean
+  discussion_post_id?: string | null
 }
 
 export type EventRsvpCounts = {
@@ -38,7 +39,7 @@ export type PublicLearningResource = {
 }
 
 export type SearchHit = {
-  entity_type: 'member' | 'project' | 'post' | 'event' | 'resource'
+  entity_type: 'member' | 'project' | 'post' | 'event' | 'resource' | 'opportunity' | 'organization'
   entity_id: string
   title: string
   subtitle: string
@@ -50,7 +51,7 @@ export async function fetchPublishedEvents(): Promise<PublicEvent[]> {
   if (!supabase) return []
   const { data, error } = await supabase
     .from('events')
-    .select('id, title, description, event_type, format, organizer, location, start_at, registration_deadline, eligibility, registration_url, banner_url, cta_label, is_featured')
+    .select('id, title, description, event_type, format, organizer, location, start_at, registration_deadline, eligibility, registration_url, banner_url, cta_label, is_featured, discussion_post_id')
     .eq('status', 'published')
     .order('is_featured', { ascending: false })
     .order('start_at', { ascending: true, nullsFirst: false })

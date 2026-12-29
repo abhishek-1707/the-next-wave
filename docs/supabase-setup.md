@@ -34,8 +34,9 @@ Open the SQL Editor in Supabase and run these files in order:
 11. `supabase/migrations/20261228000700_phase3a_community.sql` — Creates Phase 3A community tables (`communities` seeded with 10 topics, `community_members`, `posts`, `comments`, `reactions`, `bookmarks`, `reports`, `user_blocks`), moderation/hierarchy guards, aggregate RPCs, and adds `posts` to `search_community()`.
 12. `supabase/migrations/20261228000800_phase3b_collaboration.sql` — Creates Phase 3B collaboration tables (`project_members`, `project_join_requests`, `project_updates`, `connections`) and atomic `respond_to_join_request()` RPC.
 13. `supabase/migrations/20261228000900_phase3c_trust_admin.sql` — Expands `user_roles` (`admin`, `moderator`, `event_organizer`, `mentor`, `organization`), adds `is_moderator_or_admin()`, `audit_logs`, `notifications`, `notification_preferences` (+ triggers), `verification_requests`, and atomic `review_verification_request()` RPC.
+14. `supabase/migrations/20261228001000_phase4_ecosystem.sql` — Creates `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities` (3 seeded public programs), and `opportunity_bookmarks`; extends `events`, `notifications.kind`, and `search_community()`.
 
-> All 13 migrations are already applied to the hosted `the-next-wave` project (`tifgdbfnxjviqxradree`) — 25 public tables, all with RLS enabled.
+> All 14 migrations are already applied to the hosted `the-next-wave` project (`tifgdbfnxjviqxradree`) — 31 public tables, all with RLS enabled.
 
 ## 3. Add the first administrator
 

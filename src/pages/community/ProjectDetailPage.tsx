@@ -47,6 +47,7 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
   const [updateBody, setUpdateBody] = useState('')
   const [notice, setNotice] = useState('')
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -74,11 +75,20 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
         if (proj && user) {
           if (user.id === proj.user_id) {
             const reqs = await fetchProjectJoinRequests(proj.id).catch(() => [])
-            if (active) setJoinRequests(reqs)
+            if (active) {
+              setJoinRequests(reqs)
+              setMyRequest(null)
+            }
           } else {
             const mine = await fetchMyJoinRequest(proj.id, user.id).catch(() => null)
-            if (active) setMyRequest(mine)
+            if (active) {
+              setJoinRequests([])
+              setMyRequest(mine)
+            }
           }
+        } else if (active) {
+          setJoinRequests([])
+          setMyRequest(null)
         }
       })
       .catch((caught) => {
@@ -99,7 +109,8 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
 
   async function handleJoinSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!user || !project) return
+    if (!user || !project || busyKey) return
+    setBusyKey('join')
     setError('')
     setNotice('')
     try {
@@ -114,11 +125,14 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
       setNotice('Collaboration request sent to the project lead.')
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not send collaboration request.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleWithdraw() {
-    if (!myRequest) return
+    if (!myRequest || busyKey) return
+    setBusyKey('withdraw')
     setError('')
     try {
       await withdrawJoinRequest(myRequest.id)
@@ -126,11 +140,14 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
       setNotice('Request withdrawn.')
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not withdraw request.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleRespond(requestId: string, decision: 'accepted' | 'declined') {
-    if (!project) return
+    if (!project || busyKey) return
+    setBusyKey(`req-${requestId}`)
     setError('')
     try {
       await respondToJoinRequest(requestId, decision)
@@ -144,12 +161,15 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
       }
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update request.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handlePostUpdate(event: FormEvent) {
     event.preventDefault()
-    if (!user || !project) return
+    if (!user || !project || busyKey) return
+    setBusyKey('update')
     setError('')
     try {
       const created = await createProjectUpdate({
@@ -165,15 +185,21 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
       setNotice('Timeline update posted.')
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not post update.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleDeleteUpdate(updateId: string) {
+    if (busyKey) return
+    setBusyKey(`del-update-${updateId}`)
     try {
       await deleteProjectUpdate(updateId)
       setUpdates((prev) => prev.filter((u) => u.id !== updateId))
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not delete update.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
@@ -193,6 +219,15 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
     return (
       <section className="page-shell wrap">
         <EmptyState title="Loading project…" description="Fetching project details and team contributions." />
+      </section>
+    )
+  }
+
+  if (error && !project) {
+    return (
+      <section className="page-shell wrap">
+        <Link to="/projects" className="breadcrumb">← Back to projects</Link>
+        <EmptyState variant="error" title="Could not load project" description={error} />
       </section>
     )
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getProjectStatusClass, getProjectStatusLabel, isProjectStatus, isSafeHttpUrl } from './format'
+import { formatCalendarDate, getProjectStatusClass, getProjectStatusLabel, isProjectStatus, isSafeHttpUrl } from './format'
 
 describe('isSafeHttpUrl', () => {
   it('allows http and https URLs', () => {
@@ -7,14 +7,24 @@ describe('isSafeHttpUrl', () => {
     expect(isSafeHttpUrl('http://localhost:5173/demo')).toBe(true)
   })
 
-  it('rejects unsafe or malformed URLs', () => {
+  it('rejects unsafe, malformed, and CRLF-bearing URLs', () => {
     expect(isSafeHttpUrl('javascript:alert(1)')).toBe(false)
     expect(isSafeHttpUrl('data:text/html,<script>alert(1)</script>')).toBe(false)
+    expect(isSafeHttpUrl('https://example.com\r\nX-Injected: true')).toBe(false)
     expect(isSafeHttpUrl('ftp://example.com')).toBe(false)
     expect(isSafeHttpUrl('not-a-url')).toBe(false)
     expect(isSafeHttpUrl('')).toBe(false)
     expect(isSafeHttpUrl(null)).toBe(false)
     expect(isSafeHttpUrl(undefined)).toBe(false)
+  })
+})
+
+describe('formatCalendarDate', () => {
+  it('formats YYYY-MM-DD strings without shifting across timezones', () => {
+    const formatted = formatCalendarDate('2026-05-15')
+    const expected = new Date(2026, 4, 15).toLocaleDateString()
+    expect(formatted).toBe(expected)
+    expect(formatCalendarDate(null)).toBe('')
   })
 })
 

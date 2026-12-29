@@ -95,12 +95,13 @@ export default function ProjectsPage() {
 
   function selectTopic(topic: string) {
     setTopicFilter(topic)
+    const next = new URLSearchParams(searchParams)
     if (topic === 'All') {
-      searchParams.delete('topic')
+      next.delete('topic')
     } else {
-      searchParams.set('topic', topic)
+      next.set('topic', topic)
     }
-    setSearchParams(searchParams, { replace: true })
+    setSearchParams(next, { replace: true })
   }
 
   return (

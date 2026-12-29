@@ -18,6 +18,9 @@ const ProjectDetailPage = lazy(() => import('./pages/community/ProjectDetailPage
 const AchievementsPage = lazy(() => import('./pages/community/AchievementsPage'))
 const EventsPage = lazy(() => import('./pages/hubs/EventsPage'))
 const LearnPage = lazy(() => import('./pages/hubs/LearnPage'))
+const MentorshipPage = lazy(() => import('./pages/hubs/MentorshipPage'))
+const OpportunitiesPage = lazy(() => import('./pages/hubs/OpportunitiesPage'))
+const OrganizationsPage = lazy(() => import('./pages/community/OrganizationsPage'))
 const CommunityPage = lazy(() => import('./pages/community/CommunityPage'))
 const PostDetailPage = lazy(() => import('./pages/community/PostDetailPage'))
 const AboutPage = lazy(() => import('./pages/public/AboutPage'))
@@ -62,10 +65,10 @@ function ScrollAndLegacyRedirect() {
 
     if (hash && !hash.startsWith('#/')) {
       const id = hash.slice(1)
-      window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 60)
-      return
+      }, 120)
+      return () => window.clearTimeout(timer)
     }
 
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -111,6 +114,10 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
               <Route path="/events" element={<EventsPage user={user} />} />
               <Route path="/event" element={<Navigate to="/events" replace />} />
               <Route path="/learn" element={<LearnPage user={user} />} />
+              <Route path="/mentorship" element={<MentorshipPage user={user} />} />
+              <Route path="/opportunities" element={<OpportunitiesPage user={user} />} />
+              <Route path="/organizations" element={<OrganizationsPage user={user} />} />
+              <Route path="/organizations/:slug" element={<OrganizationsPage user={user} />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/collaborate" element={<CollaboratePage />} />
               <Route path="/guidelines" element={<GuidelinesPage />} />
@@ -148,9 +155,14 @@ export default function App() {
     if (!supabase) return
 
     let mounted = true
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setUser(data.session?.user ?? null)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (mounted) setUser(data.session?.user ?? null)
+      })
+      .catch(() => {
+        if (mounted) setUser(null)
+      })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)

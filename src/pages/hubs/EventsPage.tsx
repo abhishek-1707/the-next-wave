@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import { isSafeHttpUrl } from '../../lib/format'
+import { downloadEventIcs } from '../../lib/icsExport'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import {
   fetchEventRsvpCounts,
@@ -32,6 +33,7 @@ export default function EventsPage({ user }: { user: User | null }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
+  const countsSeqRef = useRef(0)
 
   useEffect(() => {
     if (!supabaseIsConfigured) {
@@ -66,21 +68,24 @@ export default function EventsPage({ user }: { user: User | null }) {
   }, [user?.id])
 
   async function toggleRsvp(eventId: string, nextStatus: EventRsvpStatus) {
-    if (!user) return
+    if (!user || busyId === eventId) return
     const current = myRsvps.get(eventId) ?? null
     const target = current === nextStatus ? null : nextStatus
+    const seq = ++countsSeqRef.current
     setBusyId(eventId)
     setError('')
 
     try {
       await setEventRsvp(eventId, user.id, target)
-      const updated = new Map(myRsvps)
-      if (target === null) updated.delete(eventId)
-      else updated.set(eventId, target)
-      setMyRsvps(updated)
+      setMyRsvps((prev) => {
+        const updated = new Map(prev)
+        if (target === null) updated.delete(eventId)
+        else updated.set(eventId, target)
+        return updated
+      })
 
       const freshCounts = await fetchEventRsvpCounts(events.map((e) => e.id))
-      setCounts(freshCounts)
+      if (seq === countsSeqRef.current) setCounts(freshCounts)
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update your RSVP right now.'))
     } finally {
@@ -155,6 +160,7 @@ export default function EventsPage({ user }: { user: User | null }) {
                       <button
                         type="button"
                         disabled={isBusy}
+                        aria-pressed={myStatus === 'interested'}
                         className={`filter-chip ${myStatus === 'interested' ? 'active' : ''}`}
                         onClick={() => { void toggleRsvp(event.id, 'interested') }}
                       >
@@ -163,6 +169,7 @@ export default function EventsPage({ user }: { user: User | null }) {
                       <button
                         type="button"
                         disabled={isBusy}
+                        aria-pressed={myStatus === 'going'}
                         className={`filter-chip ${myStatus === 'going' ? 'active' : ''}`}
                         onClick={() => { void toggleRsvp(event.id, 'going') }}
                       >
@@ -186,6 +193,29 @@ export default function EventsPage({ user }: { user: User | null }) {
                       Sign in to RSVP →
                     </Link>
                   ) : null}
+                  {event.start_at && (
+                    <button
+                      type="button"
+                      className="button button-ghost button-sm"
+                      onClick={() => {
+                        downloadEventIcs({
+                          id: event.id,
+                          title: event.title,
+                          description: event.description,
+                          location: event.location || formatFormat(event.format),
+                          start_at: event.start_at!,
+                          registration_url: event.registration_url,
+                        })
+                      }}
+                    >
+                      + Calendar (.ics)
+                    </button>
+                  )}
+                  {event.discussion_post_id && (
+                    <Link to={`/community/posts/${event.discussion_post_id}`} className="text-link" style={{ fontSize: 12.5 }}>
+                      Team thread →
+                    </Link>
+                  )}
                 </div>
               </article>
             )

@@ -2,12 +2,26 @@ import type { ProjectStatus } from './types'
 
 export function isSafeHttpUrl(url: string | null | undefined): url is string {
   if (!url) return false
+  if (/[\u0000-\u001f\u007f\s]/.test(url)) return false
   try {
     const parsed = new URL(url)
     return parsed.protocol === 'https:' || parsed.protocol === 'http:'
   } catch {
     return false
   }
+}
+
+export function formatCalendarDate(value: string | null | undefined): string {
+  if (!value) return ''
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
+  if (match) {
+    const year = Number(match[1])
+    const month = Number(match[2]) - 1
+    const day = Number(match[3])
+    return new Date(year, month, day).toLocaleDateString()
+  }
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleDateString()
 }
 
 export function isProjectStatus(value: unknown): value is ProjectStatus {

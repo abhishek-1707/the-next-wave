@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
-import { supabaseIsConfigured } from '../../lib/supabase'
+import { supabase, supabaseIsConfigured } from '../../lib/supabase'
 import {
   createVerificationSignedUrl,
   fetchMyVerificationRequests,
@@ -92,13 +92,14 @@ export default function VerificationPage({ user }: VerificationPageProps) {
     setError('')
     setNotice('')
 
+    let uploadedPath: string | null = null
     try {
-      const storagePath = await uploadVerificationEvidence(user.id, file)
+      uploadedPath = await uploadVerificationEvidence(user.id, file)
       const created = await submitVerificationRequest({
         userId: user.id,
         requestedLevel,
         evidenceType,
-        evidencePath: storagePath,
+        evidencePath: uploadedPath,
         notes,
       })
       setRequests((prev) => [created, ...prev])
@@ -106,6 +107,9 @@ export default function VerificationPage({ user }: VerificationPageProps) {
       setNotes('')
       setNotice('Verification request submitted. Your file is stored privately for admin review only.')
     } catch (caught) {
+      if (uploadedPath && supabase) {
+        await supabase.storage.from('verification-docs').remove([uploadedPath]).catch(() => undefined)
+      }
       setError(getBackendErrorMessage(caught, 'Could not submit your verification request.'))
     } finally {
       setIsSubmitting(false)
@@ -115,10 +119,13 @@ export default function VerificationPage({ user }: VerificationPageProps) {
   async function handlePreview(request: VerificationRequestRow) {
     setPreviewBusyId(request.id)
     setError('')
+    const win = window.open('', '_blank', 'noopener,noreferrer')
     try {
       const url = await createVerificationSignedUrl(request.evidence_path, 120)
-      window.open(url, '_blank', 'noopener,noreferrer')
+      if (win) win.location.href = url
+      else setNotice('Popup blocked. Please allow popups for this site to view your evidence file.')
     } catch (caught) {
+      win?.close()
       setError(getBackendErrorMessage(caught, 'Could not open your private evidence file.'))
     } finally {
       setPreviewBusyId(null)
@@ -179,10 +186,10 @@ export default function VerificationPage({ user }: VerificationPageProps) {
                 </label>
 
                 <label className="field-label">
-                  <div className="field-label-row">
+                  <span className="field-label-row">
                     <span>Evidence type</span>
                     {selectedEvidence && <span className="field-hint">{selectedEvidence.hint}</span>}
-                  </div>
+                  </span>
                   <select
                     value={evidenceType}
                     onChange={(e) => setEvidenceType(e.target.value as VerificationEvidenceType)}
@@ -194,10 +201,10 @@ export default function VerificationPage({ user }: VerificationPageProps) {
                 </label>
 
                 <label className="field-label">
-                  <div className="field-label-row">
+                  <span className="field-label-row">
                     <span>Upload private evidence</span>
                     <span className="field-hint">JPEG, PNG, or PDF · max 5 MB</span>
-                  </div>
+                  </span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,application/pdf"
@@ -206,10 +213,10 @@ export default function VerificationPage({ user }: VerificationPageProps) {
                 </label>
 
                 <label className="field-label">
-                  <div className="field-label-row">
+                  <span className="field-label-row">
                     <span>Notes for reviewers (optional)</span>
                     <span className="field-hint">{notes.length}/600</span>
-                  </div>
+                  </span>
                   <textarea
                     rows={3}
                     maxLength={600}

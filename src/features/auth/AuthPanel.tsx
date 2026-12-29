@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BrandLogo from '../../components/layout/BrandLogo'
 import { supabase } from '../../lib/supabase'
@@ -20,6 +20,15 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
   const [error, setError] = useState('')
   const [canResendConfirmation, setCanResendConfirmation] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const redirectTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current)
+      }
+    }
+  }, [])
 
   function switchMode(next: AuthMode) {
     setMode(next)
@@ -65,7 +74,7 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
         const { error: updateError } = await supabase.auth.updateUser({ password })
         if (updateError) throw updateError
         setMessage('Password updated successfully.')
-        window.setTimeout(() => navigate('/app/home'), 900)
+        redirectTimerRef.current = window.setTimeout(() => navigate('/app/home'), 900)
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
         if (signInError) {
@@ -80,7 +89,9 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
       }
     } catch (caught) {
       const errorMessage = getBackendErrorMessage(caught, 'Something went wrong. Please try again.')
-      if (mode === 'sign-up' && /user already registered|email rate limit exceeded/i.test(errorMessage)) {
+      if (mode === 'sign-up' && /email rate limit exceeded/i.test(errorMessage)) {
+        setError('Too many signup attempts right now. Please wait a few minutes and try again.')
+      } else if (mode === 'sign-up' && /user already registered/i.test(errorMessage)) {
         setMode('sign-in')
         setError('An account with this email already exists. Sign in with your password.')
       } else {
@@ -164,16 +175,19 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
             )}
 
             {mode !== 'forgot-password' && (
-              <label className="field-label">
-                <span className="field-label-row">
-                  <span>{mode === 'update-password' ? 'New password' : 'Password'}</span>
+              <div className="field-label">
+                <div className="field-label-row">
+                  <label htmlFor="auth-password">
+                    {mode === 'update-password' ? 'New password' : 'Password'}
+                  </label>
                   {mode === 'sign-in' && (
                     <button type="button" className="auth-link-btn" style={{ fontSize: 12 }} onClick={() => switchMode('forgot-password')}>
                       Forgot password?
                     </button>
                   )}
-                </span>
+                </div>
                 <input
+                  id="auth-password"
                   className="field-input"
                   type="password"
                   autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
@@ -183,7 +197,7 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="At least 8 characters"
                 />
-              </label>
+              </div>
             )}
 
             {mode === 'update-password' && (

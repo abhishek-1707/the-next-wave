@@ -34,9 +34,12 @@
 - **Phase 3B — Project collaboration & connections (✅ Implemented):** `project_members`, `project_join_requests`, `project_updates`, `connections`, atomic `respond_to_join_request()` RPC, upgraded `/projects/:id` and `/members/:slug`.
 - **Phase 3C — Verification, notifications, audit logs & `/admin` (✅ Implemented):** `verification_requests` with private `verification-docs` bucket (120s signed links only), expanded `user_roles` (`admin`, `moderator`, `event_organizer`, `mentor`, `organization`), `audit_logs`, `notifications` + `notification_preferences` (+ 4 triggers), `review_verification_request()` RPC, `/app/notifications`, `/app/verification`, and `/admin` console.
 
-## Phase 4 — Growth & Ecosystem (Next)
+## Phase 4 — Growth & Ecosystem ✅ Implemented
 
-- **Mentorship & opportunities:** Curated external internships/research/open-source listings with transparent source/deadline/eligibility metadata, mentor profiles, and `.ics` event exports.
+- **Mentorship (`/mentorship`):** `mentor_profiles`, `mentorship_requests`, privacy-safe opt-in directory, structured request/accept/decline/withdraw/complete workflow, and in-app notifications.
+- **Organizations (`/organizations`, `/organizations/:slug`):** `organizations`, `organization_members`, owner auto-assignment, admin verification guard, and linked open opportunities.
+- **Curated opportunities (`/opportunities`):** `opportunities` (3 real public programs seeded: GSoC, LFX Mentorship, MLH Fellowship), `opportunity_bookmarks`, transparent `source_url` links, and admin/verified-org authoring.
+- **Event & discovery enhancements:** Client-side RFC 5545 `.ics` calendar export, optional `discussion_post_id` team-formation link on `/events`, `event_organizer` role policies, and `search_community()` extended with `opportunity` & `organization` results.
 
 ---
 

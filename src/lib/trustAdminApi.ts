@@ -41,6 +41,8 @@ export type NotificationKind =
   | 'connection'
   | 'comment_reply'
   | 'verification'
+  | 'mentorship'
+  | 'organization'
   | 'system'
 
 export type NotificationRow = {
@@ -196,6 +198,9 @@ export async function uploadVerificationEvidence(userId: string, file: File): Pr
   if (!ALLOWED_EVIDENCE_TYPES.has(file.type)) {
     throw new Error('Evidence must be a JPEG, PNG, or PDF file (SVGs are not allowed).')
   }
+  if (file.size === 0) {
+    throw new Error('The selected evidence file is empty.')
+  }
   if (file.size > MAX_EVIDENCE_BYTES) {
     throw new Error('Verification files must be 5 MB or smaller.')
   }
@@ -217,6 +222,9 @@ export async function uploadVerificationEvidence(userId: string, file: File): Pr
 
 export async function createVerificationSignedUrl(path: string, expiresIn = 120): Promise<string> {
   if (!supabase) throw new Error('Supabase is not configured.')
+  if (!path || /(^|\/)\.\.(\/|$)/.test(path) || path.includes('\\')) {
+    throw new Error('Invalid verification evidence path.')
+  }
   const { data, error } = await supabase.storage
     .from('verification-docs')
     .createSignedUrl(path, expiresIn)
@@ -393,7 +401,7 @@ export async function appendAuditLog(entry: {
   targetId: string
   metadata?: Record<string, unknown>
 }): Promise<void> {
-  if (!supabase) return
+  if (!supabase) throw new Error('Supabase is not configured.')
   const { error } = await supabase.from('audit_logs').insert({
     actor_id: entry.actorId,
     action: entry.action,
@@ -421,12 +429,15 @@ export async function updateReportStatus(
   actorId: string,
 ): Promise<void> {
   if (!supabase) throw new Error('Supabase is not configured.')
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('reports')
     .update({ status })
     .eq('id', reportId)
+    .select('id')
+    .maybeSingle()
 
   if (error) throw error
+  if (!data) throw new Error('Report not found or you do not have permission to update it.')
   await appendAuditLog({
     actorId,
     action: `report_${status}`,
@@ -500,8 +511,14 @@ export async function createAdminEvent(input: NewAdminEventInput, actorId: strin
 
 export async function deleteAdminEvent(eventId: string, actorId: string): Promise<void> {
   if (!supabase) throw new Error('Supabase is not configured.')
-  const { error } = await supabase.from('events').delete().eq('id', eventId)
+  const { data, error } = await supabase
+    .from('events')
+    .delete()
+    .eq('id', eventId)
+    .select('id')
+    .maybeSingle()
   if (error) throw error
+  if (!data) throw new Error('Event not found or could not be deleted.')
   await appendAuditLog({
     actorId,
     action: 'event_deleted',
@@ -555,8 +572,14 @@ export async function createAdminResource(input: NewAdminResourceInput, actorId:
 
 export async function deleteAdminResource(resourceId: string, actorId: string): Promise<void> {
   if (!supabase) throw new Error('Supabase is not configured.')
-  const { error } = await supabase.from('learning_resources').delete().eq('id', resourceId)
+  const { data, error } = await supabase
+    .from('learning_resources')
+    .delete()
+    .eq('id', resourceId)
+    .select('id')
+    .maybeSingle()
   if (error) throw error
+  if (!data) throw new Error('Learning resource not found or could not be deleted.')
   await appendAuditLog({
     actorId,
     action: 'resource_deleted',

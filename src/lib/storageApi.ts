@@ -46,6 +46,9 @@ export async function uploadAvatarImage(userId: string, file: File): Promise<str
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error('Please choose a JPEG, PNG, or WebP image (SVGs are not allowed).')
   }
+  if (file.size === 0) {
+    throw new Error('The selected image file is empty.')
+  }
   if (file.size > MAX_AVATAR_BYTES) {
     throw new Error('Profile photos must be 2 MB or smaller.')
   }
@@ -76,6 +79,9 @@ export async function uploadProjectImage(userId: string, projectId: string, file
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error('Please choose a JPEG, PNG, or WebP image (SVGs are not allowed).')
   }
+  if (file.size === 0) {
+    throw new Error('The selected image file is empty.')
+  }
   if (file.size > MAX_PROJECT_IMAGE_BYTES) {
     throw new Error('Project images must be 5 MB or smaller.')
   }
@@ -101,10 +107,21 @@ export async function uploadProjectImage(userId: string, projectId: string, file
 
 export async function removePublicStorageUrl(bucket: 'avatars' | 'project-media', publicUrl: string): Promise<void> {
   if (!supabase || !publicUrl) return
-  const marker = `/storage/v1/object/public/${bucket}/`
-  const idx = publicUrl.indexOf(marker)
-  if (idx === -1) return
-  const path = decodeURIComponent(publicUrl.slice(idx + marker.length))
-  if (!path) return
-  await supabase.storage.from(bucket).remove([path])
+  try {
+    const parsed = new URL(publicUrl)
+    const configuredUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
+    if (configuredUrl) {
+      const expectedOrigin = new URL(configuredUrl).origin
+      if (parsed.origin !== expectedOrigin) return
+    }
+    const marker = `/storage/v1/object/public/${bucket}/`
+    const idx = parsed.pathname.indexOf(marker)
+    if (idx === -1) return
+    const path = decodeURIComponent(parsed.pathname.slice(idx + marker.length))
+    if (!path || /(^|\/)\.\.(\/|$)/.test(path)) return
+    const { error } = await supabase.storage.from(bucket).remove([path])
+    if (error) throw error
+  } catch {
+    // Best-effort cleanup; never block user flows on malformed/external URLs
+  }
 }

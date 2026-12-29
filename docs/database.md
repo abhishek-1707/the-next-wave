@@ -87,6 +87,7 @@ Always apply migrations in strict filename order:
 | 11 | `20261228000700_phase3a_community.sql` | Creates `communities` (10 seeded topics), `community_members`, `posts`, `comments` (max depth 2 trigger), `reactions`, `bookmarks`, `reports`, `user_blocks`, moderation guards, privacy-safe aggregate RPCs (`get_community_stats`, `get_reaction_counts`), and adds `posts` to `search_community()`. |
 | 12 | `20261228000800_phase3b_collaboration.sql` | Creates `project_members`, `project_join_requests`, `project_updates`, `connections` (bidirectional unique pair), and atomic `respond_to_join_request()` RPC (`SECURITY INVOKER`). |
 | 13 | `20261228000900_phase3c_trust_admin.sql` | Expands `user_roles` allow-list (`admin`, `moderator`, `event_organizer`, `mentor`, `organization`), adds `is_moderator_or_admin()`, updates `reports` RLS for moderators, creates `audit_logs` (append-only), `notifications` + `notification_preferences` + 4 triggers, `verification_requests` (private `evidence_path`, 1 pending per user), and atomic `review_verification_request()` RPC. |
+| 14 | `20261228001000_phase4_ecosystem.sql` | Creates `mentor_profiles`, `mentorship_requests` (+ notification triggers), `organizations`, `organization_members` (+ owner/verification triggers), `opportunities` (3 real public programs seeded), `opportunity_bookmarks`; adds `events.discussion_post_id` + `event_organizer` write policies; extends `notifications.kind` and `search_community()` RPC. |
 
 ## 3. Triggers & Guard Functions
 
@@ -115,4 +116,5 @@ Always apply migrations in strict filename order:
 - **Phase 3A (✅ Implemented & applied live):** `communities`, `community_members`, `posts`, `comments`, `reactions`, `bookmarks`, `reports`, `user_blocks`.
 - **Phase 3B (✅ Implemented & applied live):** `project_members`, `project_join_requests`, `project_updates`, `connections`, and `respond_to_join_request()` RPC.
 - **Phase 3C (✅ Implemented & applied live):** `verification_requests`, `audit_logs`, `notifications`, `notification_preferences`, expanded `user_roles`, `is_moderator_or_admin()`, `review_verification_request()` RPC, `/app/notifications`, `/app/verification`, and `/admin` console.
-- **Phase 4 (Next):** Mentorship, organizations, curated opportunities, and `.ics` event exports.
+- **Phase 4 (✅ Implemented & applied live):** `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities`, `opportunity_bookmarks`, `events.discussion_post_id`, `event_organizer` policies, `.ics` calendar export, and extended `search_community()`.
+- **Scale / Future (Deferred until triggers hit):** Upstash Redis, `pgvector` semantic search, and Typesense search engine.

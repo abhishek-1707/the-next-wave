@@ -188,11 +188,14 @@ export async function deleteProjectUpdate(updateId: string): Promise<void> {
    Member Connections
    ============================================================================ */
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function fetchConnectionBetween(
   myUserId: string,
   otherUserId: string,
 ): Promise<MemberConnection | null> {
   if (!supabase || myUserId === otherUserId) return null
+  if (!UUID_RE.test(myUserId) || !UUID_RE.test(otherUserId)) return null
   const { data, error } = await supabase
     .from('connections')
     .select('id, requester_id, addressee_id, status, created_at')
@@ -246,12 +249,18 @@ export async function fetchMemberContributions(profileId: string): Promise<Contr
     supabase
       .from('posts')
       .select('id, accepted_comment_id')
-      .not('accepted_comment_id', 'is', null),
+      .eq('status', 'published')
+      .not('accepted_comment_id', 'is', null)
+      .limit(500),
     supabase
       .from('project_members')
       .select('project_id, role, projects(title)')
       .eq('profile_id', profileId),
   ])
+
+  if (postsRes.error) throw postsRes.error
+  if (acceptedRes.error) throw acceptedRes.error
+  if (memberRes.error) throw memberRes.error
 
   let solvedAnswers = 0
   const acceptedIds = ((acceptedRes.data ?? []) as { accepted_comment_id: string | null }[])
@@ -263,7 +272,9 @@ export async function fetchMemberContributions(profileId: string): Promise<Contr
       .from('comments')
       .select('id', { count: 'exact', head: true })
       .eq('author_id', profileId)
-      .in('id', acceptedIds)
+      .eq('status', 'published')
+      .in('id', acceptedIds.slice(0, 150))
+    if (solvedRes.error) throw solvedRes.error
     solvedAnswers = solvedRes.count ?? 0
   }
 

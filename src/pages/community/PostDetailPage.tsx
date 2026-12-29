@@ -52,6 +52,7 @@ export default function PostDetailPage({ user }: { user: User | null }) {
   const [reportDetails, setReportDetails] = useState('')
   const [notice, setNotice] = useState('')
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -124,9 +125,10 @@ export default function PostDetailPage({ user }: { user: User | null }) {
 
   async function handleAddComment(event: FormEvent, parentId: string | null = null) {
     event.preventDefault()
-    if (!user || !post) return
+    if (!user || !post || busyKey) return
     const body = parentId ? replyBody : newComment
     if (!body.trim()) return
+    setBusyKey(parentId ? `reply-${parentId}` : 'comment')
     setError('')
     try {
       const created = await createComment({ postId: post.id, authorId: user.id, body, parentId })
@@ -139,50 +141,65 @@ export default function PostDetailPage({ user }: { user: User | null }) {
       }
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not post your comment.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleDeletePost() {
-    if (!post) return
+    if (!post || busyKey) return
+    setBusyKey('delete-post')
     try {
       await deletePost(post.id)
       navigate('/community')
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not delete post.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleDeleteComment(commentId: string) {
+    if (busyKey) return
+    setBusyKey(`del-comment-${commentId}`)
     try {
       await deleteComment(commentId)
       setComments((prev) => prev.filter((c) => c.id !== commentId && c.parent_id !== commentId))
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not delete comment.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleAcceptAnswer(commentId: string) {
-    if (!post) return
+    if (!post || busyKey) return
     const next = post.accepted_comment_id === commentId ? null : commentId
+    setBusyKey(`accept-${commentId}`)
     try {
       await setAcceptedComment(post.id, next)
-      setPost({ ...post, accepted_comment_id: next })
+      setPost((prev) => (prev ? { ...prev, accepted_comment_id: next } : prev))
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update accepted answer.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleReaction(kind: ReactionKind) {
-    if (!user || !post) return
+    if (!user || !post || busyKey === `rx-${kind}`) return
     const isActive = myReactions.get(post.id)?.has(kind) ?? false
+    setBusyKey(`rx-${kind}`)
     try {
       await toggleReaction({ userId: user.id, targetType: 'post', targetId: post.id, kind, active: isActive })
-      const nextMine = new Map(myReactions)
-      const set = new Set(nextMine.get(post.id) ?? [])
-      if (isActive) set.delete(kind)
-      else set.add(kind)
-      nextMine.set(post.id, set)
-      setMyReactions(nextMine)
+      setMyReactions((prev) => {
+        const nextMine = new Map(prev)
+        const set = new Set(nextMine.get(post.id) ?? [])
+        if (isActive) set.delete(kind)
+        else set.add(kind)
+        nextMine.set(post.id, set)
+        return nextMine
+      })
 
       const counts = await fetchReactionCounts('post', [post.id])
       setReactionCounts((prev) => {
@@ -192,33 +209,42 @@ export default function PostDetailPage({ user }: { user: User | null }) {
       })
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update reaction.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleBookmark() {
-    if (!user || !post) return
+    if (!user || !post || busyKey === 'bookmark') return
+    setBusyKey('bookmark')
     try {
       await togglePostBookmark(user.id, post.id, saved)
       setSaved((prev) => !prev)
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update bookmark.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleBlock(blockedId: string) {
-    if (!user || user.id === blockedId) return
+    if (!user || user.id === blockedId || busyKey) return
+    setBusyKey(`block-${blockedId}`)
     try {
       await blockUser(user.id, blockedId)
       setBlockedIds((prev) => new Set([...prev, blockedId]))
       setNotice('User blocked. Their posts and comments are now hidden from your view.')
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not block this user.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleReportSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!user || !reportTarget) return
+    if (!user || !reportTarget || busyKey) return
+    setBusyKey('report')
     try {
       await submitReport({
         reporterId: user.id,
@@ -232,13 +258,36 @@ export default function PostDetailPage({ user }: { user: User | null }) {
       setNotice('Report submitted. Thank you for helping keep The Next Wave safe.')
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not submit report.'))
+    } finally {
+      setBusyKey(null)
     }
+  }
+
+  if (!supabaseIsConfigured) {
+    return (
+      <section className="page-shell wrap">
+        <Link to="/community" className="breadcrumb">← Back to community</Link>
+        <EmptyState
+          title="Supabase is not connected yet"
+          description="Connect your Supabase project in .env.local to view community discussions."
+        />
+      </section>
+    )
   }
 
   if (isLoading) {
     return (
       <section className="page-shell wrap">
         <EmptyState title="Loading thread…" description="Fetching post and comments." />
+      </section>
+    )
+  }
+
+  if (error && !post) {
+    return (
+      <section className="page-shell wrap">
+        <Link to="/community" className="breadcrumb">← Back to community</Link>
+        <EmptyState variant="error" title="Could not load post" description={error} />
       </section>
     )
   }
@@ -404,7 +453,15 @@ export default function PostDetailPage({ user }: { user: User | null }) {
                   <p className="post-body-full" style={{ fontSize: 14 }}>{comment.body}</p>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     {user && (
-                      <button type="button" className="auth-link-btn" style={{ fontSize: 12.5 }} onClick={() => setReplyToId(replyToId === comment.id ? null : comment.id)}>
+                      <button
+                        type="button"
+                        className="auth-link-btn"
+                        style={{ fontSize: 12.5 }}
+                        onClick={() => {
+                          setReplyBody('')
+                          setReplyToId((curr) => (curr === comment.id ? null : comment.id))
+                        }}
+                      >
                         Reply
                       </button>
                     )}

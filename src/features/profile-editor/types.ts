@@ -113,6 +113,11 @@ export function readSavedDraft(): PortfolioDraft {
   }
 }
 
-export function writeSavedDraft(draft: PortfolioDraft): void {
-  localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
+export function writeSavedDraft(draft: PortfolioDraft): boolean {
+  try {
+    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
+    return true
+  } catch {
+    return false
+  }
 }

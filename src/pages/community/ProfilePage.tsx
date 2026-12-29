@@ -23,6 +23,7 @@ import {
   type MemberConnection,
 } from '../../lib/collaborationApi'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
+import { formatCalendarDate } from '../../lib/format'
 import { supabaseIsConfigured } from '../../lib/supabase'
 
 export default function ProfilePage({ user }: { user: User | null }) {
@@ -38,6 +39,8 @@ export default function ProfilePage({ user }: { user: User | null }) {
   const [connection, setConnection] = useState<MemberConnection | null>(null)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [isBusy, setIsBusy] = useState(false)
 
   useEffect(() => {
     if (!supabaseIsConfigured || !slug) {
@@ -80,32 +83,44 @@ export default function ProfilePage({ user }: { user: User | null }) {
   }, [slug, user?.id])
 
   async function handleConnect() {
-    if (!user || !profile) return
+    if (!user || !profile || isBusy) return
+    setIsBusy(true)
+    setActionError('')
     try {
       const created = await sendConnectionRequest(user.id, profile.id)
       setConnection(created)
     } catch (caught) {
-      setError(getBackendErrorMessage(caught, 'Could not send connection request.'))
+      setActionError(getBackendErrorMessage(caught, 'Could not send connection request.'))
+    } finally {
+      setIsBusy(false)
     }
   }
 
   async function handleRespond(status: 'accepted' | 'declined') {
-    if (!connection) return
+    if (!connection || isBusy) return
+    setIsBusy(true)
+    setActionError('')
     try {
       await respondToConnection(connection.id, status)
       setConnection({ ...connection, status })
     } catch (caught) {
-      setError(getBackendErrorMessage(caught, 'Could not respond to connection request.'))
+      setActionError(getBackendErrorMessage(caught, 'Could not respond to connection request.'))
+    } finally {
+      setIsBusy(false)
     }
   }
 
   async function handleRemoveConnection() {
-    if (!connection) return
+    if (!connection || isBusy) return
+    setIsBusy(true)
+    setActionError('')
     try {
       await removeConnection(connection.id)
       setConnection(null)
     } catch (caught) {
-      setError(getBackendErrorMessage(caught, 'Could not remove connection.'))
+      setActionError(getBackendErrorMessage(caught, 'Could not remove connection.'))
+    } finally {
+      setIsBusy(false)
     }
   }
 
@@ -163,8 +178,10 @@ export default function ProfilePage({ user }: { user: User | null }) {
     <section className="page-shell wrap">
       <Link to="/members" className="breadcrumb">← Back to members</Link>
 
+      {actionError && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{actionError}</p>}
+
       <header className="profile-hero">
-        <div className="avatar-circle avatar-circle-lg" aria-hidden="true">
+        <div className="avatar-circle avatar-circle-lg">
           {isSafeHttpUrl(profile.avatar_url) ? (
             <img src={profile.avatar_url} alt={profile.display_name} />
           ) : (
@@ -318,7 +335,7 @@ export default function ProfilePage({ user }: { user: User | null }) {
                 <h3>{achievement.title}</h3>
                 {achievement.details && <p>{achievement.details}</p>}
                 <div className="achievement-meta">
-                  <span>{achievement.occurred_on ? new Date(achievement.occurred_on).toLocaleDateString() : 'Milestone'}</span>
+                  <span>{achievement.occurred_on ? formatCalendarDate(achievement.occurred_on) : 'Milestone'}</span>
                   {isSafeHttpUrl(achievement.evidence_url) && (
                     <a href={achievement.evidence_url} target="_blank" rel="noreferrer" className="text-link" style={{ fontSize: 12 }}>
                       View proof ↗

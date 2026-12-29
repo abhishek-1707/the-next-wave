@@ -44,6 +44,12 @@ export default function Navbar({ user }: NavbarProps) {
       return
     }
     let active = true
+    function refreshUnread() {
+      if (!user) return
+      fetchUnreadNotificationCount(user.id)
+        .then((count) => { if (active) setUnreadCount(count) })
+        .catch(() => { /* keep previous count on transient error */ })
+    }
     Promise.all([
       checkMyRoles(user.id).catch(() => ({ roles: [], isAdmin: false, isModerator: false })),
       fetchUnreadNotificationCount(user.id).catch(() => 0),
@@ -52,7 +58,11 @@ export default function Navbar({ user }: NavbarProps) {
       setCanModerate(summary.isModerator)
       setUnreadCount(unread)
     })
-    return () => { active = false }
+    window.addEventListener('nextwave:notifications-changed', refreshUnread)
+    return () => {
+      active = false
+      window.removeEventListener('nextwave:notifications-changed', refreshUnread)
+    }
   }, [user?.id])
 
   useEffect(() => {
@@ -65,6 +75,8 @@ export default function Navbar({ user }: NavbarProps) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setSearchOpen((open) => !open)
+      } else if (event.key === 'Escape') {
+        setMenuOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)

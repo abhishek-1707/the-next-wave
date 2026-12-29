@@ -15,18 +15,32 @@ const GROUP_LABELS: Record<SearchHit['entity_type'], string> = {
   post: 'Discussions & Q&A',
   event: 'Events & Hackathons',
   resource: 'Learning Resources',
+  opportunity: 'Opportunities',
+  organization: 'Organizations',
 }
 
 export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchHit[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      setQuery('')
+      setResults([])
+      setError('')
+      setIsLoading(false)
+      if (previousFocusRef.current) {
+        previousFocusRef.current.focus()
+        previousFocusRef.current = null
+      }
+      return
+    }
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const timer = window.setTimeout(() => inputRef.current?.focus(), 20)
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
@@ -128,8 +142,8 @@ export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
 
           {!query.trim() && !error && (
             <p className="search-modal-hint">
-              Powered by PostgreSQL full-text search across members, projects, events, and learning resources.
-              Try <strong>hackathon</strong>, <strong>DSA</strong>, or <strong>React</strong>.
+              Powered by PostgreSQL full-text search across members, projects, discussions, events, resources,
+              opportunities, and organizations. Try <strong>hackathon</strong>, <strong>GSoC</strong>, or <strong>DSA</strong>.
             </p>
           )}
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
@@ -54,8 +54,12 @@ export default function CommunityPage({ user }: { user: User | null }) {
 
   const [typeFilter, setTypeFilter] = useState<'all' | PostType | 'bookmarked'>('all')
   const [hasMore, setHasMore] = useState(false)
+  const [communitiesLoaded, setCommunitiesLoaded] = useState(!supabaseIsConfigured)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
+  const feedSeqRef = useRef(0)
 
   const [composerOpen, setComposerOpen] = useState(false)
   const [postType, setPostType] = useState<Exclude<PostType, 'announcement'>>('discussion')
@@ -72,10 +76,18 @@ export default function CommunityPage({ user }: { user: User | null }) {
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
   const communitiesById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities])
 
+  // Reset user-only filters when signing out
+  useEffect(() => {
+    if (!user && typeFilter === 'bookmarked') {
+      setTypeFilter('all')
+    }
+  }, [typeFilter, user])
+
   // Initial load: communities, stats, profiles, user preferences
   useEffect(() => {
     if (!supabaseIsConfigured) {
       setIsLoading(false)
+      setCommunitiesLoaded(true)
       return
     }
     let active = true
@@ -94,13 +106,17 @@ export default function CommunityPage({ user }: { user: User | null }) {
         setJoinedIds(joined)
         setBookmarkedIds(saved)
         setBlockedIds(blocked)
+        setCommunitiesLoaded(true)
         if (commRows.length > 0) {
           const statMap = await fetchCommunityStats(commRows.map((c) => c.id))
           if (active) setStats(statMap)
         }
       })
       .catch((caught) => {
-        if (active) setError(getBackendErrorMessage(caught, 'Could not load communities right now.'))
+        if (active) {
+          setCommunitiesLoaded(true)
+          setError(getBackendErrorMessage(caught, 'Could not load communities right now.'))
+        }
       })
 
     return () => { active = false }
@@ -109,25 +125,27 @@ export default function CommunityPage({ user }: { user: User | null }) {
   // Keep composer community synced with active route
   useEffect(() => {
     if (activeCommunity) setPostCommunityId(activeCommunity.id)
-    else if (!postCommunityId && communities.length > 0) setPostCommunityId(communities[0].id)
-  }, [activeCommunity, communities, postCommunityId])
+    else if (communities.length > 0) setPostCommunityId(communities[0].id)
+  }, [activeCommunity, communities, slug])
 
   // Load posts when active topic or type filter changes
   useEffect(() => {
-    if (!supabaseIsConfigured) return
-    if (slug && communities.length > 0 && !activeCommunity) {
+    if (!supabaseIsConfigured || !communitiesLoaded) return
+    if (slug && !activeCommunity) {
       setPosts([])
+      setHasMore(false)
       setIsLoading(false)
       return
     }
     let active = true
+    const seq = ++feedSeqRef.current
     setIsLoading(true)
     setError('')
 
     const dbType = typeFilter === 'all' || typeFilter === 'bookmarked' ? undefined : typeFilter
     fetchPosts({ communityId: activeCommunity?.id, postType: dbType, limit: PAGE_SIZE, offset: 0 })
       .then(async (rows) => {
-        if (!active) return
+        if (!active || seq !== feedSeqRef.current) return
         setPosts(rows)
         setHasMore(rows.length === PAGE_SIZE)
         const ids = rows.map((p) => p.id)
@@ -135,19 +153,21 @@ export default function CommunityPage({ user }: { user: User | null }) {
           fetchReactionCounts('post', ids),
           user ? fetchMyReactions(user.id, 'post', ids) : Promise.resolve(new Map<string, Set<ReactionKind>>()),
         ])
-        if (!active) return
+        if (!active || seq !== feedSeqRef.current) return
         setReactionCounts(counts)
         setMyReactions(mine)
       })
       .catch((caught) => {
-        if (active) setError(getBackendErrorMessage(caught, 'Could not load community posts.'))
+        if (active && seq === feedSeqRef.current) {
+          setError(getBackendErrorMessage(caught, 'Could not load community posts.'))
+        }
       })
       .finally(() => {
-        if (active) setIsLoading(false)
+        if (active && seq === feedSeqRef.current) setIsLoading(false)
       })
 
     return () => { active = false }
-  }, [activeCommunity, communities.length, slug, typeFilter, user?.id])
+  }, [activeCommunity, communitiesLoaded, slug, typeFilter, user?.id])
 
   const visiblePosts = useMemo(() => {
     return posts.filter((post) => {
@@ -158,7 +178,10 @@ export default function CommunityPage({ user }: { user: User | null }) {
   }, [blockedIds, bookmarkedIds, posts, typeFilter])
 
   async function loadMore() {
+    if (isLoadingMore) return
+    const seq = feedSeqRef.current
     const dbType = typeFilter === 'all' || typeFilter === 'bookmarked' ? undefined : typeFilter
+    setIsLoadingMore(true)
     try {
       const more = await fetchPosts({
         communityId: activeCommunity?.id,
@@ -166,34 +189,47 @@ export default function CommunityPage({ user }: { user: User | null }) {
         limit: PAGE_SIZE,
         offset: posts.length,
       })
-      const combined = [...posts, ...more]
-      setPosts(combined)
+      if (seq !== feedSeqRef.current) return
+      setPosts((prev) => {
+        const seen = new Set(prev.map((p) => p.id))
+        return [...prev, ...more.filter((p) => !seen.has(p.id))]
+      })
       setHasMore(more.length === PAGE_SIZE)
       const ids = more.map((p) => p.id)
       const [moreCounts, moreMine] = await Promise.all([
         fetchReactionCounts('post', ids),
         user ? fetchMyReactions(user.id, 'post', ids) : Promise.resolve(new Map<string, Set<ReactionKind>>()),
       ])
+      if (seq !== feedSeqRef.current) return
       setReactionCounts((prev) => new Map([...prev, ...moreCounts]))
       setMyReactions((prev) => new Map([...prev, ...moreMine]))
     } catch (caught) {
-      setError(getBackendErrorMessage(caught, 'Could not load more posts.'))
+      if (seq === feedSeqRef.current) {
+        setError(getBackendErrorMessage(caught, 'Could not load more posts.'))
+      }
+    } finally {
+      setIsLoadingMore(false)
     }
   }
 
   async function handleJoinToggle(communityId: string) {
-    if (!user) return
+    if (!user || busyKey === `join-${communityId}`) return
     const isMember = joinedIds.has(communityId)
+    setBusyKey(`join-${communityId}`)
     try {
       await toggleCommunityMembership(communityId, user.id, !isMember)
-      const next = new Set(joinedIds)
-      if (isMember) next.delete(communityId)
-      else next.add(communityId)
-      setJoinedIds(next)
+      setJoinedIds((prev) => {
+        const next = new Set(prev)
+        if (isMember) next.delete(communityId)
+        else next.add(communityId)
+        return next
+      })
       const freshStats = await fetchCommunityStats(communities.map((c) => c.id))
       setStats(freshStats)
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update membership.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
@@ -227,16 +263,19 @@ export default function CommunityPage({ user }: { user: User | null }) {
   }
 
   async function handleReaction(postId: string, kind: ReactionKind) {
-    if (!user) return
+    if (!user || busyKey === `rx-${postId}-${kind}`) return
     const isActive = myReactions.get(postId)?.has(kind) ?? false
+    setBusyKey(`rx-${postId}-${kind}`)
     try {
       await toggleReaction({ userId: user.id, targetType: 'post', targetId: postId, kind, active: isActive })
-      const nextMine = new Map(myReactions)
-      const set = new Set(nextMine.get(postId) ?? [])
-      if (isActive) set.delete(kind)
-      else set.add(kind)
-      nextMine.set(postId, set)
-      setMyReactions(nextMine)
+      setMyReactions((prev) => {
+        const nextMine = new Map(prev)
+        const set = new Set(nextMine.get(postId) ?? [])
+        if (isActive) set.delete(kind)
+        else set.add(kind)
+        nextMine.set(postId, set)
+        return nextMine
+      })
 
       const counts = await fetchReactionCounts('post', [postId])
       setReactionCounts((prev) => {
@@ -246,20 +285,27 @@ export default function CommunityPage({ user }: { user: User | null }) {
       })
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update reaction.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 
   async function handleBookmark(postId: string) {
-    if (!user) return
+    if (!user || busyKey === `bm-${postId}`) return
     const isSaved = bookmarkedIds.has(postId)
+    setBusyKey(`bm-${postId}`)
     try {
       await togglePostBookmark(user.id, postId, isSaved)
-      const next = new Set(bookmarkedIds)
-      if (isSaved) next.delete(postId)
-      else next.add(postId)
-      setBookmarkedIds(next)
+      setBookmarkedIds((prev) => {
+        const next = new Set(prev)
+        if (isSaved) next.delete(postId)
+        else next.add(postId)
+        return next
+      })
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update bookmark.'))
+    } finally {
+      setBusyKey(null)
     }
   }
 

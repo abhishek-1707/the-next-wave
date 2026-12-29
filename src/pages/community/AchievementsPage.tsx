@@ -9,6 +9,7 @@ import {
   type PublicProfile,
 } from '../../lib/communityApi'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
+import { formatCalendarDate } from '../../lib/format'
 import { supabaseIsConfigured } from '../../lib/supabase'
 
 export default function AchievementsPage() {
@@ -89,7 +90,7 @@ export default function AchievementsPage() {
                         by <Link to={`/members/${author.slug}`} className="text-link" style={{ fontSize: 12 }}>{author.display_name}</Link>
                       </>
                     ) : 'Community member'}
-                    {item.occurred_on ? ` · ${new Date(item.occurred_on).toLocaleDateString()}` : ''}
+                    {item.occurred_on ? ` · ${formatCalendarDate(item.occurred_on)}` : ''}
                   </span>
                   {isSafeHttpUrl(item.evidence_url) && (
                     <a href={item.evidence_url} target="_blank" rel="noreferrer" className="text-link" style={{ fontSize: 12 }}>

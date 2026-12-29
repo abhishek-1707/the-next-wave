@@ -2,7 +2,7 @@
 
 **Last updated:** 28 December 2026  
 **Repository:** https://github.com/abhishek-1707/the-next-wave (`main`)  
-**Latest pushed commit:** `1a3c9bb` *(subsequent database, Phase 2, and docs changes are local and uncommitted)*  
+**Latest pushed commit:** `85eaa9d` *(Phase 4 ecosystem changes are local and uncommitted)*  
 **Live Supabase project:** `the-next-wave` (`tifgdbfnxjviqxradree`)
 
 This document records everything completed so far while transforming **The Next Wave** from an individual portfolio tool into a live, Supabase-backed creative engineering community platform.
@@ -55,7 +55,7 @@ This document records everything completed so far while transforming **The Next 
 - **Architecture evaluation completed:** Evaluated PostgreSQL, Supabase Storage, Postgres FTS, Redis, `pgvector`, and Typesense with a corrected hub-and-spoke diagram keeping PostgreSQL as the single source of truth. Deferred Redis, Typesense, and `pgvector` until real scale triggers are hit.
 - **Tooling installed:** Added the official **Supabase plugin** (MCP), installed `supabase` CLI as a devDependency (`0 vulnerabilities`), `@supabase/server` (`^1.10.0`, reserved for future server/edge code only), and the `supabase-server` skill *(flagging Snyk's advisory notice from the installer for review before use)*.
 - **Connected live Supabase project (`tifgdbfnxjviqxradree`):** Confirmed the DB started completely empty (0 tables, 0 migrations, 0 buckets) and wired `.env.local` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- **Applied all 13 migrations live (in order):**
+- **Applied all 14 migrations live (in order):**
   1. `20261222000100_initial_portfolios.sql` — Base schema, `is_admin()`, RLS.
   2. `20261222000200_self_publishing.sql` — Enables self-publishing (`status = 'approved'`).
   3. `20261222000300_project_team_contributions.sql` — Adds `projects.team_members jsonb`.
@@ -69,6 +69,7 @@ This document records everything completed so far while transforming **The Next 
   11. `20261228000700_phase3a_community.sql` — Created `communities` (10 seeded topic spaces), `community_members`, `posts`, `comments` (max depth 2 trigger), `reactions`, `bookmarks`, `reports`, and `user_blocks` with RLS, moderation guards, privacy-safe aggregate RPCs (`get_community_stats`, `get_reaction_counts`), and integrated `posts` into `search_community()`.
   12. `20261228000800_phase3b_collaboration.sql` — Created `project_members`, `project_join_requests`, `project_updates`, and `connections` (bidirectional unique pair) with RLS and atomic `respond_to_join_request()` RPC.
   13. `20261228000900_phase3c_trust_admin.sql` — Expanded `user_roles` (`admin`, `moderator`, `event_organizer`, `mentor`, `organization`), added `is_moderator_or_admin()`, moderator `reports` RLS, append-only `audit_logs`, `notifications` + `notification_preferences` (+ 4 triggers), `verification_requests`, and atomic `review_verification_request()` RPC.
+  14. `20261228001000_phase4_ecosystem.sql` — Created `mentor_profiles`, `mentorship_requests` (+ notification triggers), `organizations`, `organization_members` (+ owner/verification triggers), `opportunities` (3 real public programs seeded), and `opportunity_bookmarks`; extended `events` (`discussion_post_id` + `event_organizer` policies), `notifications.kind`, and `search_community()`.
 - **Security Advisor verified:** Zero unexpected trigger-function warnings; only intentional aggregate RPCs (`get_community_stats`, `get_event_rsvp_counts`, `get_reaction_counts`), role-gated helpers/RPC (`is_admin`, `is_moderator_or_admin`, `review_verification_request`), and Supabase's `rls_auto_enable()`.
 
 ---
@@ -104,6 +105,17 @@ This document records everything completed so far while transforming **The Next 
 
 ---
 
+## 5.8 Stage 5 — Phase 4 Growth & Ecosystem
+
+- **Helpers & calendar export:** Created `src/lib/ecosystemApi.ts`, pure RFC 5545 `src/lib/icsExport.ts`, and unit tests in `src/lib/icsExport.test.ts`.
+- **New pages:**
+  - `/mentorship` (`src/pages/hubs/MentorshipPage.tsx`) — opt-in mentor directory, availability/topic filtering, private-contact mentorship request workflow, and mentor settings.
+  - `/opportunities` (`src/pages/hubs/OpportunitiesPage.tsx`) — curated external programs (seeded with GSoC, LFX Mentorship, MLH Fellowship), filters, bookmarks, and transparent `source_url` links.
+  - `/organizations` & `/organizations/:slug` (`src/pages/community/OrganizationsPage.tsx`) — partner clubs/organizations directory, create draft org page, verified badge, team members, and linked opportunities.
+- **Upgrades:** Added `.ics` calendar download & team-formation thread link to `EventsPage.tsx`; added **Opportunities** & **Organizations** tabs to `AdminPage.tsx`; extended `GlobalSearch.tsx`, `Footer.tsx`, `AppHomePage.tsx`, and `App.tsx` lazy routes.
+
+---
+
 ## 6. Verification & Git Milestones
 
 ### Pushed to GitHub (`origin/main`)
@@ -118,19 +130,19 @@ This document records everything completed so far while transforming **The Next 
 *(Local uncommitted work: `database_hardening`, `storage_buckets`, `security_advisor_fixes`, `phase2_hubs_and_fts`, `hubsApi.ts`, live `EventsPage`/`LearnPage`, `profileSync.ts` RPC integration, `supabase` CLI devDependency, `supabase-server` skill, and doc updates.)*
 
 ### Live Supabase Verification (Passed)
-- **25 public tables**, all with RLS enabled (including `audit_logs`, `notifications`, `notification_preferences`, and `verification_requests` added in Phase 3C).
+- **31 public tables**, all with RLS enabled (adding `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities` [3 seeded rows], and `opportunity_bookmarks`).
 - **5 Storage buckets** live (`verification-docs` confirmed `public: false`).
 - **`get_event_rsvp_counts()`** returned clean aggregate counts (`0` / `0`) for all 3 seeded events.
-- **`search_community('hackathon', 10)`** returned both seeded hackathon events ranked `1.6` via GIN `tsvector`.
+- **`search_community()`** live across 7 entity types (members, projects, posts, events, resources, opportunities, organizations).
 
 ### Production Build & Unit Test Verification
-- **`npm.cmd test` (Vitest):** `2 test files passed (2), 6 tests passed (6)` (`674ms`).
+- **`npm.cmd test` (Vitest):** `3 test files passed (3), 10 tests passed (10)` (`439ms`).
 - **`npm.cmd run build` (`tsc -b && vite build`)** passed with **0 errors**:
-  - `122 modules transformed` (`720ms`, route-level code-split chunks including `NotificationsPage` `6.72 kB`, `VerificationPage` `8.01 kB`, `AdminPage` `17.07 kB`)
+  - `127 modules transformed` (`547ms`, route-level code-split chunks including `OpportunitiesPage` `4.96 kB`, `OrganizationsPage` `8.88 kB`, `MentorshipPage` `12.71 kB`, `AdminPage` `24.20 kB`)
   - `dist/index.html` — `0.96 kB` (`0.50 kB` gzip)
   - `dist/assets/next-wave-logo-*.png` — `254.98 kB`
   - `dist/assets/index-*.css` — `33.42 kB` (`6.44 kB` gzip)
-  - `dist/assets/index-*.js` — `528.55 kB` (`152.59 kB` gzip — confirms `.env.local` is active and Supabase client/RPCs are bundled)
+  - `dist/assets/index-*.js` — `529.62 kB` (`152.86 kB` gzip — confirms `.env.local` is active and Supabase client/RPCs are bundled)
 
 ---
 

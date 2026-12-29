@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
@@ -48,24 +48,27 @@ function changeLabel(current: number, previous: number) {
 
 type ProgressWidgetProps = { user: User }
 
+const MAX_TIMEOUT_MS = 2_147_483_647 // 32-bit signed int max (~24.85 days)
+
 export default function ProgressWidget({ user }: ProgressWidgetProps) {
-  const createdAt = new Date(user.created_at)
-  const firstReviewAt = addMonths(createdAt, 1)
-  const comparisonAvailableAt = addMonths(createdAt, 2)
-  const [clock, setClock] = useState(Date.now())
-  const isUnlocked = clock >= firstReviewAt.getTime()
-  const hasComparison = clock >= comparisonAvailableAt.getTime()
+  const createdAtIso = user.created_at
+  const firstReviewMs = useMemo(() => addMonths(new Date(createdAtIso), 1).getTime(), [createdAtIso])
+  const comparisonAvailableMs = useMemo(() => addMonths(new Date(createdAtIso), 2).getTime(), [createdAtIso])
+  const [clock, setClock] = useState(() => Date.now())
+  const isUnlocked = clock >= firstReviewMs
+  const hasComparison = clock >= comparisonAvailableMs
   const [counts, setCounts] = useState<ActivityCounts>(emptyCounts)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (hasComparison) return
-    const nextMilestone = isUnlocked ? comparisonAvailableAt.getTime() : firstReviewAt.getTime()
-    const delay = Math.max(0, nextMilestone - Date.now() + 250)
+    const nextMilestone = isUnlocked ? comparisonAvailableMs : firstReviewMs
+    const remaining = nextMilestone - Date.now() + 250
+    const delay = Math.min(MAX_TIMEOUT_MS, Math.max(250, remaining))
     const timer = window.setTimeout(() => setClock(Date.now()), delay)
     return () => window.clearTimeout(timer)
-  }, [comparisonAvailableAt, firstReviewAt, hasComparison, isUnlocked])
+  }, [clock, comparisonAvailableMs, firstReviewMs, hasComparison, isUnlocked])
 
   useEffect(() => {
     if (!isUnlocked) return
@@ -125,7 +128,7 @@ export default function ProgressWidget({ user }: ProgressWidgetProps) {
           <p className="text-muted" style={{ fontSize: 13.5, margin: 0 }}>
             Monthly comparison unlocks{' '}
             <strong style={{ color: 'var(--text-primary)' }}>
-              {firstReviewAt.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
+              {new Date(firstReviewMs).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
             </strong>
             . Keep adding projects and milestones — your first snapshot appears after one month.
           </p>

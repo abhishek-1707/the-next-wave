@@ -6,6 +6,17 @@ import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { isSafeHttpUrl } from '../../lib/format'
 import { supabaseIsConfigured } from '../../lib/supabase'
 import {
+  createOpportunity,
+  deleteOpportunity,
+  deleteOrganization,
+  fetchAllOpportunitiesAdmin,
+  fetchOrganizations,
+  setOrganizationVerified,
+  type NewOpportunityInput,
+  type OpportunityRow,
+  type OrganizationRow,
+} from '../../lib/ecosystemApi'
+import {
   checkMyRoles,
   createAdminEvent,
   createAdminResource,
@@ -34,7 +45,7 @@ type AdminPageProps = {
   user: User | null
 }
 
-type AdminTab = 'verification' | 'reports' | 'hubs' | 'audit'
+type AdminTab = 'verification' | 'reports' | 'hubs' | 'opportunities' | 'organizations' | 'audit'
 
 const INITIAL_EVENT: NewAdminEventInput = {
   title: '',
@@ -63,6 +74,22 @@ const INITIAL_RESOURCE: NewAdminResourceInput = {
   sort_order: 10,
 }
 
+const INITIAL_OPPORTUNITY: NewOpportunityInput = {
+  title: '',
+  organization_name: '',
+  description: '',
+  opportunity_type: 'internship',
+  work_mode: 'remote',
+  location: 'Global',
+  eligibility: 'Open to eligible students and builders',
+  topics: [],
+  source_url: '',
+  deadline: null,
+  stipend_or_pay: '',
+  status: 'open',
+  is_featured: false,
+}
+
 export default function AdminPage({ user }: AdminPageProps) {
   const [roles, setRoles] = useState<MyRolesSummary>({ roles: [], isAdmin: false, isModerator: false })
   const [roleLoading, setRoleLoading] = useState(supabaseIsConfigured)
@@ -73,10 +100,14 @@ export default function AdminPage({ user }: AdminPageProps) {
   const [reports, setReports] = useState<ReportRow[]>([])
   const [events, setEvents] = useState<AdminEventRow[]>([])
   const [resources, setResources] = useState<AdminResourceRow[]>([])
+  const [opportunities, setOpportunities] = useState<OpportunityRow[]>([])
+  const [organizations, setOrganizations] = useState<OrganizationRow[]>([])
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([])
 
   const [eventForm, setEventForm] = useState<NewAdminEventInput>(INITIAL_EVENT)
   const [resourceForm, setResourceForm] = useState<NewAdminResourceInput>(INITIAL_RESOURCE)
+  const [oppForm, setOppForm] = useState<NewOpportunityInput>(INITIAL_OPPORTUNITY)
+  const [oppTopicsInput, setOppTopicsInput] = useState('')
   const [verifFilter, setVerifFilter] = useState<'pending' | 'all'>('pending')
   const [reportFilter, setReportFilter] = useState<'open' | 'all'>('open')
 
@@ -87,6 +118,14 @@ export default function AdminPage({ user }: AdminPageProps) {
 
   useEffect(() => {
     if (!user || !supabaseIsConfigured) {
+      setRoles({ roles: [], isAdmin: false, isModerator: false })
+      setVerifications([])
+      setReports([])
+      setEvents([])
+      setResources([])
+      setOpportunities([])
+      setOrganizations([])
+      setAuditLogs([])
       setRoleLoading(false)
       return
     }
@@ -121,6 +160,8 @@ export default function AdminPage({ user }: AdminPageProps) {
         fetchAllVerificationRequests().then((rows) => { if (active) setVerifications(rows) }),
         fetchAdminEvents().then((rows) => { if (active) setEvents(rows) }),
         fetchAdminResources().then((rows) => { if (active) setResources(rows) }),
+        fetchAllOpportunitiesAdmin().then((rows) => { if (active) setOpportunities(rows) }),
+        fetchOrganizations(true).then((rows) => { if (active) setOrganizations(rows) }),
         fetchAuditLogs().then((rows) => { if (active) setAuditLogs(rows) }),
       )
     }
@@ -187,10 +228,13 @@ export default function AdminPage({ user }: AdminPageProps) {
   async function handlePreviewEvidence(req: VerificationRequestRow) {
     setBusyId(`preview-${req.id}`)
     setError('')
+    const win = window.open('', '_blank', 'noopener,noreferrer')
     try {
       const url = await createVerificationSignedUrl(req.evidence_path, 120)
-      window.open(url, '_blank', 'noopener,noreferrer')
+      if (win) win.location.href = url
+      else setNotice('Popup blocked. Please allow popups for this site to preview private evidence.')
     } catch (caught) {
+      win?.close()
       setError(getBackendErrorMessage(caught, 'Could not generate signed evidence URL.'))
     } finally {
       setBusyId(null)
@@ -314,6 +358,80 @@ export default function AdminPage({ user }: AdminPageProps) {
     }
   }
 
+  async function handleCreateOpportunity(e: FormEvent) {
+    e.preventDefault()
+    if (!user) return
+    if (!oppForm.title.trim() || !oppForm.organization_name.trim() || !isSafeHttpUrl(oppForm.source_url)) {
+      setError('Title, organization name, and a valid http(s) official URL are required.')
+      return
+    }
+    const topics = oppTopicsInput.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 10)
+    setBusyId('create-opp')
+    setError('')
+    setNotice('')
+    try {
+      const created = await createOpportunity({ ...oppForm, topics }, user.id, true)
+      setOpportunities((prev) => [created, ...prev])
+      setOppForm(INITIAL_OPPORTUNITY)
+      setOppTopicsInput('')
+      await refreshAudit()
+      setNotice(`Posted opportunity "${created.title}".`)
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not create opportunity.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleDeleteOpportunity(id: string) {
+    if (!user) return
+    setBusyId(`del-opp-${id}`)
+    setError('')
+    try {
+      await deleteOpportunity(id, user.id)
+      setOpportunities((prev) => prev.filter((item) => item.id !== id))
+      await refreshAudit()
+      setNotice('Opportunity deleted.')
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not delete opportunity.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleToggleOrgVerified(org: OrganizationRow) {
+    if (!user) return
+    setBusyId(`org-${org.id}`)
+    setError('')
+    try {
+      const next = !org.is_verified
+      await setOrganizationVerified(org.id, next, user.id)
+      setOrganizations((prev) => prev.map((row) => (row.id === org.id ? { ...row, is_verified: next } : row)))
+      await refreshAudit()
+      setNotice(next ? `Verified "${org.name}".` : `Removed verification from "${org.name}".`)
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not update organization verification.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleDeleteOrg(id: string) {
+    if (!user) return
+    setBusyId(`del-org-${id}`)
+    setError('')
+    try {
+      await deleteOrganization(id, user.id)
+      setOrganizations((prev) => prev.filter((item) => item.id !== id))
+      await refreshAudit()
+      setNotice('Organization deleted.')
+    } catch (caught) {
+      setError(getBackendErrorMessage(caught, 'Could not delete organization.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const pendingVerifCount = verifications.filter((v) => v.status === 'pending').length
   const openReportCount = reports.filter((r) => r.status === 'open' || r.status === 'reviewing').length
 
@@ -359,6 +477,20 @@ export default function AdminPage({ user }: AdminPageProps) {
               onClick={() => setActiveTab('hubs')}
             >
               Events &amp; Resources
+            </button>
+            <button
+              type="button"
+              className={`filter-chip ${activeTab === 'opportunities' ? 'active' : ''}`}
+              onClick={() => setActiveTab('opportunities')}
+            >
+              Opportunities ({opportunities.length})
+            </button>
+            <button
+              type="button"
+              className={`filter-chip ${activeTab === 'organizations' ? 'active' : ''}`}
+              onClick={() => setActiveTab('organizations')}
+            >
+              Organizations ({organizations.length})
             </button>
             <button
               type="button"
@@ -726,6 +858,134 @@ export default function AdminPage({ user }: AdminPageProps) {
               ))}
             </div>
           </div>
+        </div>
+      ) : activeTab === 'opportunities' && roles.isAdmin ? (
+        <div className="grid-2" style={{ alignItems: 'start', gap: 24 }}>
+          <form className="card auth-form" onSubmit={(e) => { void handleCreateOpportunity(e) }}>
+            <h2 style={{ fontSize: 20, margin: 0 }}>Post opportunity</h2>
+            <label className="field-label">
+              <span>Title</span>
+              <input required value={oppForm.title} onChange={(e) => setOppForm((p) => ({ ...p, title: e.target.value }))} />
+            </label>
+            <label className="field-label">
+              <span>Organization name</span>
+              <input required value={oppForm.organization_name} onChange={(e) => setOppForm((p) => ({ ...p, organization_name: e.target.value }))} />
+            </label>
+            <div className="grid-2" style={{ gap: 10 }}>
+              <label className="field-label">
+                <span>Type</span>
+                <select value={oppForm.opportunity_type} onChange={(e) => setOppForm((p) => ({ ...p, opportunity_type: e.target.value as NewOpportunityInput['opportunity_type'] }))}>
+                  <option value="internship">Internship</option>
+                  <option value="open_source">Open source</option>
+                  <option value="fellowship">Fellowship</option>
+                  <option value="research">Research</option>
+                  <option value="job">Job</option>
+                  <option value="grant">Grant</option>
+                  <option value="volunteering">Volunteering</option>
+                </select>
+              </label>
+              <label className="field-label">
+                <span>Work mode</span>
+                <select value={oppForm.work_mode} onChange={(e) => setOppForm((p) => ({ ...p, work_mode: e.target.value as NewOpportunityInput['work_mode'] }))}>
+                  <option value="remote">Remote</option>
+                  <option value="hybrid">Hybrid</option>
+                  <option value="onsite">On-site</option>
+                </select>
+              </label>
+            </div>
+            <label className="field-label">
+              <span>Official source URL</span>
+              <input type="url" required placeholder="https://…" value={oppForm.source_url} onChange={(e) => setOppForm((p) => ({ ...p, source_url: e.target.value }))} />
+            </label>
+            <label className="field-label">
+              <span>Description</span>
+              <textarea rows={2} value={oppForm.description} onChange={(e) => setOppForm((p) => ({ ...p, description: e.target.value }))} />
+            </label>
+            <label className="field-label">
+              <span>Topics (comma-separated)</span>
+              <input value={oppTopicsInput} onChange={(e) => setOppTopicsInput(e.target.value)} placeholder="Open Source, Web Dev" />
+            </label>
+            <div className="grid-2" style={{ gap: 10 }}>
+              <label className="field-label">
+                <span>Deadline (optional)</span>
+                <input type="date" value={oppForm.deadline ?? ''} onChange={(e) => setOppForm((p) => ({ ...p, deadline: e.target.value || null }))} />
+              </label>
+              <label className="field-label">
+                <span>Stipend / pay (optional)</span>
+                <input value={oppForm.stipend_or_pay} onChange={(e) => setOppForm((p) => ({ ...p, stipend_or_pay: e.target.value }))} />
+              </label>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={oppForm.is_featured} onChange={(e) => setOppForm((p) => ({ ...p, is_featured: e.target.checked }))} />
+              <span>Feature on /opportunities</span>
+            </label>
+            <button type="submit" className="button button-primary button-sm" disabled={busyId === 'create-opp'}>
+              {busyId === 'create-opp' ? 'Publishing…' : 'Publish opportunity'}
+            </button>
+          </form>
+
+          <div style={{ display: 'grid', gap: 10 }}>
+            <h3 style={{ fontSize: 18, margin: 0 }}>Listed opportunities ({opportunities.length})</h3>
+            {opportunities.map((op) => (
+              <div key={op.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <div>
+                  <strong>{op.title}</strong>
+                  <div className="text-muted" style={{ fontSize: 12 }}>
+                    {op.organization_name} · {op.opportunity_type} · {op.status}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="button button-ghost button-sm"
+                  disabled={busyId === `del-opp-${op.id}`}
+                  onClick={() => { void handleDeleteOpportunity(op.id) }}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : activeTab === 'organizations' && roles.isAdmin ? (
+        <div style={{ display: 'grid', gap: 12 }}>
+          {organizations.length === 0 ? (
+            <EmptyState title="No organizations yet" description="Organizations created by members will appear here for verification." />
+          ) : (
+            organizations.map((org) => (
+              <article key={org.id} className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'grid', gap: 4 }}>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <strong>{org.name}</strong>
+                    <span className="tag tag-cyan">{org.org_type}</span>
+                    <span className={org.is_verified ? 'tag tag-green' : 'tag'}>
+                      {org.is_verified ? 'Verified' : 'Unverified'}
+                    </span>
+                  </div>
+                  <span className="text-muted" style={{ fontSize: 12.5 }}>
+                    /organizations/{org.slug}{org.location ? ` · ${org.location}` : ''}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className={org.is_verified ? 'button button-secondary button-sm' : 'button button-primary button-sm'}
+                    disabled={busyId === `org-${org.id}`}
+                    onClick={() => { void handleToggleOrgVerified(org) }}
+                  >
+                    {org.is_verified ? 'Revoke verification' : 'Verify org'}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button-ghost button-sm"
+                    disabled={busyId === `del-org-${org.id}`}
+                    onClick={() => { void handleDeleteOrg(org.id) }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))
+          )}
         </div>
       ) : (
         <div style={{ display: 'grid', gap: 10 }}>
