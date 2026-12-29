@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "packageManager": "npm@11.20.0",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc -b",
@@ -25,6 +26,7 @@
     "@types/react-dom": "latest",
     "@vitejs/plugin-react": "latest",
     "supabase": "^3.8.0",
+    "turbo": "^2.11.18",
     "typescript": "latest",
     "vite": "latest",
     "vitest": "^5.1.2"
