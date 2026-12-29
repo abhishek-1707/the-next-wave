@@ -35,8 +35,9 @@ Open the SQL Editor in Supabase and run these files in order:
 12. `supabase/migrations/20261228000800_phase3b_collaboration.sql` — Creates Phase 3B collaboration tables (`project_members`, `project_join_requests`, `project_updates`, `connections`) and atomic `respond_to_join_request()` RPC.
 13. `supabase/migrations/20261228000900_phase3c_trust_admin.sql` — Expands `user_roles` (`admin`, `moderator`, `event_organizer`, `mentor`, `organization`), adds `is_moderator_or_admin()`, `audit_logs`, `notifications`, `notification_preferences` (+ triggers), `verification_requests`, and atomic `review_verification_request()` RPC.
 14. `supabase/migrations/20261228001000_phase4_ecosystem.sql` — Creates `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities` (3 seeded public programs), and `opportunity_bookmarks`; extends `events`, `notifications.kind`, and `search_community()`.
+15. `supabase/migrations/20261228001100_qa_security_and_rls_fixes.sql` — QA audit security, RLS, trigger, and integrity hardening (blocks 2-step rejected bypass, adds comment moderation & accepted-answer guards, pins connection/join/mentorship participants, adds `is_org_owner()`/`is_org_admin()`, blocks `evidence_path` traversal, locks RPC updates, enforces `user_blocks`, and adds explicit `search_community()` status filters).
 
-> All 14 migrations are already applied to the hosted `the-next-wave` project (`tifgdbfnxjviqxradree`) — 31 public tables, all with RLS enabled.
+> All 15 migrations have been run on the hosted `the-next-wave` project (`tifgdbfnxjviqxradree`) — 31 public tables, all with RLS enabled. Reconcile `supabase_migrations.schema_migrations` timestamps before ever running `supabase db push` (see [phase-5-live-configuration-plan.md](./phase-5-live-configuration-plan.md)).
 
 ## 3. Add the first administrator
 

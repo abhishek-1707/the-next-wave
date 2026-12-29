@@ -48,7 +48,10 @@ export function PrivacyPage() {
       <div className="page-intro">
         <p className="eyebrow">Draft legal notice</p>
         <h1>Privacy Policy</h1>
-        <p>Draft summary — review and finalize before large-scale public launch.</p>
+        <p>
+          Draft summary pending final human/legal sign-off (effective date, contact email, retention SLA,
+          jurisdiction, and minimum age policy to be added before wide public launch).
+        </p>
       </div>
 
       <div className="prose-panel">
@@ -56,29 +59,41 @@ export function PrivacyPage() {
           <h2>What we store</h2>
           <p>
             When you create an account, Supabase Auth stores your email address and authentication metadata.
-            When you publish your profile, The Next Wave stores the bio, skills, projects, team contributions,
-            and achievements you choose to submit.
+            When you participate on The Next Wave, we store the profile fields, skills, projects, team credits,
+            achievements, discussions, comments, reactions, bookmarks, RSVPs, learning progress, mentorship
+            requests, and notification preferences you choose to submit.
           </p>
         </div>
         <div>
-          <h2>Visibility &amp; control</h2>
+          <h2>Visibility &amp; local drafts</h2>
           <p>
-            Your profile defaults to public visibility once published, and you can switch visibility between
-            public, members-only, and private (after the Phase 1 database migration is applied). Local browser
-            drafts stay on your device until you sign in and publish.
+            Published profiles default to public visibility, and you can switch visibility between public,
+            members-only, and private inside <strong>/profile/edit</strong>. Unsaved portfolio drafts are stored
+            locally in your browser under <code>nextwave_portfolio_draft_v1</code> until you publish them.
           </p>
         </div>
         <div>
-          <h2>Verification evidence</h2>
+          <h2>Uploaded files &amp; verification evidence</h2>
           <p>
-            Future identity or affiliation verification documents will be stored privately and never exposed
-            on public profiles or member directories.
+            Profile avatars, project images, event banners, and achievement evidence images are stored in public
+            CDN buckets — anyone with the direct image URL may access them even if you later change profile
+            visibility. Identity or affiliation verification documents uploaded at{' '}
+            <strong>/app/verification</strong> are stored in a strictly private bucket (<code>verification-docs</code>),
+            accessible only to you and authorized administrators via short-lived (2-minute) signed links.
           </p>
         </div>
         <div>
-          <h2>Contact</h2>
+          <h2>Third-party services we rely on</h2>
+          <ul>
+            <li><strong>Supabase:</strong> Authentication, PostgreSQL database, and file storage.</li>
+            <li><strong>Vercel:</strong> Website hosting and standard edge request logs.</li>
+            <li><strong>Google Fonts:</strong> Serves the Inter and Space Grotesk typography.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Contact &amp; deletion requests</h2>
           <p>
-            For privacy or data-deletion requests, contact our community leads listed on the{' '}
+            For privacy, correction, or account/data-deletion requests, contact our community leads listed on the{' '}
             <Link to="/collaborate#contacts" className="text-link">Collaborate page</Link>.
           </p>
         </div>
@@ -93,7 +108,10 @@ export function TermsPage() {
       <div className="page-intro">
         <p className="eyebrow">Draft legal notice</p>
         <h1>Terms of Service</h1>
-        <p>Draft terms — review and finalize before large-scale public launch.</p>
+        <p>
+          Draft terms pending final human/legal sign-off (effective date, governing jurisdiction, and formal
+          contact email to be added before wide public launch).
+        </p>
       </div>
 
       <div className="prose-panel">

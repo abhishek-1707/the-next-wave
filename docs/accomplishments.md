@@ -126,8 +126,10 @@ This document records everything completed so far while transforming **The Next 
 | `70aaa45` | Phase 1: Redesign Next Wave as a dark-theme community platform |
 | `9d34032` | Renamed local branch to `main`, merged `origin/main`, pushed to GitHub |
 | `1a3c9bb` | Restructure repo, add docs suite, modularize `src`, and clean up code |
+| `85eaa9d` | Implement Phases 2–3C: DB hardening, Storage, hubs, community, collaboration, trust & admin |
+| `40d0890` | Implement Phase 4 ecosystem, QA audit bug fixes, CSS/a11y polish, and SQL security migration #15 |
 
-*(Local uncommitted work: `database_hardening`, `storage_buckets`, `security_advisor_fixes`, `phase2_hubs_and_fts`, `hubsApi.ts`, live `EventsPage`/`LearnPage`, `profileSync.ts` RPC integration, `supabase` CLI devDependency, `supabase-server` skill, and doc updates.)*
+*(Phase 5 planning docs and Track 1 repo hardening — upload timeout split, `vercel.json` security headers, favicon/OG tags, cleaned legal drafts, doc sync — are local and uncommitted.)*
 
 ### Live Supabase Verification (Passed)
 - **31 public tables**, all with RLS enabled (adding `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities` [3 seeded rows], and `opportunity_bookmarks`).
@@ -148,10 +150,9 @@ This document records everything completed so far while transforming **The Next 
 
 ## 7. Pending Next Steps
 
-- **Security:** Rotate/revoke the `SUPABASE_SECRET_KEY` pasted into chat earlier, and keep secret keys out of `VITE_*` variables and browser code.
-- **Supabase Auth Redirect URLs:** Add `http://localhost:5173/**` and your Vercel domain under **Authentication → URL Configuration**.
-- **Migration version drift:** Reconcile local migration filenames (`20261222000100`–`20261228000900`) with MCP-recorded timestamps before ever running `supabase db push`.
-- **Manual Browser Verification:** Sign up on `/signup`, publish your first profile/project (with avatar upload) at `/profile/edit`, verify `/members/:slug`, `/projects/:id`, `/community`, `Ctrl+K` global search, `/events` RSVPs, `/learn` progress toggles, `/app/notifications`, `/app/verification`, and `/admin` (automated Chrome inspection was unavailable because remote debugging wasn't enabled).
-- **Seed First Admin Role:** Insert your Auth user UUID into `public.user_roles` as `'admin'`.
-- **Polish & Repo Sync:** Add verified Discord/WhatsApp/GitHub/LinkedIn/email links, finalize `/privacy` & `/terms`, and commit/push local changes when ready.
-- **Stage 5 / Phase 4 (Next Major Build):** Mentorship, organizations, curated opportunities, and `.ics` event exports (see [roadmap.md](./roadmap.md)).
+- **Completed since `40d0890`:** `SUPABASE_SECRET_KEY` rotated by user, migration #15 run in SQL Editor (pending live re-verification via read-only SQL check), basic login confirmed working, and Phase 5 Track 1 repo hardening completed locally.
+- **Supabase Auth Redirect URLs:** Add `http://localhost:5173/**` and your verified Vercel production URL under **Authentication → URL Configuration**.
+- **Seed First Admin Role:** Insert your Auth user UUID into `public.user_roles` as `'admin'` to unlock `/admin`.
+- **Migration version drift:** Reconcile local migration filenames (`20261222000100`–`20261228001100`) with `supabase_migrations.schema_migrations` timestamps before ever running `supabase db push`.
+- **Manual Browser Verification:** Complete the desktop + `375px` mobile walkthrough in [phase-5-e2e-testing-plan.md](./phase-5-e2e-testing-plan.md).
+- **Public Launch Prep:** Add verified Discord/WhatsApp/GitHub/LinkedIn/email links, finalize `/privacy` & `/terms`, publish 3–5 real core member profiles, and start Wave 1 soft launch (20–50 builders).
