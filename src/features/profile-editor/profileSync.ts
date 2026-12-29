@@ -31,7 +31,7 @@ export async function loadMemberProfile(
   client: SupabaseClient,
   userId: string,
 ): Promise<LoadedProfile | null> {
-  let profileRow: Record<string, unknown> | null = null
+  let profileRow: Record<string, unknown> | null
   const extendedProfile = await client
     .from('profiles')
     .select(EDITOR_PROFILE_EXTENDED)
@@ -54,7 +54,7 @@ export async function loadMemberProfile(
 
   if (!profileRow) return null
 
-  let projectRows: Record<string, unknown>[] = []
+  let projectRows: Record<string, unknown>[]
   const extendedProjects = await client
     .from('projects')
     .select(PROJECT_EXTENDED_COLUMNS)

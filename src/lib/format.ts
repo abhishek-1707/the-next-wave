@@ -2,6 +2,8 @@ import type { ProjectStatus } from './types'
 
 export function isSafeHttpUrl(url: string | null | undefined): url is string {
   if (!url) return false
+  // Intentionally reject ASCII control characters and whitespace in URLs.
+  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f\s]/.test(url)) return false
   try {
     const parsed = new URL(url)

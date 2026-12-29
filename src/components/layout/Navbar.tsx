@@ -142,6 +142,7 @@ export default function Navbar({ user }: NavbarProps) {
                 {menuOpen && (
                   <div className="account-dropdown" role="menu">
                     <Link to="/app/home" role="menuitem" onClick={() => setMenuOpen(false)}>Member home</Link>
+                    <Link to="/app/saved" role="menuitem" onClick={() => setMenuOpen(false)}>Saved items</Link>
                     <Link to="/app/notifications" role="menuitem" onClick={() => setMenuOpen(false)}>
                       Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
                     </Link>
@@ -207,6 +208,9 @@ export default function Navbar({ user }: NavbarProps) {
             )}
             {user && (
               <>
+                <NavLink to="/app/saved" onClick={() => setMobileOpen(false)}>
+                  Saved items
+                </NavLink>
                 <NavLink to="/app/notifications" onClick={() => setMobileOpen(false)}>
                   Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
                 </NavLink>

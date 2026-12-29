@@ -1,8 +1,10 @@
 import { supabase } from './supabase'
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const ALLOWED_EVIDENCE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024 // Matches Supabase avatars bucket limit (2 MB)
 const MAX_PROJECT_IMAGE_BYTES = 5 * 1024 * 1024 // Matches project-media bucket limit (5 MB)
+const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024 // Matches achievement-evidence bucket limit (5 MB)
 
 async function compressImageToWebP(file: File, maxDimension: number, quality = 0.84): Promise<Blob> {
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') {
@@ -35,6 +37,7 @@ function extensionForMime(mimeType: string): string {
   switch (mimeType) {
     case 'image/webp': return 'webp'
     case 'image/png': return 'png'
+    case 'application/pdf': return 'pdf'
     default: return 'jpg'
   }
 }
@@ -105,7 +108,44 @@ export async function uploadProjectImage(userId: string, projectId: string, file
   return data.publicUrl
 }
 
-export async function removePublicStorageUrl(bucket: 'avatars' | 'project-media', publicUrl: string): Promise<void> {
+export async function uploadAchievementEvidence(userId: string, file: File): Promise<string> {
+  if (!supabase) {
+    throw new Error('Supabase is not configured.')
+  }
+  if (!ALLOWED_EVIDENCE_TYPES.has(file.type)) {
+    throw new Error('Please choose a JPEG, PNG, WebP image, or PDF document (SVGs are not allowed).')
+  }
+  if (file.size === 0) {
+    throw new Error('The selected file is empty.')
+  }
+  if (file.size > MAX_EVIDENCE_BYTES) {
+    throw new Error('Achievement evidence files must be 5 MB or smaller.')
+  }
+
+  const isPdf = file.type === 'application/pdf'
+  const optimized = isPdf ? file : await compressImageToWebP(file, 1440, 0.85)
+  const mimeType = optimized.type || file.type
+  const ext = extensionForMime(mimeType)
+  const path = `${userId}/achievements/${crypto.randomUUID()}.${ext}`
+
+  const { error } = await supabase.storage
+    .from('achievement-evidence')
+    .upload(path, optimized, {
+      contentType: mimeType,
+      cacheControl: '3600',
+      upsert: false,
+    })
+
+  if (error) throw error
+
+  const { data } = supabase.storage.from('achievement-evidence').getPublicUrl(path)
+  return data.publicUrl
+}
+
+export async function removePublicStorageUrl(
+  bucket: 'avatars' | 'project-media' | 'achievement-evidence',
+  publicUrl: string,
+): Promise<void> {
   if (!supabase || !publicUrl) return
   try {
     const parsed = new URL(publicUrl)

@@ -28,6 +28,7 @@ const PostDetailPage = lazy(() => import('./pages/community/PostDetailPage'))
 const AboutPage = lazy(() => import('./pages/public/AboutPage'))
 const CollaboratePage = lazy(() => import('./pages/public/CollaboratePage'))
 const AppHomePage = lazy(() => import('./pages/member/AppHomePage'))
+const SavedItemsPage = lazy(() => import('./pages/member/SavedItemsPage'))
 const NotificationsPage = lazy(() => import('./pages/member/NotificationsPage'))
 const VerificationPage = lazy(() => import('./pages/member/VerificationPage'))
 const AdminPage = lazy(() => import('./pages/admin/AdminPage'))
@@ -131,6 +132,7 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
               <Route path="/reset-password" element={<AuthPanel key="update-password" initialMode="update-password" />} />
 
               <Route path="/app/home" element={<AppHomePage user={user} />} />
+              <Route path="/app/saved" element={<SavedItemsPage user={user} />} />
               <Route path="/app/notifications" element={<NotificationsPage user={user} />} />
               <Route path="/app/verification" element={<VerificationPage user={user} />} />
               <Route path="/admin" element={<AdminPage user={user} />} />

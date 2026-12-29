@@ -1,9 +1,10 @@
 # The Next Wave — Accomplishments So Far
 
-**Last updated:** 28 December 2026  
-**Repository:** https://github.com/abhishek-1707/the-next-wave (`main`)  
-**Latest pushed commit:** `85eaa9d` *(Phase 4 ecosystem changes are local and uncommitted)*  
-**Live Supabase project:** `the-next-wave` (`tifgdbfnxjviqxradree`)
+**Last updated:** 29 December 2026  
+**Repository:** https://github.com/abhishek-1707/the-next-wave (`next-version` default working branch; `main` production)  
+**Latest pushed commit (`main` & `next-version`):** `d1abee2` *(Phase 6A/6B-1/6C changes are local on `next-version` and uncommitted)*  
+**Live Supabase project:** `the-next-wave` (`tifgdbfnxjviqxradree`)  
+**Live Vercel deployment:** `https://the-next-wave-nine.vercel.app` (team `next-wave8`)
 
 This document records everything completed so far while transforming **The Next Wave** from an individual portfolio tool into a live, Supabase-backed creative engineering community platform.
 
@@ -128,8 +129,11 @@ This document records everything completed so far while transforming **The Next 
 | `1a3c9bb` | Restructure repo, add docs suite, modularize `src`, and clean up code |
 | `85eaa9d` | Implement Phases 2–3C: DB hardening, Storage, hubs, community, collaboration, trust & admin |
 | `40d0890` | Implement Phase 4 ecosystem, QA audit bug fixes, CSS/a11y polish, and SQL security migration #15 |
+| `84f1d24` | Phase 5: launch planning docs, security headers, OG/favicon, upload timeout split, and legal cleanup |
+| `fc29859` | Wire Vercel Analytics and Speed Insights, update privacy notice, install `botid` |
+| `d1abee2` | Set up Vercel CI with Turborepo (`turbo.json`, `turbo@^2.11.18`, `packageManager`) |
 
-*(Phase 5 planning docs and Track 1 repo hardening — upload timeout split, `vercel.json` security headers, favicon/OG tags, cleaned legal drafts, doc sync — are local and uncommitted.)*
+*(Phase 6 local changes on `next-version` — ESLint, Vite `manualChunks`, Playwright smoke tests, `achievement-evidence` upload UI, `/app/saved` hub, and draft SQL migration `20261229000100_project_cover_image.sql` — are uncommitted.)*
 
 ### Live Supabase Verification (Passed)
 - **31 public tables**, all with RLS enabled (adding `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities` [3 seeded rows], and `opportunity_bookmarks`).

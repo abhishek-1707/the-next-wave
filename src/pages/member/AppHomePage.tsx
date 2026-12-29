@@ -155,6 +155,9 @@ export default function AppHomePage({ user }: AppHomePageProps) {
               <Link to="/profile/edit#achievements" className="button button-secondary button-sm" style={{ justifyContent: 'space-between' }}>
                 <span>Log an achievement</span><span>→</span>
               </Link>
+              <Link to="/app/saved" className="button button-secondary button-sm" style={{ justifyContent: 'space-between' }}>
+                <span>Saved items &amp; RSVPs</span><span>→</span>
+              </Link>
               <Link to="/learn" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
                 <span>Open learning hub</span><span>→</span>
               </Link>

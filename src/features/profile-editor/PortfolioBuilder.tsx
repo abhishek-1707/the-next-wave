@@ -216,6 +216,7 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
 
           <AchievementsSection
             achievements={draft.achievements}
+            userId={user?.id}
             onAddAchievement={() => {
               setDraft((curr) => ({ ...curr, achievements: [...curr.achievements, emptyAchievement()] }))
               setSaved(false)

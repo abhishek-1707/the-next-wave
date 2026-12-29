@@ -6,3 +6,5 @@ dist/
 !.env.example
 *.tsbuildinfo
 .turbo/
+playwright-report/
+test-results/
