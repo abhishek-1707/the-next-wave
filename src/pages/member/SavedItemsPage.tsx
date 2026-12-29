@@ -46,9 +46,10 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
   const [busyKey, setBusyKey] = useState<string | null>(null)
+  const userId = user?.id
 
   useEffect(() => {
-    if (!user || !supabaseIsConfigured) {
+    if (!userId || !supabaseIsConfigured) {
       setSavedPosts([])
       setSavedOpportunities([])
       setLearningItems([])
@@ -56,7 +57,7 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
       setIsLoading(false)
       return
     }
-    const currentUser = user
+    const uid = userId
     let active = true
     setIsLoading(true)
     setError('')
@@ -72,12 +73,12 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
           rsvpMap,
           allEvents,
         ] = await Promise.all([
-          fetchMyPostBookmarks(currentUser.id),
-          fetchMyOpportunityBookmarks(currentUser.id),
+          fetchMyPostBookmarks(uid),
+          fetchMyOpportunityBookmarks(uid),
           fetchOpenOpportunities(),
-          fetchMyLearningProgress(currentUser.id),
+          fetchMyLearningProgress(uid),
           fetchLearningResources(),
-          fetchMyEventRsvps(currentUser.id),
+          fetchMyEventRsvps(uid),
           fetchPublishedEvents(),
         ])
 
@@ -114,7 +115,7 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
 
     void load()
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   async function handleUnsavePost(postId: string) {
     if (!user || busyKey) return

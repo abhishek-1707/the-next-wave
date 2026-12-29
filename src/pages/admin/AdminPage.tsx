@@ -122,9 +122,10 @@ export default function AdminPage({ user }: AdminPageProps) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const userId = user?.id
 
   useEffect(() => {
-    if (!user || !supabaseIsConfigured) {
+    if (!userId || !supabaseIsConfigured) {
       setRoles({ roles: [], isAdmin: false, isModerator: false })
       setVerifications([])
       setReports([])
@@ -138,7 +139,7 @@ export default function AdminPage({ user }: AdminPageProps) {
     }
     let active = true
     setRoleLoading(true)
-    checkMyRoles(user.id)
+    checkMyRoles(userId)
       .then((summary) => {
         if (!active) return
         setRoles(summary)
@@ -151,10 +152,10 @@ export default function AdminPage({ user }: AdminPageProps) {
         if (active) setRoleLoading(false)
       })
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   useEffect(() => {
-    if (!user || !supabaseIsConfigured || !roles.isModerator) return
+    if (!userId || !supabaseIsConfigured || !roles.isModerator) return
     let active = true
     setDataLoading(true)
     setError('')
@@ -182,7 +183,7 @@ export default function AdminPage({ user }: AdminPageProps) {
       })
 
     return () => { active = false }
-  }, [user?.id, roles.isAdmin, roles.isModerator])
+  }, [userId, roles.isAdmin, roles.isModerator])
 
   if (!user) {
     return (

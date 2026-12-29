@@ -69,7 +69,35 @@ test.describe('Auth-gated routes when signed out', () => {
   }
 })
 
+test('unknown URL renders the 404 page with recovery links', async ({ page }) => {
+  await page.goto('/this-page-does-not-exist-xyz', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: /page not found/i })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('link', { name: /back to home/i })).toBeVisible()
+})
+
 test('legacy hash route redirects cleanly', async ({ page }) => {
   await page.goto('/#/dsa', { waitUntil: 'domcontentloaded' })
   await expect(page).toHaveURL(/\/learn$/)
+})
+
+test('mobile navigation drawer opens and closes cleanly', async ({ page, isMobile }) => {
+  test.skip(!isMobile && (page.viewportSize()?.width ?? 1280) > 860, 'Mobile drawer only renders at <=860px')
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const menuBtn = page.getByRole('button', { name: /toggle navigation menu/i })
+  await expect(menuBtn).toBeVisible()
+  await menuBtn.click()
+  await expect(menuBtn).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.mobile-drawer.open')).toBeVisible()
+  await menuBtn.click()
+  await expect(menuBtn).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('community and learn pages show interactive filter controls', async ({ page }) => {
+  await page.goto('/learn', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('button', { name: /^All$/i })).toBeVisible()
+
+  await page.goto('/community', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible()
 })

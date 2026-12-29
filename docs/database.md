@@ -38,6 +38,7 @@ erDiagram
     text[] technologies
     text demo_url
     text source_url
+    text cover_image_url
     jsonb team_members
     int sort_order
     content_status status
@@ -89,6 +90,8 @@ Always apply migrations in strict filename order:
 | 13 | `20261228000900_phase3c_trust_admin.sql` | Expands `user_roles` allow-list (`admin`, `moderator`, `event_organizer`, `mentor`, `organization`), adds `is_moderator_or_admin()`, updates `reports` RLS for moderators, creates `audit_logs` (append-only), `notifications` + `notification_preferences` + 4 triggers, `verification_requests` (private `evidence_path`, 1 pending per user), and atomic `review_verification_request()` RPC. |
 | 14 | `20261228001000_phase4_ecosystem.sql` | Creates `mentor_profiles`, `mentorship_requests` (+ notification triggers), `organizations`, `organization_members` (+ owner/verification triggers), `opportunities` (3 real public programs seeded), `opportunity_bookmarks`; adds `events.discussion_post_id` + `event_organizer` write policies; extends `notifications.kind` and `search_community()` RPC. |
 | 15 | `20261228001100_qa_security_and_rls_fixes.sql` | Hardens `protect_rejected_content()`, adds `protect_comment_moderation()`, `validate_post_accepted_comment()`, `protect_connection_update()`, `protect_join_request_update()`, `protect_mentorship_request_update()`, `is_org_owner()`/`is_org_admin()`, `verification_requests.evidence_path` traversal check, `notifications.href` guard, `respond_to_join_request()` `FOR UPDATE`, `user_blocks` insert checks, explicit `search_community()` status filters, and revokes `EXECUTE` on `set_updated_at()`. |
+| 16 | `20261229000100_project_cover_image.sql` | Adds nullable `projects.cover_image_url` (`http(s)://` check constraint) and updates `publish_my_portfolio()` (`SECURITY INVOKER`) to persist `cover_image_url` and harden JSON-`null` handling. |
+| 17 | `20261229000200_add_general_community_spaces.sql` | Adds default `General / None` (`sort_order: 0`) plus `Introductions`, `UI/UX & Design`, `Cloud & DevOps`, `Hackathons & Teams`, `Careers & Help`, `Resources & Opportunities`, and `Feedback & Suggestions` (18 total topic spaces). |
 
 ## 3. Triggers & Guard Functions
 
@@ -119,4 +122,4 @@ Always apply migrations in strict filename order:
 - **Phase 3C (✅ Implemented & applied live):** `verification_requests`, `audit_logs`, `notifications`, `notification_preferences`, expanded `user_roles`, `is_moderator_or_admin()`, `review_verification_request()` RPC, `/app/notifications`, `/app/verification`, and `/admin` console.
 - **Phase 4 (✅ Implemented & applied live):** `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities`, `opportunity_bookmarks`, `events.discussion_post_id`, `event_organizer` policies, `.ics` calendar export, and extended `search_community()`.
 - **Scale / Future (Deferred until triggers hit):** Upstash Redis, `pgvector` semantic search, and Typesense search engine.
-- **QA Security Hardening (#15):** Applied manually in Supabase SQL Editor; verify via read-only checks in [phase-5-live-configuration-plan.md](./phase-5-live-configuration-plan.md) §4.
+- **Verified Live Snapshot (29 December 2026, `tifgdbfnxjviqxradree`):** 31 public tables (0 with RLS disabled), 5 Storage buckets (`verification-docs` `public: false`), 10/10 security & helper functions live (including #15 guards), 16 migration files (15 rows in `schema_migrations` — #15 was applied manually in SQL Editor), 2 Auth users, and 1 admin role already seeded.

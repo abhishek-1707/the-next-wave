@@ -54,9 +54,10 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const userId = user?.id
 
   useEffect(() => {
-    if (!user || !supabaseIsConfigured) {
+    if (!userId || !supabaseIsConfigured) {
       setIsLoading(false)
       return
     }
@@ -64,7 +65,7 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
     setIsLoading(true)
     setError('')
 
-    Promise.all([fetchMyNotifications(user.id), fetchNotificationPreferences(user.id)])
+    Promise.all([fetchMyNotifications(userId), fetchNotificationPreferences(userId)])
       .then(([notifs, savedPrefs]) => {
         if (!active) return
         setItems(notifs)
@@ -78,7 +79,7 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
       })
 
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   if (!user) {
     return (

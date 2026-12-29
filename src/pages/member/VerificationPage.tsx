@@ -44,15 +44,16 @@ export default function VerificationPage({ user }: VerificationPageProps) {
   const [previewBusyId, setPreviewBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const userId = user?.id
 
   useEffect(() => {
-    if (!user || !supabaseIsConfigured) {
+    if (!userId || !supabaseIsConfigured) {
       setIsLoading(false)
       return
     }
     let active = true
     setIsLoading(true)
-    fetchMyVerificationRequests(user.id)
+    fetchMyVerificationRequests(userId)
       .then((rows) => {
         if (active) setRequests(rows)
       })
@@ -63,7 +64,7 @@ export default function VerificationPage({ user }: VerificationPageProps) {
         if (active) setIsLoading(false)
       })
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   if (!user) {
     return (

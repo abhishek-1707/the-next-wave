@@ -36,23 +36,24 @@ export default function Navbar({ user }: NavbarProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const links = user ? memberLinks : publicLinks
+  const userId = user?.id
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setCanModerate(false)
       setUnreadCount(0)
       return
     }
+    const uid = userId
     let active = true
     function refreshUnread() {
-      if (!user) return
-      fetchUnreadNotificationCount(user.id)
+      fetchUnreadNotificationCount(uid)
         .then((count) => { if (active) setUnreadCount(count) })
         .catch(() => { /* keep previous count on transient error */ })
     }
     Promise.all([
-      checkMyRoles(user.id).catch(() => ({ roles: [], isAdmin: false, isModerator: false })),
-      fetchUnreadNotificationCount(user.id).catch(() => 0),
+      checkMyRoles(uid).catch(() => ({ roles: [], isAdmin: false, isModerator: false })),
+      fetchUnreadNotificationCount(uid).catch(() => 0),
     ]).then(([summary, unread]) => {
       if (!active) return
       setCanModerate(summary.isModerator)
@@ -63,7 +64,7 @@ export default function Navbar({ user }: NavbarProps) {
       active = false
       window.removeEventListener('nextwave:notifications-changed', refreshUnread)
     }
-  }, [user?.id])
+  }, [userId])
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

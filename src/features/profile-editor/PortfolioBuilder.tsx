@@ -43,8 +43,10 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
     return () => window.clearTimeout(timer)
   }, [location.hash])
 
+  const userId = user?.id
+
   useEffect(() => {
-    if (!user || !supabase) {
+    if (!userId || !supabase) {
       setProfileSlug('')
       setOnlineStatus('')
       setOnlineError('')
@@ -57,7 +59,7 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
     setOnlineError('')
     setOnlineStatus('Checking your saved community profile…')
 
-    loadMemberProfile(client, user.id)
+    loadMemberProfile(client, userId)
       .then((loaded) => {
         if (!active) return
         if (!loaded) {
@@ -78,7 +80,7 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
       })
 
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   function updateField<K extends keyof PortfolioDraft>(field: K, value: PortfolioDraft[K]) {
     setDraft((current) => ({ ...current, [field]: value }))

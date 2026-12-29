@@ -75,6 +75,7 @@ export default function CommunityPage({ user }: { user: User | null }) {
   )
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
   const communitiesById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities])
+  const userId = user?.id
 
   // Reset user-only filters when signing out
   useEffect(() => {
@@ -95,9 +96,9 @@ export default function CommunityPage({ user }: { user: User | null }) {
     Promise.all([
       fetchCommunities(),
       fetchPublicProfiles().catch(() => []),
-      user ? fetchMyCommunityIds(user.id) : Promise.resolve(new Set<string>()),
-      user ? fetchMyPostBookmarks(user.id) : Promise.resolve(new Set<string>()),
-      user ? fetchMyBlockedUserIds(user.id) : Promise.resolve(new Set<string>()),
+      userId ? fetchMyCommunityIds(userId) : Promise.resolve(new Set<string>()),
+      userId ? fetchMyPostBookmarks(userId) : Promise.resolve(new Set<string>()),
+      userId ? fetchMyBlockedUserIds(userId) : Promise.resolve(new Set<string>()),
     ])
       .then(async ([commRows, profileRows, joined, saved, blocked]) => {
         if (!active) return
@@ -120,7 +121,7 @@ export default function CommunityPage({ user }: { user: User | null }) {
       })
 
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   // Keep composer community synced with active route
   useEffect(() => {
@@ -151,7 +152,7 @@ export default function CommunityPage({ user }: { user: User | null }) {
         const ids = rows.map((p) => p.id)
         const [counts, mine] = await Promise.all([
           fetchReactionCounts('post', ids),
-          user ? fetchMyReactions(user.id, 'post', ids) : Promise.resolve(new Map<string, Set<ReactionKind>>()),
+          userId ? fetchMyReactions(userId, 'post', ids) : Promise.resolve(new Map<string, Set<ReactionKind>>()),
         ])
         if (!active || seq !== feedSeqRef.current) return
         setReactionCounts(counts)
@@ -167,7 +168,7 @@ export default function CommunityPage({ user }: { user: User | null }) {
       })
 
     return () => { active = false }
-  }, [activeCommunity, communitiesLoaded, slug, typeFilter, user?.id])
+  }, [activeCommunity, communitiesLoaded, slug, typeFilter, userId])
 
   const visiblePosts = useMemo(() => {
     return posts.filter((post) => {

@@ -41,6 +41,7 @@ export default function ProfilePage({ user }: { user: User | null }) {
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
   const [isBusy, setIsBusy] = useState(false)
+  const userId = user?.id
 
   useEffect(() => {
     if (!supabaseIsConfigured || !slug) {
@@ -61,8 +62,8 @@ export default function ProfilePage({ user }: { user: User | null }) {
             fetchProjectsByUserId(found.id),
             fetchPublicAchievements(found.id),
             fetchMemberContributions(found.id).catch(() => ({ postCount: 0, solvedAnswers: 0, collaboratedProjects: [] })),
-            user && user.id !== found.id
-              ? fetchConnectionBetween(user.id, found.id).catch(() => null)
+            userId && userId !== found.id
+              ? fetchConnectionBetween(userId, found.id).catch(() => null)
               : Promise.resolve(null),
           ])
           if (!active) return
@@ -80,7 +81,7 @@ export default function ProfilePage({ user }: { user: User | null }) {
 
     void load()
     return () => { active = false }
-  }, [slug, user?.id])
+  }, [slug, userId])
 
   async function handleConnect() {
     if (!user || !profile || isBusy) return

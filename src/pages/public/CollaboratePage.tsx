@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
-import { COLLABORATION_WAYS, CONTACT_LEADS } from '../../data'
+import { COLLABORATION_WAYS, CONTACT_LEADS, getActiveCommunityChannels } from '../../data'
 
 export default function CollaboratePage() {
+  const channels = getActiveCommunityChannels()
   return (
     <section className="page-shell wrap">
       <div className="page-intro">
@@ -38,6 +39,21 @@ export default function CollaboratePage() {
             </article>
           ))}
         </div>
+        {channels.length > 0 && (
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
+            {channels.map((ch) => (
+              <a
+                key={ch.label}
+                href={ch.href}
+                target={ch.href.startsWith('mailto:') ? undefined : '_blank'}
+                rel={ch.href.startsWith('mailto:') ? undefined : 'noreferrer'}
+                className="button button-secondary button-sm"
+              >
+                {ch.label} {ch.href.startsWith('mailto:') ? '' : '↗'}
+              </a>
+            ))}
+          </div>
+        )}
         <p className="text-muted" style={{ marginTop: 18, fontSize: 13.5 }}>
           Prefer to dive right in?{' '}
           <Link to="/signup" className="text-link">Create a member account</Link> and share what you want to learn or build.

@@ -54,6 +54,8 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
     }
   }, [user, typeFilter])
 
+  const userId = user?.id
+
   useEffect(() => {
     if (!supabaseIsConfigured) {
       setIsLoading(false)
@@ -65,7 +67,7 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
 
     Promise.all([
       fetchOpenOpportunities(),
-      user ? fetchMyOpportunityBookmarks(user.id) : Promise.resolve(new Set<string>()),
+      userId ? fetchMyOpportunityBookmarks(userId) : Promise.resolve(new Set<string>()),
     ])
       .then(([rows, saved]) => {
         if (!active) return
@@ -80,7 +82,7 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
       })
 
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

@@ -65,6 +65,8 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
     }
   }, [user, tab])
 
+  const userId = user?.id
+
   useEffect(() => {
     if (!supabaseIsConfigured) {
       setIsLoading(false)
@@ -77,8 +79,8 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
     Promise.all([
       fetchActiveMentors(),
       fetchPublicProfiles().catch(() => []),
-      user ? fetchMyMentorProfile(user.id) : Promise.resolve(null),
-      user ? fetchMyMentorshipRequests(user.id) : Promise.resolve([]),
+      userId ? fetchMyMentorProfile(userId) : Promise.resolve(null),
+      userId ? fetchMyMentorshipRequests(userId) : Promise.resolve([]),
     ])
       .then(([mentorRows, profileRows, ownMentor, reqRows]) => {
         if (!active) return
@@ -102,7 +104,7 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
       })
 
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
 

@@ -49,6 +49,7 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const userId = user?.id
 
   useEffect(() => {
     if (!supabaseIsConfigured || !id) {
@@ -72,15 +73,15 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
         setLinkedMembers(memberRows)
         setUpdates(updateRows)
 
-        if (proj && user) {
-          if (user.id === proj.user_id) {
+        if (proj && userId) {
+          if (userId === proj.user_id) {
             const reqs = await fetchProjectJoinRequests(proj.id).catch(() => [])
             if (active) {
               setJoinRequests(reqs)
               setMyRequest(null)
             }
           } else {
-            const mine = await fetchMyJoinRequest(proj.id, user.id).catch(() => null)
+            const mine = await fetchMyJoinRequest(proj.id, userId).catch(() => null)
             if (active) {
               setJoinRequests([])
               setMyRequest(mine)
@@ -99,7 +100,7 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
       })
 
     return () => { active = false }
-  }, [id, user?.id])
+  }, [id, userId])
 
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
   const author = project ? profilesById.get(project.user_id) : undefined

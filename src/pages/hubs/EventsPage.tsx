@@ -34,6 +34,7 @@ export default function EventsPage({ user }: { user: User | null }) {
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
   const countsSeqRef = useRef(0)
+  const userId = user?.id
 
   useEffect(() => {
     if (!supabaseIsConfigured) {
@@ -51,7 +52,7 @@ export default function EventsPage({ user }: { user: User | null }) {
         const ids = rows.map((e) => e.id)
         const [countMap, rsvpMap] = await Promise.all([
           fetchEventRsvpCounts(ids),
-          user ? fetchMyEventRsvps(user.id) : Promise.resolve(new Map<string, EventRsvpStatus>()),
+          userId ? fetchMyEventRsvps(userId) : Promise.resolve(new Map<string, EventRsvpStatus>()),
         ])
         if (!active) return
         setCounts(countMap)
@@ -65,7 +66,7 @@ export default function EventsPage({ user }: { user: User | null }) {
       })
 
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   async function toggleRsvp(eventId: string, nextStatus: EventRsvpStatus) {
     if (!user || busyId === eventId) return

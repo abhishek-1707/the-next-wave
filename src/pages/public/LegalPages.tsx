@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { WORKING_RULES } from '../../data'
+import { WORKING_RULES, getActiveCommunityChannels } from '../../data'
 
 export function GuidelinesPage() {
   return (
@@ -43,6 +43,7 @@ export function GuidelinesPage() {
 }
 
 export function PrivacyPage() {
+  const emailChannel = getActiveCommunityChannels().find((ch) => ch.href.startsWith('mailto:'))
   return (
     <section className="page-shell wrap">
       <div className="page-intro">
@@ -94,7 +95,16 @@ export function PrivacyPage() {
           <h2>Contact &amp; deletion requests</h2>
           <p>
             For privacy, correction, or account/data-deletion requests, contact our community leads listed on the{' '}
-            <Link to="/collaborate#contacts" className="text-link">Collaborate page</Link>.
+            <Link to="/collaborate#contacts" className="text-link">Collaborate page</Link>
+            {emailChannel ? (
+              <>
+                {' '}or email{' '}
+                <a href={emailChannel.href} className="text-link">
+                  {emailChannel.href.replace(/^mailto:/, '')}
+                </a>
+              </>
+            ) : null}
+            .
           </p>
         </div>
       </div>

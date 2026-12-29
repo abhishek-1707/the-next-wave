@@ -5,6 +5,7 @@ import EmptyState from '../../components/ui/EmptyState'
 import MemberCard from '../../components/cards/MemberCard'
 import ProjectCard from '../../components/cards/ProjectCard'
 import ProgressWidget from '../../components/ui/ProgressWidget'
+import OnboardingChecklist from '../../components/ui/OnboardingChecklist'
 import {
   fetchPublicProfiles,
   fetchPublicProjects,
@@ -48,6 +49,7 @@ export default function AppHomePage({ user }: AppHomePageProps) {
 
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
   const myProfile = user ? profiles.find((p) => p.id === user.id) : undefined
+  const hasOwnProject = Boolean(user && projects.some((p) => p.user_id === user.id))
   const recruitingProjects = projects.filter((p) => p.project_status === 'recruiting').slice(0, 2)
   const latestProjects = projects.slice(0, 4)
   const peers = profiles.filter((p) => p.id !== user?.id).slice(0, 3)
@@ -93,6 +95,9 @@ export default function AppHomePage({ user }: AppHomePageProps) {
         {/* Left: Live community pulse */}
         <div style={{ display: 'grid', gap: 28 }}>
           {loadError && <p className="alert alert-error" role="alert">{loadError}</p>}
+          {!isLoading && (
+            <OnboardingChecklist user={user} profile={myProfile} hasProject={hasOwnProject} />
+          )}
           {recruitingProjects.length > 0 && (
             <div>
               <div className="section-header" style={{ marginBottom: 16 }}>

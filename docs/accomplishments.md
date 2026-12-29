@@ -2,7 +2,7 @@
 
 **Last updated:** 29 December 2026  
 **Repository:** https://github.com/abhishek-1707/the-next-wave (`next-version` default working branch; `main` production)  
-**Latest pushed commit (`next-version`):** `31320e1` (`main` @ `d1abee2`) *(Stage 6D AdminPage modular refactor + Analytics tab is local on `next-version` and uncommitted)*  
+**Latest pushed commit (`main` & `next-version`):** `1b2cc75` *(Phase 7 Track 7B polish is local on `next-version` and uncommitted)*  
 **Live Supabase project:** `the-next-wave` (`tifgdbfnxjviqxradree`)  
 **Live Vercel deployment:** `https://the-next-wave-nine.vercel.app` (team `next-wave8`)
 
@@ -133,14 +133,18 @@ This document records everything completed so far while transforming **The Next 
 | `fc29859` | Wire Vercel Analytics and Speed Insights, update privacy notice, install `botid` |
 | `d1abee2` | Set up Vercel CI with Turborepo (`turbo.json`, `turbo@^2.11.18`, `packageManager`) |
 | `31320e1` | Phase 6A–6C on `next-version`: ESLint, Playwright E2E (44/44), Vite chunk splitting, `achievement-evidence` uploads, `/app/saved` hub, draft `cover_image_url` SQL |
+| `d26281c` | Phase 6 complete: modular admin tabs, Analytics KPI dashboard, unused `botid` cleanup (merged to `main`; Vercel CI succeeded) |
+| `1b2cc75` | Applied migration #16 (`project_cover_image`) live and wired project cover image uploads & display (merged to `main`; 3/3 Vercel CI green) |
 
-*(Phase 6D–6E local changes on `next-version` — modular `src/pages/admin/*Tab.tsx` components, privacy-first `AnalyticsTab`, and unused `botid` dependency cleanup — are uncommitted. Stage 6B Part 2 SQL `20261229000100_project_cover_image.sql` stays staged as a draft until approved & run in Supabase.)*
+*(Phase 7 Track 7B local changes on `next-version` — `OnboardingChecklist`, `NotFoundPage` (404), centralized `COMMUNITY_LINKS`, zero-warning ESLint, expanded Playwright tests, and doc sync — are uncommitted.)*
 
-### Live Supabase Verification (Passed)
-- **31 public tables**, all with RLS enabled (adding `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities` [3 seeded rows], and `opportunity_bookmarks`).
+### Live Supabase Verification (Passed — 29 December 2026)
+- **31 public tables**, **`0` with RLS disabled**.
 - **5 Storage buckets** live (`verification-docs` confirmed `public: false`).
-- **`get_event_rsvp_counts()`** returned clean aggregate counts (`0` / `0`) for all 3 seeded events.
-- **`search_community()`** live across 7 entity types (members, projects, posts, events, resources, opportunities, organizations).
+- **10/10 security & helper functions verified live**, including migration #15 guards (`is_org_admin`, `protect_comment_moderation`, `protect_rejected_content`) and migration #16 (`projects.cover_image_url` + updated `publish_my_portfolio()`).
+- **2 Auth users & 1 admin role already seeded** in `public.user_roles`.
+- **Seeded hubs live:** `10` communities, `3` events, `6` learning resources, `3` opportunities.
+- **Vercel CI:** `3/3` consecutive `main` runs succeeded (`d1abee2`, `d26281c`, `1b2cc75`).
 
 ### Production Build & Unit Test Verification
 - **`npm.cmd test` (Vitest):** `3 test files passed (3), 10 tests passed (10)` (`439ms`).

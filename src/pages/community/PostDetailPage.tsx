@@ -55,6 +55,8 @@ export default function PostDetailPage({ user }: { user: User | null }) {
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState('')
 
+  const userId = user?.id
+
   useEffect(() => {
     if (!supabaseIsConfigured || !id) {
       setIsLoading(false)
@@ -69,8 +71,8 @@ export default function PostDetailPage({ user }: { user: User | null }) {
       fetchComments(id),
       fetchCommunities(),
       fetchPublicProfiles().catch(() => []),
-      user ? fetchMyPostBookmarks(user.id) : Promise.resolve(new Set<string>()),
-      user ? fetchMyBlockedUserIds(user.id) : Promise.resolve(new Set<string>()),
+      userId ? fetchMyPostBookmarks(userId) : Promise.resolve(new Set<string>()),
+      userId ? fetchMyBlockedUserIds(userId) : Promise.resolve(new Set<string>()),
     ])
       .then(async ([foundPost, commentRows, commRows, profileRows, bookmarks, blocked]) => {
         if (!active) return
@@ -84,7 +86,7 @@ export default function PostDetailPage({ user }: { user: User | null }) {
         if (foundPost) {
           const [pCounts, pMine] = await Promise.all([
             fetchReactionCounts('post', [foundPost.id]),
-            user ? fetchMyReactions(user.id, 'post', [foundPost.id]) : Promise.resolve(new Map<string, Set<ReactionKind>>()),
+            userId ? fetchMyReactions(userId, 'post', [foundPost.id]) : Promise.resolve(new Map<string, Set<ReactionKind>>()),
           ])
           if (!active) return
           setReactionCounts(pCounts)
@@ -99,7 +101,7 @@ export default function PostDetailPage({ user }: { user: User | null }) {
       })
 
     return () => { active = false }
-  }, [id, user?.id])
+  }, [id, userId])
 
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
   const community = useMemo(

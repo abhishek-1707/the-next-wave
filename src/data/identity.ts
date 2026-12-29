@@ -108,3 +108,44 @@ export const COLLABORATION_WAYS = [
   { number: '04', title: 'Mentor members or share resources', text: 'Advise student builders, review projects, and share curated guides.' },
   { number: '05', title: 'Build a project jointly', text: 'Partner with our teams on open-source software, hardware, or ventures.' },
 ]
+
+/**
+ * Fill in real, verified URLs/email here before wide public launch.
+ * Empty fields are hidden automatically across Footer, Collaborate, and Legal pages.
+ */
+export const COMMUNITY_LINKS = {
+  email: '',
+  discord: '',
+  whatsapp: '',
+  github: '',
+  linkedin: '',
+}
+
+export function getActiveCommunityChannels(): { label: string; href: string }[] {
+  const entries: { label: string; value: string; isEmail?: boolean }[] = [
+    { label: 'Discord', value: COMMUNITY_LINKS.discord },
+    { label: 'WhatsApp', value: COMMUNITY_LINKS.whatsapp },
+    { label: 'GitHub', value: COMMUNITY_LINKS.github },
+    { label: 'LinkedIn', value: COMMUNITY_LINKS.linkedin },
+    { label: 'Email', value: COMMUNITY_LINKS.email, isEmail: true },
+  ]
+  return entries
+    .map((entry) => {
+      const trimmed = entry.value.trim()
+      if (!trimmed) return null
+      if (entry.isEmail) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
+          ? { label: entry.label, href: `mailto:${trimmed}` }
+          : null
+      }
+      try {
+        const parsed = new URL(trimmed)
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+          ? { label: entry.label, href: trimmed }
+          : null
+      } catch {
+        return null
+      }
+    })
+    .filter((item): item is { label: string; href: string } => item !== null)
+}

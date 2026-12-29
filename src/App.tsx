@@ -27,6 +27,7 @@ const CommunityPage = lazy(() => import('./pages/community/CommunityPage'))
 const PostDetailPage = lazy(() => import('./pages/community/PostDetailPage'))
 const AboutPage = lazy(() => import('./pages/public/AboutPage'))
 const CollaboratePage = lazy(() => import('./pages/public/CollaboratePage'))
+const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'))
 const AppHomePage = lazy(() => import('./pages/member/AppHomePage'))
 const SavedItemsPage = lazy(() => import('./pages/member/SavedItemsPage'))
 const NotificationsPage = lazy(() => import('./pages/member/NotificationsPage'))
@@ -141,7 +142,7 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
               <Route path="/portfolio-builder" element={<Navigate to="/profile/edit" replace />} />
               <Route path="/search" element={<Navigate to="/members" replace />} />
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>

@@ -26,6 +26,7 @@ export default function LearnPage({ user }: { user: User | null }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
+  const userId = user?.id
 
   useEffect(() => {
     if (!supabaseIsConfigured) {
@@ -38,7 +39,7 @@ export default function LearnPage({ user }: { user: User | null }) {
 
     Promise.all([
       fetchLearningResources(),
-      user ? fetchMyLearningProgress(user.id) : Promise.resolve(new Map<string, LearningProgressStatus>()),
+      userId ? fetchMyLearningProgress(userId) : Promise.resolve(new Map<string, LearningProgressStatus>()),
     ])
       .then(([rows, progressMap]) => {
         if (!active) return
@@ -53,7 +54,7 @@ export default function LearnPage({ user }: { user: User | null }) {
       })
 
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   const topics = useMemo(() => {
     const unique = new Set(resources.map((item) => item.topic))

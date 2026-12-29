@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import BrandLogo from './BrandLogo'
-import { COMMUNITY } from '../../data'
+import { COMMUNITY, getActiveCommunityChannels } from '../../data'
 
 export default function Footer() {
+  const channels = getActiveCommunityChannels()
   return (
     <footer className="site-footer">
       <div className="wrap">
@@ -48,6 +49,17 @@ export default function Footer() {
               <li><Link to="/privacy">Privacy policy</Link></li>
               <li><Link to="/terms">Terms of service</Link></li>
               <li><Link to="/collaborate#contacts">Contact leads</Link></li>
+              {channels.map((ch) => (
+                <li key={ch.label}>
+                  <a
+                    href={ch.href}
+                    target={ch.href.startsWith('mailto:') ? undefined : '_blank'}
+                    rel={ch.href.startsWith('mailto:') ? undefined : 'noreferrer'}
+                  >
+                    {ch.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
