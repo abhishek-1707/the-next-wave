@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
-import { StaggerGroup, StaggerItem } from '../../components/motion/MotionPrimitives'
 import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
 import Skeleton from '../../components/ui/Skeleton'
 import Tabs from '../../components/ui/Tabs'
+import TimelineList from '../../components/ui/TimelineList'
 import { useToast } from '../../components/ui/Toast'
 import { isSafeHttpUrl } from '../../lib/format'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
@@ -63,8 +63,14 @@ export default function LearnPage({ user }: { user: User | null }) {
     return () => { active = false }
   }, [userId])
 
+  // Deduplicate "All topics" / "All" from database records so tabs never duplicate
   const topics = useMemo(() => {
-    const unique = new Set(resources.map((item) => item.topic))
+    const unique = new Set<string>()
+    for (const item of resources) {
+      const clean = item.topic.trim()
+      if (!clean || /^all(\s+topics)?$/i.test(clean)) continue
+      unique.add(clean)
+    }
     return ['All', ...unique]
   }, [resources])
 
@@ -102,125 +108,132 @@ export default function LearnPage({ user }: { user: User | null }) {
 
   return (
     <section className="page-shell wrap">
-      <PageHeader
-        eyebrow="Learning hub"
-        title="Curated paths for real building."
-        description="High-signal free resources, roadmaps, and DSA practice curated so members can learn the basics fast and start shipping real projects."
-        stats={[
-          { value: isLoading ? '—' : resources.length, label: 'curated guides' },
-          { value: isLoading ? '—' : Math.max(0, topics.length - 1), label: 'topics' },
-          ...(user ? [{ value: `${pct}%`, label: 'completed' }] : [{ value: 'Free', label: 'open access' }]),
-        ]}
-        actions={
-          <Link to="/projects" className="button button-secondary button-sm">
-            Apply it in a project →
-          </Link>
-        }
-      />
-
-      {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 20 }}>{error}</p>}
-
-      {!supabaseIsConfigured ? (
-        <EmptyState
-          title="Connect Supabase to load the learning hub"
-          description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view curated resources and track progress."
+      <div className="editorial-flow">
+        <PageHeader
+          eyebrow="Learning journey"
+          title="Curated paths for real building."
+          description="High-signal free resources, roadmaps, and DSA practice ordered so members learn fundamentals fast and ship real projects."
+          variant="compact"
+          stats={[
+            { value: isLoading ? '—' : resources.length, label: 'guides' },
+            { value: isLoading ? '—' : Math.max(0, topics.length - 1), label: 'tracks' },
+            ...(user ? [{ value: `${pct}%`, label: 'completed' }] : [{ value: 'Free', label: 'open access' }]),
+          ]}
+          actions={
+            <Link to="/projects" className="button button-secondary">
+              Apply it in a project →
+            </Link>
+          }
         />
-      ) : isLoading ? (
-        <div className="grid-3">
-          <Skeleton variant="card" count={3} />
-        </div>
-      ) : (
-        <>
-          {featured && isSafeHttpUrl(featured.url) && (
-            <div className="nw-card nw-card-spotlight" style={{ marginBottom: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 18 }}>
-              <div style={{ maxWidth: '64ch' }}>
-                <Badge tone="accent">Featured DSA roadmap</Badge>
-                <h2 style={{ margin: '12px 0 8px' }}>{featured.title}</h2>
-                <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{featured.description}</p>
-              </div>
-              <a href={featured.url} target="_blank" rel="noreferrer" className="button button-primary">
-                Open DSA sheet ↗
-              </a>
-            </div>
-          )}
 
-          {user && resources.length > 0 && (
-            <div className="nw-card" style={{ marginBottom: 24, display: 'grid', gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                <strong>Your learning progress</strong>
-                <span className="mono text-muted">{doneCount} / {resources.length} completed ({pct}%)</span>
-              </div>
-              <div className="progress-track">
-                <i style={{ width: `${pct}%`, transition: 'width 0.3s ease' }} />
-              </div>
-            </div>
-          )}
+        {error && <p className="alert alert-error" role="alert">{error}</p>}
 
-          {topics.length > 1 && (
-            <div style={{ marginBottom: 22 }}>
-              <Tabs
-                ariaLabel="Filter learning resources by topic"
-                value={topicFilter}
-                onChange={setTopicFilter}
-                items={topics.map((topic) => ({ value: topic, label: topic }))}
+        {!supabaseIsConfigured ? (
+          <EmptyState
+            title="Connect Supabase to load the learning hub"
+            description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view curated resources and track progress."
+          />
+        ) : isLoading ? (
+          <div style={{ display: 'grid', gap: 14 }}>
+            <Skeleton variant="row" count={4} />
+          </div>
+        ) : (
+          <>
+            {featured && isSafeHttpUrl(featured.url) && (
+              <div className="editorial-invite">
+                <div style={{ maxWidth: '62ch', display: 'grid', gap: 8 }}>
+                  <Badge tone="accent">Featured DSA roadmap</Badge>
+                  <h3>{featured.title}</h3>
+                  <p style={{ margin: 0 }}>{featured.description}</p>
+                </div>
+                <a href={featured.url} target="_blank" rel="noreferrer" className="button button-primary">
+                  Open DSA sheet ↗
+                </a>
+              </div>
+            )}
+
+            {user && resources.length > 0 && (
+              <div style={{ display: 'grid', gap: 10, maxWidth: 680 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+                  <strong>Your learning progress</strong>
+                  <span className="mono text-muted">{doneCount} / {resources.length} completed ({pct}%)</span>
+                </div>
+                <div className="progress-track">
+                  <i style={{ width: `${pct}%`, transition: 'width 0.3s ease' }} />
+                </div>
+              </div>
+            )}
+
+            {topics.length > 1 && (
+              <div style={{ minWidth: 0 }}>
+                <Tabs
+                  ariaLabel="Filter learning resources by topic"
+                  value={topicFilter}
+                  onChange={setTopicFilter}
+                  items={topics.map((topic) => ({ value: topic, label: topic }))}
+                />
+              </div>
+            )}
+
+            {visible.length === 0 ? (
+              <EmptyState
+                title="No matching learning resources"
+                description="Try selecting a different topic filter or check back soon as new curated guides are added."
               />
-            </div>
-          )}
+            ) : (
+              <div style={{ maxWidth: 820 }}>
+                <TimelineList
+                  items={visible.map((resource, idx) => {
+                    const myStatus = progress.get(resource.id)
+                    const isBusy = busyId === resource.id
 
-          {visible.length === 0 ? (
-            <EmptyState
-              title="No matching learning resources"
-              description="Try selecting a different topic filter or check back soon as new curated guides are added."
-            />
-          ) : (
-            <StaggerGroup className="grid-3">
-              {visible.map((resource) => {
-                const myStatus = progress.get(resource.id)
-                const isBusy = busyId === resource.id
-
-                return (
-                  <StaggerItem key={resource.id}>
-                    <article className="nw-card nw-card-interactive" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <div className="tag-list">
-                        <Badge tone="accent">{resource.topic}</Badge>
-                        <Badge>{resource.level}</Badge>
-                        {myStatus === 'done' && <Badge tone="ok">✓ Done</Badge>}
-                      </div>
-                      <h3 style={{ margin: 0 }}>{resource.title}</h3>
-                      <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13.5 }}>{resource.description}</p>
-
-                      {user && (
-                        <div className="chip-bar" role="group" aria-label={`Track progress for ${resource.title}`} style={{ marginTop: 4 }}>
-                          {PROGRESS_OPTIONS.map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              disabled={isBusy}
-                              aria-pressed={myStatus === opt.value}
-                              className={`filter-chip ${myStatus === opt.value ? 'active' : ''}`}
-                              onClick={() => { void toggleProgress(resource.id, opt.value) }}
-                            >
-                              {myStatus === opt.value ? `✓ ${opt.label}` : opt.label}
-                            </button>
-                          ))}
+                    return {
+                      id: resource.id,
+                      content: (
+                        <div style={{ display: 'grid', gap: 8 }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                            <span className="mono text-muted" style={{ fontSize: 11.5 }}>{String(idx + 1).padStart(2, '0')}</span>
+                            <Badge tone="accent">{resource.topic}</Badge>
+                            <Badge>{resource.level}</Badge>
+                            {myStatus === 'done' && <Badge tone="ok">✓ Done</Badge>}
+                          </div>
+                          <h3 style={{ margin: 0, fontSize: 21 }}>{resource.title}</h3>
+                          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14.5, maxWidth: '64ch' }}>
+                            {resource.description}
+                          </p>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginTop: 4 }}>
+                            {isSafeHttpUrl(resource.url) && (
+                              <a href={resource.url} target="_blank" rel="noreferrer" className="text-link">
+                                Open resource ↗
+                              </a>
+                            )}
+                            {user && (
+                              <div className="chip-bar" role="group" aria-label={`Track progress for ${resource.title}`}>
+                                {PROGRESS_OPTIONS.map((opt) => (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    disabled={isBusy}
+                                    aria-pressed={myStatus === opt.value}
+                                    className={`filter-chip ${myStatus === opt.value ? 'active' : ''}`}
+                                    onClick={() => { void toggleProgress(resource.id, opt.value) }}
+                                  >
+                                    {myStatus === opt.value ? `✓ ${opt.label}` : opt.label}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      )}
-
-                      <div style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-                        {isSafeHttpUrl(resource.url) && (
-                          <a href={resource.url} target="_blank" rel="noreferrer" className="text-link">
-                            Open resource ↗
-                          </a>
-                        )}
-                      </div>
-                    </article>
-                  </StaggerItem>
-                )
-              })}
-            </StaggerGroup>
-          )}
-        </>
-      )}
+                      ),
+                    }
+                  })}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   )
 }

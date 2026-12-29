@@ -242,11 +242,11 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
         eyebrow="Organizations & clubs"
         title="Partner communities, clubs & teams."
         description="Discover student chapters, startups, and partner communities building with The Next Wave. Verified organizations can publish opportunities directly."
-        tone="cyan"
-        stats={[
-          { value: isLoading ? '—' : orgs.length, label: 'organizations' },
-          { value: isLoading ? '—' : orgs.filter((o) => o.is_verified).length, label: 'verified' },
-        ]}
+        variant="compact"
+        stats={orgs.length > 0 ? [
+          { value: orgs.length, label: 'organizations' },
+          { value: orgs.filter((o) => o.is_verified).length, label: 'verified' },
+        ] : undefined}
         actions={
           user ? (
             <button

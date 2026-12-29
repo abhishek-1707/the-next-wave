@@ -6,6 +6,7 @@ import { SpeedInsights } from '@vercel/speed-insights/react'
 import type { User } from '@supabase/supabase-js'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
+import AmbientBackdrop from './components/layout/AmbientBackdrop'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import EmptyState from './components/ui/EmptyState'
 import { ToastProvider } from './components/ui/Toast'
@@ -103,6 +104,7 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
 
   return (
     <div className="app-shell">
+      <AmbientBackdrop />
       <a href="#main-content" className="skip-link">Skip to content</a>
       <ScrollAndLegacyRedirect />
       <Navbar user={user} />

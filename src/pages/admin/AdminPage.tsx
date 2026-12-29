@@ -189,10 +189,12 @@ export default function AdminPage({ user }: AdminPageProps) {
   if (!user) {
     return (
       <section className="page-shell wrap">
-        <EmptyState
-          title="Sign in required"
+        <PageHeader
+          eyebrow="Moderation & trust"
+          title="Sign in required."
           description="Only authorized moderators and administrators can open the moderation console."
-          action={<Link to="/signin" className="button button-primary button-sm" style={{ marginTop: 8 }}>Sign in →</Link>}
+          variant="compact"
+          actions={<Link to="/signin" className="button button-primary">Sign in →</Link>}
         />
       </section>
     )

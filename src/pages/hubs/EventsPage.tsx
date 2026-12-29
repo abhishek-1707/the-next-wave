@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
-import { StaggerGroup, StaggerItem, TiltCard } from '../../components/motion/MotionPrimitives'
 import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
 import Skeleton from '../../components/ui/Skeleton'
+import TimelineList from '../../components/ui/TimelineList'
 import { useToast } from '../../components/ui/Toast'
 import { isSafeHttpUrl } from '../../lib/format'
 import { downloadEventIcs } from '../../lib/icsExport'
@@ -29,6 +29,22 @@ function formatFormat(value: PublicEvent['format']): string {
   if (value === 'in_person') return 'In person'
   if (value === 'hybrid') return 'Online & In-person'
   return 'Online'
+}
+
+function getPosterLabel(event: PublicEvent, index: number): { eyebrow: string; display: string } {
+  if (event.start_at) {
+    const d = new Date(event.start_at)
+    if (!Number.isNaN(d.getTime())) {
+      return {
+        eyebrow: d.toLocaleString('en-US', { month: 'short', year: 'numeric' }).toUpperCase(),
+        display: String(d.getDate()).padStart(2, '0'),
+      }
+    }
+  }
+  const num = String(index + 1).padStart(2, '0')
+  if (event.event_type === 'hackathon') return { eyebrow: `EVENT ${num} · ONGOING`, display: 'Open Season' }
+  if (event.event_type === 'community_session') return { eyebrow: `EVENT ${num} · RECURRING`, display: 'Live Sessions' }
+  return { eyebrow: `EVENT ${num} · OPEN`, display: event.organizer }
 }
 
 export default function EventsPage({ user }: { user: User | null }) {
@@ -106,93 +122,98 @@ export default function EventsPage({ user }: { user: User | null }) {
   const featured = events.find((e) => e.is_featured) ?? events[0] ?? null
   const remaining = featured ? events.filter((e) => e.id !== featured.id) : []
 
-  function renderDateChip(iso: string | null) {
-    const eventDate = iso ? new Date(iso) : null
-    const month = eventDate && !Number.isNaN(eventDate.getTime())
-      ? eventDate.toLocaleString('en-US', { month: 'short' }).toUpperCase()
-      : 'OPEN'
-    const day = eventDate && !Number.isNaN(eventDate.getTime())
-      ? String(eventDate.getDate()).padStart(2, '0')
-      : '•'
-    return { month, day }
-  }
-
   return (
     <section className="page-shell wrap">
-      <PageHeader
-        eyebrow="Events & hackathons"
-        title="Build together on a deadline."
-        description="Join workshops, project-building sessions, and open hackathons. Mark what you’re interested in or attending so the community can team up."
-        bannerImage="/banner-events.jpg"
-        bannerAlt="Students collaborating during a Next Wave demo night and hackathon"
-        stats={[
-          { value: isLoading ? '—' : events.length, label: 'published events' },
-          { value: isLoading ? '—' : [...counts.values()].reduce((acc, c) => acc + c.going_count, 0), label: 'going' },
-          { value: '.ics', label: 'calendar export' },
-        ]}
-        actions={
-          <Link to="/collaborate" className="button button-secondary button-sm">
-            Co-host an event →
-          </Link>
-        }
-      />
-
-      {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 20 }}>{error}</p>}
-
-      {!supabaseIsConfigured ? (
-        <EmptyState
-          title="Connect Supabase to load live events"
-          description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view events and RSVP."
-        />
-      ) : isLoading ? (
-        <div className="grid-3">
-          <Skeleton variant="card" count={3} />
-        </div>
-      ) : events.length === 0 ? (
-        <EmptyState
-          title="No upcoming events posted yet"
-          description="Check back soon or contact our leads to co-host a workshop, hackathon, or project-building session."
-          action={
-            <Link to="/collaborate" className="button button-secondary button-sm" style={{ marginTop: 6 }}>
-              Contact leads →
+      <div className="editorial-flow">
+        <PageHeader
+          eyebrow="Events & hackathons"
+          title="Build together on a deadline."
+          description="Join workshops, project-building sessions, and open hackathons. Mark what you’re attending so teammates can find each other."
+          variant="compact"
+          stats={[
+            { value: isLoading ? '—' : events.length, label: 'live events' },
+            { value: '.ics', label: 'calendar export' },
+          ]}
+          actions={
+            <Link to="/collaborate" className="button button-secondary">
+              Co-host an event →
             </Link>
           }
         />
-      ) : (
-        <div style={{ display: 'grid', gap: 28 }}>
-          {featured && (() => {
-            const eventCounts = counts.get(featured.id) ?? { interested_count: 0, going_count: 0 }
-            const myStatus = myRsvps.get(featured.id)
-            const isBusy = busyId === featured.id
-            const { month, day } = renderDateChip(featured.start_at)
-            const bannerSrc = isSafeHttpUrl(featured.banner_url) ? featured.banner_url : '/banner-events.jpg'
 
-            return (
-              <TiltCard maxDeg={2}>
-                <article className="nw-card nw-card-spotlight nw-grid" style={{ alignItems: 'center', padding: 24 }}>
-                  <div className="nw-col-6">
-                    <div className="event-visual-media" style={{ borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
-                      <img src={bannerSrc} alt={featured.title} />
-                      <div className="date-chip-float" aria-hidden="true">
-                        <span>{month}</span>
-                        <strong>{day}</strong>
+        {error && <p className="alert alert-error" role="alert">{error}</p>}
+
+        {!supabaseIsConfigured ? (
+          <EmptyState
+            title="Connect Supabase to load live events"
+            description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view events and RSVP."
+          />
+        ) : isLoading ? (
+          <div style={{ display: 'grid', gap: 14 }}>
+            <Skeleton variant="card" count={2} />
+          </div>
+        ) : events.length === 0 ? (
+          <EmptyState
+            title="No upcoming events posted yet"
+            description="Check back soon or contact our leads to co-host a workshop, hackathon, or project-building session."
+            action={
+              <Link to="/collaborate" className="button button-secondary button-sm" style={{ marginTop: 4 }}>
+                Contact leads →
+              </Link>
+            }
+          />
+        ) : (
+          <>
+            {/* Dark-native Featured Event Spotlight (ZERO sunny cartoon banner!) */}
+            {featured && (() => {
+              const eventCounts = counts.get(featured.id) ?? { interested_count: 0, going_count: 0 }
+              const myStatus = myRsvps.get(featured.id)
+              const isBusy = busyId === featured.id
+              const poster = getPosterLabel(featured, 0)
+              const hasRealBanner = isSafeHttpUrl(featured.banner_url)
+
+              return (
+                <article className="nw-grid" style={{ alignItems: 'stretch', gap: 'clamp(24px, 4vw, 48px)' }}>
+                  <div className="nw-col-5">
+                    {hasRealBanner ? (
+                      <div className="project-media-frame" style={{ height: '100%', minHeight: 240, borderRadius: 'var(--radius-xl)' }}>
+                        <img src={featured.banner_url!} alt={featured.title} />
                       </div>
-                    </div>
+                    ) : (
+                      <div
+                        className="event-poster-top"
+                        style={{
+                          height: '100%',
+                          minHeight: 240,
+                          borderRadius: 'var(--radius-xl)',
+                          padding: '32px 28px',
+                          background:
+                            'radial-gradient(360px 200px at 84% 16%, rgba(56,189,248,0.22), transparent 72%), linear-gradient(155deg, rgba(17,26,46,0.72) 0%, rgba(11,17,32,0.45) 100%)',
+                          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
+                        }}
+                      >
+                        <div className="tag-list">
+                          <Badge tone="accent">Featured</Badge>
+                          <Badge>{formatFormat(featured.format)}</Badge>
+                        </div>
+                        <div className="event-poster-date" style={{ fontSize: 'clamp(2.2rem, 4vw, 3.4rem)' }}>
+                          <span>{poster.eyebrow}</span>
+                          {poster.display}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="nw-col-6" style={{ display: 'grid', gap: 12 }}>
+
+                  <div className="nw-col-7" style={{ display: 'grid', gap: 14, alignContent: 'center' }}>
                     <div className="tag-list">
-                      <Badge tone="accent">{featured.is_featured ? 'Featured event' : 'Next up'}</Badge>
-                      <Badge>{formatEventType(featured.event_type)}</Badge>
-                      <Badge>{formatFormat(featured.format)}</Badge>
+                      <Badge tone="accent">{formatEventType(featured.event_type)}</Badge>
+                      <span className="mono text-muted" style={{ fontSize: 12 }}>By {featured.organizer}</span>
                     </div>
-                    <h2 style={{ margin: 0 }}>{featured.title}</h2>
-                    <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14.5 }}>{featured.description}</p>
-                    <p className="text-muted mono" style={{ margin: 0, fontSize: 12 }}>
-                      By {featured.organizer}
-                      {featured.start_at ? ` · ${new Date(featured.start_at).toLocaleDateString()}` : ''}
-                      {featured.registration_deadline ? ` · Deadline ${new Date(featured.registration_deadline).toLocaleDateString()}` : ''}
+                    <h2 style={{ margin: 0, fontSize: 'clamp(1.7rem, 3vw, 2.5rem)' }}>{featured.title}</h2>
+                    <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 15.5, maxWidth: '58ch', lineHeight: 1.7 }}>
+                      {featured.description}
                     </p>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       {user ? (
                         <>
                           <button
@@ -215,23 +236,23 @@ export default function EventsPage({ user }: { user: User | null }) {
                           </button>
                         </>
                       ) : (
-                        <span className="text-muted" style={{ fontSize: 12.5 }}>
+                        <span className="mono text-muted" style={{ fontSize: 12 }}>
                           {eventCounts.interested_count} interested · {eventCounts.going_count} going
                         </span>
                       )}
                     </div>
-                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
                       {isSafeHttpUrl(featured.registration_url) ? (
-                        <a href={featured.registration_url} target="_blank" rel="noreferrer" className="button button-primary button-sm">
+                        <a href={featured.registration_url} target="_blank" rel="noreferrer" className="button button-primary">
                           {featured.cta_label} ↗
                         </a>
                       ) : !user ? (
-                        <Link to="/signin" className="button button-primary button-sm">Sign in to RSVP →</Link>
+                        <Link to="/signin" className="button button-primary">Sign in to RSVP →</Link>
                       ) : null}
                       {featured.start_at && (
                         <button
                           type="button"
-                          className="button button-secondary button-sm"
+                          className="button button-secondary"
                           onClick={() => {
                             downloadEventIcs({
                               id: featured.id,
@@ -248,118 +269,104 @@ export default function EventsPage({ user }: { user: User | null }) {
                         </button>
                       )}
                       {featured.discussion_post_id && (
-                        <Link to={`/community/posts/${featured.discussion_post_id}`} className="text-link" style={{ fontSize: 12.5 }}>
+                        <Link to={`/community/posts/${featured.discussion_post_id}`} className="text-link">
                           Team thread →
                         </Link>
                       )}
                     </div>
                   </div>
                 </article>
-              </TiltCard>
-            )
-          })()}
+              )
+            })()}
 
-          {remaining.length > 0 && (
-            <StaggerGroup className="grid-2">
-              {remaining.map((event) => {
-                const eventCounts = counts.get(event.id) ?? { interested_count: 0, going_count: 0 }
-                const myStatus = myRsvps.get(event.id)
-                const isBusy = busyId === event.id
-                const { month, day } = renderDateChip(event.start_at)
-                const bannerSrc = isSafeHttpUrl(event.banner_url) ? event.banner_url : '/banner-events.jpg'
+            {/* Open Flowing Schedule Timeline */}
+            {remaining.length > 0 && (
+              <div style={{ maxWidth: 860 }}>
+                <p className="eyebrow" style={{ marginBottom: 22 }}>More on the schedule</p>
+                <TimelineList
+                  items={remaining.map((event, idx) => {
+                    const eventCounts = counts.get(event.id) ?? { interested_count: 0, going_count: 0 }
+                    const myStatus = myRsvps.get(event.id)
+                    const isBusy = busyId === event.id
+                    const poster = getPosterLabel(event, idx + 1)
 
-                return (
-                  <StaggerItem key={event.id}>
-                    <article className="event-card" style={{ height: '100%' }}>
-                      <div className="event-visual-media">
-                        <img src={bannerSrc} alt={event.title} loading="lazy" decoding="async" />
-                        <div className="date-chip-float" aria-hidden="true">
-                          <span>{month}</span>
-                          <strong>{day}</strong>
-                        </div>
-                      </div>
-                      <div className="event-card-body">
-                        <div className="tag-list">
-                          <Badge tone="accent">{formatEventType(event.event_type)}</Badge>
-                          <Badge>{formatFormat(event.format)}</Badge>
-                        </div>
-                        <h3>{event.title}</h3>
-                        <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: 0, lineHeight: 1.6 }}>
-                          {event.description}
-                        </p>
-                        <div className="text-muted mono" style={{ fontSize: 12 }}>
-                          <span>By {event.organizer}</span>
-                          {event.start_at && <span> · {new Date(event.start_at).toLocaleDateString()}</span>}
-                        </div>
-
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-                          {user ? (
-                            <>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                aria-pressed={myStatus === 'interested'}
-                                className={`filter-chip ${myStatus === 'interested' ? 'active' : ''}`}
-                                onClick={() => { void toggleRsvp(event.id, 'interested') }}
-                              >
-                                ★ Interested ({eventCounts.interested_count})
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                aria-pressed={myStatus === 'going'}
-                                className={`filter-chip ${myStatus === 'going' ? 'active' : ''}`}
-                                onClick={() => { void toggleRsvp(event.id, 'going') }}
-                              >
-                                ✓ Going ({eventCounts.going_count})
-                              </button>
-                            </>
-                          ) : (
-                            <span className="text-muted" style={{ fontSize: 12.5 }}>
-                              {eventCounts.interested_count} interested · {eventCounts.going_count} going
+                    return {
+                      id: event.id,
+                      content: (
+                        <div style={{ display: 'grid', gap: 10 }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                            <Badge tone="accent">{formatEventType(event.event_type)}</Badge>
+                            <Badge>{formatFormat(event.format)}</Badge>
+                            <span className="mono text-muted" style={{ fontSize: 12 }}>
+                              {poster.eyebrow} · {event.organizer}
                             </span>
-                          )}
+                          </div>
+                          <h3 style={{ margin: 0, fontSize: 22 }}>{event.title}</h3>
+                          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14.5, maxWidth: '64ch' }}>
+                            {event.description}
+                          </p>
+                          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                            {user ? (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  aria-pressed={myStatus === 'interested'}
+                                  className={`filter-chip ${myStatus === 'interested' ? 'active' : ''}`}
+                                  onClick={() => { void toggleRsvp(event.id, 'interested') }}
+                                >
+                                  ★ Interested ({eventCounts.interested_count})
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  aria-pressed={myStatus === 'going'}
+                                  className={`filter-chip ${myStatus === 'going' ? 'active' : ''}`}
+                                  onClick={() => { void toggleRsvp(event.id, 'going') }}
+                                >
+                                  ✓ Going ({eventCounts.going_count})
+                                </button>
+                              </>
+                            ) : (
+                              <span className="mono text-muted" style={{ fontSize: 12 }}>
+                                {eventCounts.interested_count} interested · {eventCounts.going_count} going
+                              </span>
+                            )}
+                            {isSafeHttpUrl(event.registration_url) && (
+                              <a href={event.registration_url} target="_blank" rel="noreferrer" className="text-link">
+                                {event.cta_label} ↗
+                              </a>
+                            )}
+                            {event.start_at && (
+                              <button
+                                type="button"
+                                className="button button-ghost button-sm"
+                                onClick={() => {
+                                  downloadEventIcs({
+                                    id: event.id,
+                                    title: event.title,
+                                    description: event.description,
+                                    location: event.location || formatFormat(event.format),
+                                    start_at: event.start_at!,
+                                    registration_url: event.registration_url,
+                                  })
+                                  pushToast('Calendar file (.ics) downloaded', 'info')
+                                }}
+                              >
+                                + .ics
+                              </button>
+                            )}
+                          </div>
                         </div>
-
-                        <div style={{ marginTop: 'auto', paddingTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                          {isSafeHttpUrl(event.registration_url) ? (
-                            <a href={event.registration_url} target="_blank" rel="noreferrer" className="button button-primary button-sm">
-                              {event.cta_label} ↗
-                            </a>
-                          ) : !user ? (
-                            <Link to="/signin" className="button button-secondary button-sm">
-                              Sign in to RSVP →
-                            </Link>
-                          ) : null}
-                          {event.start_at && (
-                            <button
-                              type="button"
-                              className="button button-ghost button-sm"
-                              onClick={() => {
-                                downloadEventIcs({
-                                  id: event.id,
-                                  title: event.title,
-                                  description: event.description,
-                                  location: event.location || formatFormat(event.format),
-                                  start_at: event.start_at!,
-                                  registration_url: event.registration_url,
-                                })
-                                pushToast('Calendar file (.ics) downloaded', 'info')
-                              }}
-                            >
-                              + Calendar (.ics)
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </article>
-                  </StaggerItem>
-                )
-              })}
-            </StaggerGroup>
-          )}
-        </div>
-      )}
+                      ),
+                    }
+                  })}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   )
 }

@@ -321,11 +321,11 @@ export default function CommunityPage({ user }: { user: User | null }) {
             ? activeCommunity.description
             : 'Ask questions freely, share rough prototypes, teach what you know, and learn alongside Next Wave builders.'
         }
-        tone="cyan"
+        variant="compact"
         stats={[
           { value: communities.length || 18, label: 'spaces' },
-          { value: posts.length, label: activeCommunity ? 'posts here' : 'recent posts' },
-          ...(user ? [{ value: joinedIds.size, label: 'joined' }] : [{ value: 'Open', label: 'read & join' }]),
+          ...(posts.length > 0 ? [{ value: posts.length, label: activeCommunity ? 'posts here' : 'recent posts' }] : []),
+          ...(user ? [{ value: joinedIds.size, label: 'joined' }] : []),
         ]}
         actions={
           <>

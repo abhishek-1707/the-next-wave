@@ -133,11 +133,11 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
         eyebrow="Curated opportunities"
         title="Turn your proof of work into real roles."
         description="Verified external internships, open-source mentorships, research tracks, and fellowships — posted by admins and verified organizations with transparent official links."
-        tone="amber"
-        stats={[
-          { value: isLoading ? '—' : items.length, label: 'open programs' },
-          ...(user ? [{ value: bookmarks.size, label: 'saved' }] : [{ value: 'Direct', label: 'official links' }]),
-        ]}
+        variant="compact"
+        stats={items.length > 0 ? [
+          { value: items.length, label: 'open programs' },
+          ...(user ? [{ value: bookmarks.size, label: 'saved' }] : []),
+        ] : undefined}
         actions={
           <Link to="/collaborate" className="button button-secondary button-sm">
             Share a verified role →

@@ -52,6 +52,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  width: fit-content;
+  justify-self: start;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
@@ -112,7 +114,9 @@
 
 /* Animated Tabs */
 .nw-tabs {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   padding: 4px;

@@ -221,12 +221,11 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
         eyebrow="Mentorship"
         title="Learn from experienced builders."
         description="Platform-mediated mentorship requests keep contact details private. Share your goal, get matched on a topic, and follow our community guidelines."
-        tone="cyan"
-        stats={[
-          { value: isLoading ? '—' : mentors.length, label: 'active mentors' },
-          { value: isLoading ? '—' : mentors.filter((m) => m.availability === 'open').length, label: 'open now' },
-          { value: 'Private', label: 'contact protected' },
-        ]}
+        variant="compact"
+        stats={mentors.length > 0 ? [
+          { value: mentors.length, label: 'active mentors' },
+          { value: mentors.filter((m) => m.availability === 'open').length, label: 'open now' },
+        ] : undefined}
         actions={
           <>
             {user ? (

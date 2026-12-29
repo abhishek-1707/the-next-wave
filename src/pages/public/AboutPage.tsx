@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
-import { ParallaxBand, Reveal, StaggerGroup, StaggerItem } from '../../components/motion/MotionPrimitives'
-import Badge from '../../components/ui/Badge'
+import { Reveal, StaggerGroup, StaggerItem } from '../../components/motion/MotionPrimitives'
 import PageHeader from '../../components/ui/PageHeader'
+import SectionHeader from '../../components/ui/SectionHeader'
+import TimelineList from '../../components/ui/TimelineList'
 import {
   COMMUNITY,
   COMMUNITY_ROLES,
@@ -15,143 +16,152 @@ import {
 export default function AboutPage() {
   return (
     <section className="page-shell wrap">
-      <PageHeader
-        eyebrow={`About ${COMMUNITY.name}`}
-        title={COMMUNITY.tagline}
-        description={`${COMMUNITY.intro} ${COMMUNITY.audience}`}
-        bannerImage="/banner-community.jpg"
-        bannerAlt="Members of The Next Wave collaborating in a studio"
-        stats={[
-          { value: '04', label: 'core beliefs' },
-          { value: '12', label: 'member offerings' },
-          { value: '09', label: 'community roles' },
-          { value: 'All levels', label: 'open to everyone' },
-        ]}
-        actions={
-          <>
-            <Link to="/signup" className="button button-primary">Join the community →</Link>
-            <Link to="/collaborate" className="button button-secondary">Partner with us</Link>
-          </>
-        }
-      />
+      <div className="editorial-flow">
+        {/* Borderless Manifesto Hero (zero cartoon banner, zero box) */}
+        <PageHeader
+          eyebrow={`About ${COMMUNITY.name}`}
+          title={COMMUNITY.tagline}
+          description={`${COMMUNITY.intro} ${COMMUNITY.audience}`}
+          stats={[
+            { value: '04', label: 'core beliefs' },
+            { value: '12', label: 'offerings' },
+            { value: '09', label: 'roles' },
+          ]}
+          actions={
+            <>
+              <Link to="/signup" className="button button-primary">Join the community →</Link>
+              <Link to="/collaborate" className="button button-secondary">Partner with us</Link>
+            </>
+          }
+        />
 
-      {/* Vision & Mission */}
-      <Reveal>
-        <div className="nw-grid" style={{ marginBottom: 48 }}>
-          <article className="nw-col-6 numbered-tile nw-card-spotlight">
-            <span className="numbered-tile-idx">VISION</span>
-            <h3>Real skills. Real proof.</h3>
-            <p>{COMMUNITY.vision}</p>
-          </article>
-          <article className="nw-col-6 numbered-tile nw-card-spotlight">
-            <span className="numbered-tile-idx">MISSION</span>
-            <h3>From real problems to working solutions.</h3>
-            <p>{COMMUNITY.mission}</p>
-          </article>
-        </div>
-      </Reveal>
+        {/* Open Vision & Mission Pull-Quotes */}
+        <Reveal>
+          <div className="pull-quote-split">
+            <div className="pull-quote">
+              <span className="eyebrow" style={{ margin: 0 }}>Vision</span>
+              <h2>Real skills. Real proof.</h2>
+              <p>{COMMUNITY.vision}</p>
+            </div>
+            <div className="pull-quote">
+              <span className="eyebrow" style={{ margin: 0 }}>Mission</span>
+              <h2>From real problems to working solutions.</h2>
+              <p>{COMMUNITY.mission}</p>
+            </div>
+          </div>
+        </Reveal>
 
-      {/* Core Beliefs */}
-      <div className="detail-section">
-        <p className="eyebrow">What we believe</p>
-        <h2 style={{ marginBottom: 18 }}>Four ideas that shape how we work</h2>
-        <StaggerGroup className="grid-4">
-          {CORE_BELIEFS.map((belief) => (
-            <StaggerItem key={belief.number}>
-              <article className="numbered-tile" style={{ height: '100%' }}>
-                <span className="numbered-tile-idx">{belief.number}</span>
-                <h3>{belief.title}</h3>
-                <p>{belief.text}</p>
-              </article>
-            </StaggerItem>
-          ))}
-        </StaggerGroup>
-      </div>
-
-      {/* Goals */}
-      <div className="detail-section">
-        <p className="eyebrow">Our goals</p>
-        <h2 style={{ marginBottom: 18 }}>What we are building toward</h2>
-        <StaggerGroup className="grid-3">
-          {GOALS.map((goal, idx) => (
-            <StaggerItem key={goal.title}>
-              <article className="numbered-tile" style={{ height: '100%' }}>
-                <span className="numbered-tile-idx">{String(idx + 1).padStart(2, '0')}</span>
-                <h3>{goal.title}</h3>
-                <p>{goal.text}</p>
-              </article>
-            </StaggerItem>
-          ))}
-        </StaggerGroup>
-      </div>
-
-      {/* Offerings */}
-      <div className="detail-section" id="offerings">
-        <p className="eyebrow">What we provide to members</p>
-        <h2 style={{ marginBottom: 18 }}>12 ways the community helps you grow</h2>
-        <ParallaxBand offset={10}>
-          <StaggerGroup className="grid-3">
-            {MEMBER_OFFERINGS.map((item, idx) => (
-              <StaggerItem key={item.title}>
-                <article className="numbered-tile" style={{ height: '100%' }}>
-                  <span className="numbered-tile-idx">{String(idx + 1).padStart(2, '0')}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </article>
+        {/* 4 Core Beliefs — Open Numeral Strip */}
+        <div>
+          <SectionHeader eyebrow="What we believe" title="Four ideas that shape how we work" />
+          <StaggerGroup className="belief-strip">
+            {CORE_BELIEFS.map((belief) => (
+              <StaggerItem key={belief.number}>
+                <div className="belief-item">
+                  <span className="belief-num">{belief.number}</span>
+                  <h3>{belief.title}</h3>
+                  <p>{belief.text}</p>
+                </div>
               </StaggerItem>
             ))}
           </StaggerGroup>
-        </ParallaxBand>
-      </div>
+        </div>
 
-      {/* Member Journey */}
-      <div className="detail-section">
-        <p className="eyebrow">How we work</p>
-        <h2 style={{ marginBottom: 18 }}>The member journey</h2>
-        <StaggerGroup className="journey-grid">
-          {MEMBER_JOURNEY.map((item) => (
-            <StaggerItem key={item.step}>
-              <article className="journey-step" style={{ height: '100%' }}>
-                <div className="journey-step-num">{item.step}</div>
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-              </article>
-            </StaggerItem>
-          ))}
-        </StaggerGroup>
-      </div>
+        {/* Goals — Clean Open 2-Col Typographic Index */}
+        <div>
+          <SectionHeader eyebrow="Our goals" title="What we are building toward" />
+          <StaggerGroup className="type-index-grid">
+            {GOALS.map((goal, idx) => (
+              <StaggerItem key={goal.title}>
+                <div className="type-index-row">
+                  <span className="type-index-num">{String(idx + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{goal.title}</h3>
+                    <p>{goal.text}</p>
+                  </div>
+                </div>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+        </div>
 
-      {/* Working rules */}
-      <div className="detail-section">
-        <p className="eyebrow">Our working rules</p>
-        <h2 style={{ marginBottom: 18 }}>How teams stay healthy and effective</h2>
-        <StaggerGroup className="grid-2">
-          {WORKING_RULES.map((rule) => (
-            <StaggerItem key={rule.number}>
-              <article className="numbered-tile" style={{ height: '100%' }}>
-                <span className="numbered-tile-idx">{rule.number}</span>
-                <h3>{rule.title}</h3>
-                <p>{rule.text}</p>
-              </article>
-            </StaggerItem>
-          ))}
-        </StaggerGroup>
-      </div>
+        {/* Member Journey — Scroll-Linked Vertical Spine */}
+        <div className="nw-grid" style={{ alignItems: 'start' }}>
+          <div className="nw-col-5">
+            <SectionHeader
+              eyebrow="How we work"
+              title="The member journey"
+              description="Every builder enters at their own level and moves forward by shipping real work alongside peers."
+            />
+          </div>
+          <div className="nw-col-7">
+            <TimelineList
+              items={MEMBER_JOURNEY.map((item) => ({
+                id: item.step,
+                content: (
+                  <>
+                    <span className="eyebrow" style={{ margin: 0 }}>Step {item.step}</span>
+                    <h3 style={{ margin: 0, fontSize: 21 }}>{item.title}</h3>
+                    <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14.5, maxWidth: '52ch' }}>
+                      {item.text}
+                    </p>
+                  </>
+                ),
+              }))}
+            />
+          </div>
+        </div>
 
-      {/* Community structure */}
-      <div className="detail-section" id="structure">
-        <p className="eyebrow">Community structure</p>
-        <h2 style={{ marginBottom: 18 }}>Roles that keep the wave moving</h2>
-        <StaggerGroup className="grid-3">
-          {COMMUNITY_ROLES.map((item) => (
-            <StaggerItem key={item.role}>
-              <article className="nw-card" style={{ height: '100%', display: 'grid', gap: 10, alignContent: 'start' }}>
-                <Badge tone="accent">{item.role}</Badge>
-                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13.5 }}>{item.description}</p>
-              </article>
-            </StaggerItem>
-          ))}
-        </StaggerGroup>
+        {/* 12 Member Offerings — Borderless 2-Col Editorial Index */}
+        <div id="offerings">
+          <SectionHeader eyebrow="What we provide" title="12 ways the community helps you grow" />
+          <StaggerGroup className="type-index-grid">
+            {MEMBER_OFFERINGS.map((item, idx) => (
+              <StaggerItem key={item.title}>
+                <div className="type-index-row">
+                  <span className="type-index-num">{String(idx + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.text}</p>
+                  </div>
+                </div>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+        </div>
+
+        {/* Working Rules — Open Typographic Pairs */}
+        <div>
+          <SectionHeader eyebrow="Working rules" title="How teams stay healthy and effective" />
+          <StaggerGroup className="type-index-grid">
+            {WORKING_RULES.map((rule) => (
+              <StaggerItem key={rule.number}>
+                <div className="type-index-row">
+                  <span className="type-index-num">{rule.number}</span>
+                  <div>
+                    <h3>{rule.title}</h3>
+                    <p>{rule.text}</p>
+                  </div>
+                </div>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+        </div>
+
+        {/* Community Roles — Minimal Left-Accent Index (zero boxes!) */}
+        <div id="structure">
+          <SectionHeader eyebrow="Community structure" title="Roles that keep the wave moving" />
+          <StaggerGroup className="role-index-grid">
+            {COMMUNITY_ROLES.map((item) => (
+              <StaggerItem key={item.role}>
+                <div className="role-index-item">
+                  <strong>{item.role}</strong>
+                  <p>{item.description}</p>
+                </div>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+        </div>
       </div>
     </section>
   )

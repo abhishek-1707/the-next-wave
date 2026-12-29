@@ -63,119 +63,122 @@ export default function CollaboratePage() {
 
   return (
     <section className="page-shell wrap">
-      <PageHeader
-        eyebrow="Open to collaboration"
-        title="Team up. Build with us."
-        description="Discover teams actively recruiting contributors, request to join real builds, or partner with Next Wave for workshops, sprints, and mentorship."
-        bannerImage="/banner-events.jpg"
-        bannerAlt="Community demo night and collaborative workshop"
-        stats={[
-          { value: isLoading ? '—' : projects.length, label: 'active teams' },
-          { value: '05', label: 'partner tracks' },
-          { value: '02', label: 'community leads' },
-        ]}
-        actions={
-          <>
-            <a href="#open-teams" className="button button-primary button-sm">Browse open teams →</a>
-            <a href="#contacts" className="button button-secondary button-sm">Contact leads</a>
-            {emailAddress && (
-              <button type="button" className="button button-ghost button-sm" onClick={() => { void copyEmail() }}>
-                {copied ? '✓ Email copied' : emailAddress}
-              </button>
-            )}
-          </>
-        }
-      />
-
-      {/* Live Collaboration / Recruiting Teams Discovery */}
-      <div className="detail-section" id="open-teams">
-        <SectionHeader
-          eyebrow="Team discovery"
-          title="Projects open to collaborators"
-          description="Open any project to inspect its tech stack, roles needed, and send a join request directly to the lead."
-          action={<Link to="/projects" className="text-link">All projects →</Link>}
+      <div className="editorial-flow">
+        {/* Borderless Header (zero cartoon banner!) */}
+        <PageHeader
+          eyebrow="Open to collaboration"
+          title="Team up. Build with us."
+          description="Discover teams actively recruiting contributors, request to join real builds, or partner with Next Wave for workshops, sprints, and mentorship."
+          stats={[
+            { value: isLoading ? '—' : projects.length, label: 'active teams' },
+            { value: '05', label: 'partner tracks' },
+            { value: '02', label: 'community leads' },
+          ]}
+          actions={
+            <>
+              <a href="#open-teams" className="button button-primary">Browse open teams →</a>
+              <a href="#contacts" className="button button-secondary">Contact leads</a>
+              {emailAddress && (
+                <button type="button" className="button button-ghost" onClick={() => { void copyEmail() }}>
+                  {copied ? '✓ Email copied' : emailAddress}
+                </button>
+              )}
+            </>
+          }
         />
-        {isLoading ? (
-          <div className="grid-3">
-            <Skeleton variant="card" count={3} />
-          </div>
-        ) : projects.length > 0 ? (
-          <StaggerGroup className="grid-3">
-            {projects.slice(0, 6).map((project) => (
-              <StaggerItem key={project.id}>
-                <ProjectCard project={project} author={profilesById.get(project.user_id)} />
+
+        {/* Open Recruiting Teams */}
+        <div id="open-teams">
+          <SectionHeader
+            eyebrow="Team discovery"
+            title="Projects open to collaborators"
+            description="Open any project to inspect its tech stack, roles needed, and send a join request directly to the lead."
+            action={<Link to="/projects" className="text-link">All projects →</Link>}
+          />
+          {isLoading ? (
+            <div className="grid-3">
+              <Skeleton variant="card" count={3} />
+            </div>
+          ) : projects.length > 0 ? (
+            <StaggerGroup className="grid-3">
+              {projects.slice(0, 6).map((project) => (
+                <StaggerItem key={project.id}>
+                  <ProjectCard project={project} author={profilesById.get(project.user_id)} />
+                </StaggerItem>
+              ))}
+            </StaggerGroup>
+          ) : (
+            <EmptyState
+              title="No teams currently recruiting"
+              description="Start the next build and mark its status as Recruiting so peers can send join requests right here."
+              action={
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 6 }}>
+                  <Link to="/profile/edit#projects" className="button button-primary button-sm">Start a project →</Link>
+                  <Link to="/members" className="button button-secondary button-sm">Find teammates</Link>
+                </div>
+              }
+            />
+          )}
+        </div>
+
+        {/* Partner Tracks — Open Typographic Index (zero boxes!) */}
+        <div>
+          <SectionHeader eyebrow="Partnerships" title="Ways to work with us" />
+          <StaggerGroup className="type-index-grid">
+            {COLLABORATION_WAYS.map((item) => (
+              <StaggerItem key={item.number}>
+                <div className="type-index-row">
+                  <span className="type-index-num">{item.number}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.text}</p>
+                  </div>
+                </div>
               </StaggerItem>
             ))}
           </StaggerGroup>
-        ) : (
-          <EmptyState
-            title="No teams currently recruiting"
-            description="Start the next build and mark its status as Recruiting so peers can send join requests right here."
-            action={
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 8 }}>
-                <Link to="/profile/edit#projects" className="button button-primary button-sm">Start a project →</Link>
-                <Link to="/members" className="button button-secondary button-sm">Find teammates</Link>
-              </div>
-            }
-          />
-        )}
-      </div>
+        </div>
 
-      {/* Partner Tracks */}
-      <div className="detail-section">
-        <SectionHeader eyebrow="Partnerships" title="Ways to work with us" />
-        <StaggerGroup className="grid-3">
-          {COLLABORATION_WAYS.map((item) => (
-            <StaggerItem key={item.number}>
-              <article className="numbered-tile" style={{ height: '100%' }}>
-                <span className="numbered-tile-idx">{item.number}</span>
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-              </article>
-            </StaggerItem>
-          ))}
-        </StaggerGroup>
-      </div>
-
-      {/* Contacts */}
-      <Reveal>
-        <div className="detail-section" id="contacts">
-          <SectionHeader eyebrow="Contact our leads" title="Get in touch" />
-          <div className="grid-2">
-            {CONTACT_LEADS.map((lead, idx) => (
-              <article key={lead.name} className="team-lead-card">
-                <div className={`avatar-circle avatar-tone-${idx % 5}`} aria-hidden="true">
-                  {lead.name.charAt(0)}
-                </div>
-                <div>
-                  <strong>{lead.name}</strong>
-                  <span className="team-lead-role">{lead.role}</span>
-                  <p>{lead.focus}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-          {channels.length > 0 && (
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
-              {channels.map((ch) => (
-                <a
-                  key={ch.label}
-                  href={ch.href}
-                  target={ch.href.startsWith('mailto:') ? undefined : '_blank'}
-                  rel={ch.href.startsWith('mailto:') ? undefined : 'noreferrer'}
-                  className="button button-secondary button-sm"
-                >
-                  {ch.label} {ch.href.startsWith('mailto:') ? '' : '↗'}
-                </a>
+        {/* Open Floating Contact Leads */}
+        <Reveal>
+          <div id="contacts">
+            <SectionHeader eyebrow="Contact our leads" title="Get in touch" />
+            <div className="leads-row">
+              {CONTACT_LEADS.map((lead, idx) => (
+                <article key={lead.name} className="lead-open-cell">
+                  <div className={`avatar-circle avatar-tone-${idx % 5}`} aria-hidden="true">
+                    {lead.name.charAt(0)}
+                  </div>
+                  <div>
+                    <strong>{lead.name}</strong>
+                    <span>{lead.role}</span>
+                    <p>{lead.focus}</p>
+                  </div>
+                </article>
               ))}
             </div>
-          )}
-          <p className="text-muted" style={{ marginTop: 18, fontSize: 13.5 }}>
-            Prefer to dive right in?{' '}
-            <Link to="/signup" className="text-link">Create a member account</Link> and share what you want to learn or build.
-          </p>
-        </div>
-      </Reveal>
+            {channels.length > 0 && (
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 22 }}>
+                {channels.map((ch) => (
+                  <a
+                    key={ch.label}
+                    href={ch.href}
+                    target={ch.href.startsWith('mailto:') ? undefined : '_blank'}
+                    rel={ch.href.startsWith('mailto:') ? undefined : 'noreferrer'}
+                    className="button button-secondary button-sm"
+                  >
+                    {ch.label} {ch.href.startsWith('mailto:') ? '' : '↗'}
+                  </a>
+                ))}
+              </div>
+            )}
+            <p className="text-muted" style={{ marginTop: 18, fontSize: 13.5 }}>
+              Prefer to dive right in?{' '}
+              <Link to="/signup" className="text-link">Create a member account</Link> and share what you want to learn or build.
+            </p>
+          </div>
+        </Reveal>
+      </div>
     </section>
   )
 }

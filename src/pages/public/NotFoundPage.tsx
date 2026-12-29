@@ -1,27 +1,22 @@
 import { Link } from 'react-router-dom'
-import EmptyState from '../../components/ui/EmptyState'
-import PageHeader from '../../components/ui/PageHeader'
+import TextReveal from '../../components/motion/TextReveal'
 
 export default function NotFoundPage() {
   return (
-    <section className="page-shell wrap">
-      <PageHeader
-        eyebrow="Error 404"
-        title="Page not found."
-        description="The link you followed may have moved or no longer exists. Use global search (Ctrl+K) or jump back into one of our community spaces."
-      />
-      <EmptyState
-        title="Let’s get you back on track"
-        description="Explore active discussions, member profiles, projects, and upcoming events."
-        action={
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 8 }}>
-            <Link to="/" className="button button-primary button-sm">Back to home →</Link>
-            <Link to="/community" className="button button-secondary button-sm">Community</Link>
-            <Link to="/projects" className="button button-secondary button-sm">Projects</Link>
-            <Link to="/events" className="button button-ghost button-sm">Events</Link>
-          </div>
-        }
-      />
+    <section className="wrap spatial-404">
+      <span className="spatial-404-code" aria-hidden="true">404</span>
+      <h1>
+        <TextReveal>Page not found.</TextReveal>
+      </h1>
+      <p>
+        The link you followed may have moved or no longer exists. Jump back into active projects,
+        discussions, or press Ctrl+K to search anywhere across The Next Wave.
+      </p>
+      <div className="open-hero-actions">
+        <Link to="/" className="button button-primary">Back to home →</Link>
+        <Link to="/community" className="button button-secondary">Community</Link>
+        <Link to="/projects" className="button button-ghost">Projects</Link>
+      </div>
     </section>
   )
 }

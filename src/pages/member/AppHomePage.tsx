@@ -59,14 +59,16 @@ export default function AppHomePage({ user }: AppHomePageProps) {
   if (!user) {
     return (
       <section className="page-shell wrap">
-        <EmptyState
-          title="Sign in to open your member home"
+        <PageHeader
+          eyebrow="Member workspace"
+          title="Sign in to open your member home."
           description="See active community projects, connect with peers, edit your profile, and track your building progress."
-          action={
-            <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-              <Link to="/signin" className="button button-primary button-sm">Sign in →</Link>
-              <Link to="/signup" className="button button-secondary button-sm">Create account</Link>
-            </div>
+          variant="compact"
+          actions={
+            <>
+              <Link to="/signin" className="button button-primary">Sign in →</Link>
+              <Link to="/signup" className="button button-secondary">Create account</Link>
+            </>
           }
         />
       </section>

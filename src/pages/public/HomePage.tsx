@@ -4,6 +4,7 @@ import MemberCard from '../../components/cards/MemberCard'
 import ProjectCard from '../../components/cards/ProjectCard'
 import DailyWarmupCard from '../../components/home/DailyWarmupCard'
 import { ParallaxBand, Reveal, StaggerGroup, StaggerItem, TiltCard } from '../../components/motion/MotionPrimitives'
+import TextReveal from '../../components/motion/TextReveal'
 import Badge from '../../components/ui/Badge'
 import SectionHeader from '../../components/ui/SectionHeader'
 import Skeleton from '../../components/ui/Skeleton'
@@ -176,8 +177,11 @@ export default function HomePage() {
             </span>
 
             <h1>
-              Learn. Build.<br />
-              Connect. <span className="text-gradient">Grow.</span>
+              <TextReveal delay={0.02}>Learn. Build.</TextReveal>
+              <br />
+              <TextReveal delay={0.12}>
+                Connect. <span className="text-gradient">Grow.</span>
+              </TextReveal>
             </h1>
 
             <p className="open-hero-sub">

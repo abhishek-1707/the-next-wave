@@ -24,17 +24,18 @@ export function GuidelinesPage() {
         eyebrow="Community guidelines"
         title="How we learn and build together."
         description="Every member — beginner or experienced — deserves a respectful, practical place to grow."
+        variant="reading"
       />
 
-      <div className="legal-layout">
-        <nav className="legal-toc" aria-label="On this page">
-          <span className="eyebrow" style={{ marginBottom: 4 }}>Contents</span>
+      <div className="reading-layout">
+        <nav className="reading-toc" aria-label="On this page">
+          <span className="eyebrow" style={{ marginBottom: 6 }}>Contents</span>
           <a href="#rules">Core working rules</a>
           <a href="#credit">Fair credit &amp; honesty</a>
           <a href="#safety">Safety &amp; respect</a>
         </nav>
 
-        <div className="prose-panel" style={{ maxWidth: '100%' }}>
+        <div className="reading-prose">
           <div id="rules">
             <h2>Core working rules</h2>
             <ul>
@@ -77,12 +78,13 @@ export function PrivacyPage() {
         eyebrow={`Privacy notice · Effective ${EFFECTIVE_DATE}`}
         title="Privacy Policy"
         description={`Operated by ${OPERATOR_NAME} (India). Review notice: Written to reflect the current platform accurately; pending qualified legal review regarding verifiable parental consent for members aged 15–17 under India’s DPDP framework before wide public launch.`}
+        variant="reading"
         actions={<ContactEmailLink />}
       />
 
-      <div className="legal-layout">
-        <nav className="legal-toc" aria-label="On this page">
-          <span className="eyebrow" style={{ marginBottom: 4 }}>Sections</span>
+      <div className="reading-layout">
+        <nav className="reading-toc" aria-label="On this page">
+          <span className="eyebrow" style={{ marginBottom: 6 }}>Sections</span>
           <a href="#p-1">1. Data we collect</a>
           <a href="#p-2">2. How we use data</a>
           <a href="#p-3">3. Sharing &amp; services</a>
@@ -93,7 +95,7 @@ export function PrivacyPage() {
           <a href="#p-8">8. Updates &amp; contact</a>
         </nav>
 
-        <div className="prose-panel" style={{ maxWidth: '100%' }}>
+        <div className="reading-prose">
           <div id="p-1">
             <h2>1. Data we collect</h2>
             <ul>
@@ -243,12 +245,13 @@ export function TermsPage() {
         eyebrow={`Terms of service · Effective ${EFFECTIVE_DATE}`}
         title="Terms of Service"
         description={`Operated by ${OPERATOR_NAME} (India). Review notice: Written to reflect the current community platform accurately and pending final human/legal review before wide public launch.`}
+        variant="reading"
         actions={<ContactEmailLink />}
       />
 
-      <div className="legal-layout">
-        <nav className="legal-toc" aria-label="On this page">
-          <span className="eyebrow" style={{ marginBottom: 4 }}>Sections</span>
+      <div className="reading-layout">
+        <nav className="reading-toc" aria-label="On this page">
+          <span className="eyebrow" style={{ marginBottom: 6 }}>Sections</span>
           <a href="#t-1">1. Eligibility &amp; age</a>
           <a href="#t-2">2. Accounts &amp; use</a>
           <a href="#t-3">3. Content &amp; license</a>
@@ -259,7 +262,7 @@ export function TermsPage() {
           <a href="#t-8">8. Governing law</a>
         </nav>
 
-        <div className="prose-panel" style={{ maxWidth: '100%' }}>
+        <div className="reading-prose">
           <div id="t-1">
             <h2>1. Eligibility &amp; minimum age</h2>
             <p>

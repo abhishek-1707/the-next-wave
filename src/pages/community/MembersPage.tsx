@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import MemberCard from '../../components/cards/MemberCard'
 import { StaggerGroup, StaggerItem } from '../../components/motion/MotionPrimitives'
 import EmptyState from '../../components/ui/EmptyState'
-import FilterBar from '../../components/ui/FilterBar'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
 import Skeleton from '../../components/ui/Skeleton'
@@ -90,22 +89,18 @@ export default function MembersPage() {
       .map(([name]) => name)
   }, [profiles])
 
-  const categoryCounts = useMemo(() => {
-    return {
-      all: profiles.length,
-      verified: profiles.filter((p) => p.verification_level && p.verification_level !== 'registered').length,
-      students: profiles.filter((p) => /student|learner|beginner/i.test(p.member_role ?? '')).length,
-      mentors: profiles.filter((p) => /mentor|advisor/i.test(p.member_role ?? '')).length,
-      leads: profiles.filter((p) => /lead|founder|organizer|admin|core/i.test(p.member_role ?? '')).length,
-    }
-  }, [profiles])
+  const categoryCounts = useMemo(() => ({
+    all: profiles.length,
+    verified: profiles.filter((p) => p.verification_level && p.verification_level !== 'registered').length,
+    students: profiles.filter((p) => /student|learner|beginner/i.test(p.member_role ?? '')).length,
+    mentors: profiles.filter((p) => /mentor|advisor/i.test(p.member_role ?? '')).length,
+    leads: profiles.filter((p) => /lead|founder|organizer|admin|core/i.test(p.member_role ?? '')).length,
+  }), [profiles])
 
   const filtered = useMemo(() => {
     const term = query.trim().toLocaleLowerCase()
     return profiles.filter((profile) => {
-      if (category === 'verified' && (!profile.verification_level || profile.verification_level === 'registered')) {
-        return false
-      }
+      if (category === 'verified' && (!profile.verification_level || profile.verification_level === 'registered')) return false
       if (category === 'students' && !/student|learner|beginner/i.test(profile.member_role ?? '')) return false
       if (category === 'mentors' && !/mentor|advisor/i.test(profile.member_role ?? '')) return false
       if (category === 'leads' && !/lead|founder|organizer|admin|core/i.test(profile.member_role ?? '')) return false
@@ -147,55 +142,56 @@ export default function MembersPage() {
       <PageHeader
         eyebrow="Community directory"
         title="Meet the builders."
-        description="Browse members across code, circuits, design, and storytelling. Filter by role, verification, or skill — or search by project and contribution."
-        stats={[
-          { value: isLoading ? '—' : profiles.length, label: 'members' },
-          { value: isLoading ? '—' : categoryCounts.verified, label: 'verified' },
-          { value: isLoading ? '—' : projects.length, label: 'projects' },
-          { value: isLoading ? '—' : topSkills.length, label: 'top skills' },
-        ]}
+        description="Find developers, designers, researchers, and mentors across the ecosystem. Search directly by name, skill, project, or teammate credit."
+        variant="compact"
+        stats={profiles.length > 0 ? [
+          { value: profiles.length, label: 'members' },
+          { value: categoryCounts.verified, label: 'verified' },
+          { value: projects.length, label: 'projects' },
+        ] : undefined}
         actions={
-          <Link to="/profile/edit" className="button button-primary button-sm">
+          <Link to="/profile/edit" className="button button-primary">
             + Add your profile
           </Link>
         }
       />
 
-      <div style={{ marginBottom: 16 }}>
-        <Tabs
-          ariaLabel="Filter members by category"
-          value={category}
-          onChange={setCategory}
-          items={[
-            { value: 'all', label: 'All', count: categoryCounts.all },
-            { value: 'verified', label: 'Verified', count: categoryCounts.verified },
-            { value: 'students', label: 'Students', count: categoryCounts.students },
-            { value: 'mentors', label: 'Mentors', count: categoryCounts.mentors },
-            { value: 'leads', label: 'Leads', count: categoryCounts.leads },
-          ]}
-        />
-      </div>
-
-      <FilterBar>
-        <div className="search-row">
-          <label className="sr-only" htmlFor="member-search">Search members, skills, projects, or contributions</label>
-          <input
-            id="member-search"
-            className="search-input"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by name, skill, project, or teammate contribution…"
+      {/* Open borderless search & category rail directly on the canvas */}
+      <div style={{ display: 'grid', gap: 16, marginBottom: 32, minWidth: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, minWidth: 0 }}>
+          <Tabs
+            ariaLabel="Filter members by category"
+            value={category}
+            onChange={setCategory}
+            items={[
+              { value: 'all', label: 'All', count: profiles.length > 0 ? categoryCounts.all : undefined },
+              { value: 'verified', label: 'Verified', count: profiles.length > 0 ? categoryCounts.verified : undefined },
+              { value: 'students', label: 'Students' },
+              { value: 'mentors', label: 'Mentors' },
+              { value: 'leads', label: 'Leads' },
+            ]}
           />
-          {(query || activeSkill !== 'All' || category !== 'all') && (
-            <button
-              type="button"
-              className="button button-ghost button-sm"
-              onClick={() => { setQuery(''); setActiveSkill('All'); setCategory('all') }}
-            >
-              Clear
-            </button>
-          )}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%', maxWidth: 400, minWidth: 0 }}>
+            <label className="sr-only" htmlFor="member-search">Search members, skills, projects, or contributions</label>
+            <input
+              id="member-search"
+              className="search-input"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search name, skill, or project…"
+              style={{ flex: 1, minWidth: 0, background: 'rgba(11, 17, 32, 0.55)' }}
+            />
+            {(query || activeSkill !== 'All' || category !== 'all') && (
+              <button
+                type="button"
+                className="button button-ghost button-sm"
+                onClick={() => { setQuery(''); setActiveSkill('All'); setCategory('all') }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
 
         {topSkills.length > 0 && (
@@ -205,7 +201,7 @@ export default function MembersPage() {
               className={`filter-chip ${activeSkill === 'All' ? 'active' : ''}`}
               onClick={() => setActiveSkill('All')}
             >
-              All skills ({profiles.length})
+              All skills
             </button>
             {topSkills.map((skill) => (
               <button
@@ -219,7 +215,7 @@ export default function MembersPage() {
             ))}
           </div>
         )}
-      </FilterBar>
+      </div>
 
       {!supabaseIsConfigured ? (
         <EmptyState
@@ -237,12 +233,12 @@ export default function MembersPage() {
           title={profiles.length === 0 ? 'No public members yet' : 'No members match those filters'}
           description={
             profiles.length === 0
-              ? 'Be one of the first members to publish your profile and join the directory.'
+              ? 'Be among the first Cohort 01 builders to publish your profile and join the directory.'
               : 'Try a different keyword or clear the active category/skill filter.'
           }
           action={
             profiles.length === 0 ? (
-              <Link to="/profile/edit" className="button button-primary button-sm" style={{ marginTop: 6 }}>
+              <Link to="/profile/edit" className="button button-primary button-sm" style={{ marginTop: 4 }}>
                 Create your profile →
               </Link>
             ) : undefined
