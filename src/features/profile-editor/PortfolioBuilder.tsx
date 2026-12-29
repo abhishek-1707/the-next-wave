@@ -184,6 +184,7 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
 
           <ProjectsSection
             projects={draft.projects}
+            userId={user?.id}
             onAddProject={() => {
               setDraft((curr) => ({ ...curr, projects: [...curr.projects, emptyProject()] }))
               setSaved(false)

@@ -13,6 +13,7 @@ export type ProjectDraft = {
   technologies: string
   demoUrl: string
   sourceUrl: string
+  coverImageUrl: string
   projectStatus: ProjectStatus
   rolesNeeded: string
   topics: string
@@ -52,6 +53,7 @@ export const emptyProject = (): ProjectDraft => ({
   technologies: '',
   demoUrl: '',
   sourceUrl: '',
+  coverImageUrl: '',
   projectStatus: 'completed',
   rolesNeeded: '',
   topics: '',

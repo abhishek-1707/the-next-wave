@@ -95,6 +95,7 @@ export async function loadMemberProfile(
     technologies: Array.isArray(p.technologies) ? p.technologies.join(', ') : '',
     demoUrl: typeof p.demo_url === 'string' ? p.demo_url : '',
     sourceUrl: typeof p.source_url === 'string' ? p.source_url : '',
+    coverImageUrl: typeof p.cover_image_url === 'string' ? p.cover_image_url : '',
     projectStatus: isProjectStatus(p.project_status) ? p.project_status : 'completed',
     rolesNeeded: Array.isArray(p.roles_needed) ? p.roles_needed.join(', ') : '',
     topics: Array.isArray(p.topics) ? p.topics.join(', ') : '',
@@ -170,6 +171,7 @@ export async function publishMemberProfile(
       technologies: splitCsv(project.technologies),
       demo_url: project.demoUrl.trim() || null,
       source_url: project.sourceUrl.trim() || null,
+      cover_image_url: project.coverImageUrl.trim() || null,
       team_members: project.teamMembers
         .map((m) => ({ name: m.name.trim(), contribution: m.contribution.trim() }))
         .filter((m) => m.name),
@@ -317,6 +319,7 @@ export async function publishMemberProfile(
     const src = draft.projects[idx]
     return {
       ...row,
+      cover_image_url: src.coverImageUrl.trim() || null,
       project_status: src.projectStatus,
       roles_needed: splitCsv(src.rolesNeeded),
       topics: splitCsv(src.topics),

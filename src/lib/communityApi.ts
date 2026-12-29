@@ -23,7 +23,7 @@ export const PROFILE_EXTENDED_COLUMNS =
 export const PROJECT_BASE_COLUMNS =
   'id, user_id, title, description, contribution, technologies, demo_url, source_url, team_members, sort_order, created_at'
 export const PROJECT_EXTENDED_COLUMNS =
-  'id, user_id, title, description, contribution, technologies, demo_url, source_url, team_members, sort_order, project_status, roles_needed, topics, created_at'
+  'id, user_id, title, description, contribution, technologies, demo_url, source_url, cover_image_url, team_members, sort_order, project_status, roles_needed, topics, created_at'
 
 export const ACHIEVEMENT_COLUMNS =
   'id, user_id, title, details, occurred_on, evidence_url, sort_order, created_at'
@@ -54,6 +54,7 @@ function normalizeProjects(rows: Record<string, unknown>[]): PublicProject[] {
     technologies: Array.isArray(row.technologies) ? row.technologies.map(String) : [],
     demo_url: typeof row.demo_url === 'string' ? row.demo_url : null,
     source_url: typeof row.source_url === 'string' ? row.source_url : null,
+    cover_image_url: typeof row.cover_image_url === 'string' ? row.cover_image_url : null,
     team_members: Array.isArray(row.team_members) ? (row.team_members as TeamMember[]) : [],
     sort_order: typeof row.sort_order === 'number' ? row.sort_order : 0,
     project_status: isProjectStatus(row.project_status) ? row.project_status : 'completed',

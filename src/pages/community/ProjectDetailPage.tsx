@@ -252,6 +252,21 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
       <article className="prose-panel" style={{ maxWidth: '100%', marginBottom: 28 }}>
+        {isSafeHttpUrl(project.cover_image_url) && (
+          <img
+            src={project.cover_image_url}
+            alt={`${project.title} cover`}
+            style={{
+              width: '100%',
+              maxHeight: 360,
+              objectFit: 'cover',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border)',
+              marginBottom: 16,
+              display: 'block',
+            }}
+          />
+        )}
         <div className="tag-list">
           <span className={getProjectStatusClass(project.project_status)}>
             {getProjectStatusLabel(project.project_status)}

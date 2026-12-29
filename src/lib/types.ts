@@ -39,6 +39,7 @@ export type PublicProject = {
   technologies?: string[]
   demo_url?: string | null
   source_url?: string | null
+  cover_image_url?: string | null
   team_members: TeamMember[]
   sort_order?: number
   status?: string

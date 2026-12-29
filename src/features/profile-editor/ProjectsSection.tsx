@@ -1,8 +1,13 @@
+import { useState, type ChangeEvent } from 'react'
+import { getBackendErrorMessage } from '../../lib/errorMessage'
+import { isSafeHttpUrl } from '../../lib/format'
+import { removePublicStorageUrl, uploadProjectImage } from '../../lib/storageApi'
 import type { ProjectStatus } from '../../lib/types'
 import type { ProjectDraft, TeamMemberDraft } from './types'
 
 type ProjectsSectionProps = {
   projects: ProjectDraft[]
+  userId?: string
   onAddProject: () => void
   onRemoveProject: (index: number) => void
   onUpdateProject: <K extends keyof ProjectDraft>(index: number, field: K, value: ProjectDraft[K]) => void
@@ -13,6 +18,7 @@ type ProjectsSectionProps = {
 
 export default function ProjectsSection({
   projects,
+  userId,
   onAddProject,
   onRemoveProject,
   onUpdateProject,
@@ -20,13 +26,52 @@ export default function ProjectsSection({
   onRemoveTeamMember,
   onUpdateTeamMember,
 }: ProjectsSectionProps) {
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null)
+  const [uploadErrors, setUploadErrors] = useState<Record<number, string>>({})
+
+  async function handleCoverSelect(index: number, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !userId) return
+
+    const targetProject = projects[index]
+    const previousUrl = targetProject?.coverImageUrl || ''
+    const folderKey = targetProject?.id || 'drafts'
+    setUploadingIndex(index)
+    setUploadErrors((curr) => ({ ...curr, [index]: '' }))
+
+    try {
+      const publicUrl = await uploadProjectImage(userId, folderKey, file)
+      onUpdateProject(index, 'coverImageUrl', publicUrl)
+      if (previousUrl && previousUrl !== publicUrl) {
+        void removePublicStorageUrl('project-media', previousUrl)
+      }
+    } catch (caught) {
+      setUploadErrors((curr) => ({
+        ...curr,
+        [index]: getBackendErrorMessage(caught, 'Could not upload cover image.'),
+      }))
+    } finally {
+      setUploadingIndex(null)
+    }
+  }
+
+  function handleClearCover(index: number) {
+    const previousUrl = projects[index]?.coverImageUrl || ''
+    onUpdateProject(index, 'coverImageUrl', '')
+    setUploadErrors((curr) => ({ ...curr, [index]: '' }))
+    if (previousUrl) {
+      void removePublicStorageUrl('project-media', previousUrl)
+    }
+  }
+
   return (
     <section className="form-section" id="builder-projects">
       <div className="form-section-title">
         <span>02</span>
         <div>
           <h2>Projects &amp; teams</h2>
-          <p>Share what you built, what roles you need, and credit every teammate.</p>
+          <p>Share what you built, add a cover screenshot, specify roles needed, and credit every teammate.</p>
         </div>
       </div>
 
@@ -65,6 +110,57 @@ export default function ProjectsSection({
                 <option value="completed">Completed</option>
               </select>
             </label>
+          </div>
+
+          <div className="field-label">
+            <span>Cover image (optional)</span>
+            {isSafeHttpUrl(project.coverImageUrl) && (
+              <img
+                src={project.coverImageUrl}
+                alt={project.title ? `${project.title} cover preview` : 'Project cover preview'}
+                style={{
+                  width: '100%',
+                  maxHeight: 200,
+                  objectFit: 'cover',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border)',
+                  marginBottom: 8,
+                }}
+              />
+            )}
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              {userId ? (
+                <label className="button button-secondary button-sm" style={{ cursor: uploadingIndex === index ? 'wait' : 'pointer' }}>
+                  {uploadingIndex === index ? 'Uploading…' : project.coverImageUrl ? 'Replace cover' : 'Upload cover (JPEG/PNG/WebP)'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    style={{ display: 'none' }}
+                    disabled={uploadingIndex === index}
+                    onChange={(e) => { void handleCoverSelect(index, e) }}
+                  />
+                </label>
+              ) : (
+                <span className="text-secondary" style={{ fontSize: 13 }}>
+                  Sign in to upload a cover image (up to 5 MB).
+                </span>
+              )}
+              {project.coverImageUrl && (
+                <button
+                  type="button"
+                  className="button button-ghost button-sm"
+                  onClick={() => handleClearCover(index)}
+                >
+                  Remove cover
+                </button>
+              )}
+            </div>
+            <span className="text-secondary" style={{ fontSize: 12 }}>
+              Max 5 MB (JPEG, PNG, or WebP; compressed automatically). Landscape screenshots work best.
+            </span>
+            {uploadErrors[index] && (
+              <p className="alert alert-error" role="alert" style={{ marginTop: 6 }}>{uploadErrors[index]}</p>
+            )}
           </div>
 
           <label className="field-label">

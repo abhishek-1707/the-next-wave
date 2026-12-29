@@ -44,6 +44,21 @@ export default function LivePreview({ draft }: LivePreviewProps) {
           <span className="eyebrow" style={{ margin: 0 }}>Projects ({draft.projects.length})</span>
           {draft.projects.map((project, idx) => (
             <div key={`prev-p-${idx}`} className="preview-list-item">
+              {isSafeHttpUrl(project.coverImageUrl) && (
+                <img
+                  src={project.coverImageUrl}
+                  alt={project.title ? `${project.title} cover` : 'Project cover preview'}
+                  style={{
+                    width: '100%',
+                    height: 110,
+                    objectFit: 'cover',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border)',
+                    marginBottom: 6,
+                    display: 'block',
+                  }}
+                />
+              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <b>{project.title || `Project ${idx + 1}`}</b>
                 <span className={getProjectStatusClass(project.projectStatus)} style={{ fontSize: 10.5 }}>
