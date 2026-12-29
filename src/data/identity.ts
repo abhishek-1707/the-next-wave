@@ -114,7 +114,7 @@ export const COLLABORATION_WAYS = [
  * Empty fields are hidden automatically across Footer, Collaborate, and Legal pages.
  */
 export const COMMUNITY_LINKS = {
-  email: '',
+  email: 'next.waveteam00@gmail.com',
   discord: '',
   whatsapp: '',
   github: '',
