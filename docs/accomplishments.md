@@ -2,7 +2,7 @@
 
 **Last updated:** 29 December 2026  
 **Repository:** https://github.com/abhishek-1707/the-next-wave (`next-version` default working branch; `main` production)  
-**Latest pushed commit (`main` & `next-version`):** `d1abee2` *(Phase 6A/6B-1/6C changes are local on `next-version` and uncommitted)*  
+**Latest pushed commit (`next-version`):** `31320e1` (`main` @ `d1abee2`) *(Stage 6D AdminPage modular refactor + Analytics tab is local on `next-version` and uncommitted)*  
 **Live Supabase project:** `the-next-wave` (`tifgdbfnxjviqxradree`)  
 **Live Vercel deployment:** `https://the-next-wave-nine.vercel.app` (team `next-wave8`)
 
@@ -132,8 +132,9 @@ This document records everything completed so far while transforming **The Next 
 | `84f1d24` | Phase 5: launch planning docs, security headers, OG/favicon, upload timeout split, and legal cleanup |
 | `fc29859` | Wire Vercel Analytics and Speed Insights, update privacy notice, install `botid` |
 | `d1abee2` | Set up Vercel CI with Turborepo (`turbo.json`, `turbo@^2.11.18`, `packageManager`) |
+| `31320e1` | Phase 6A–6C on `next-version`: ESLint, Playwright E2E (44/44), Vite chunk splitting, `achievement-evidence` uploads, `/app/saved` hub, draft `cover_image_url` SQL |
 
-*(Phase 6 local changes on `next-version` — ESLint, Vite `manualChunks`, Playwright smoke tests, `achievement-evidence` upload UI, `/app/saved` hub, and draft SQL migration `20261229000100_project_cover_image.sql` — are uncommitted.)*
+*(Phase 6D–6E local changes on `next-version` — modular `src/pages/admin/*Tab.tsx` components, privacy-first `AnalyticsTab`, and unused `botid` dependency cleanup — are uncommitted. Stage 6B Part 2 SQL `20261229000100_project_cover_image.sql` stays staged as a draft until approved & run in Supabase.)*
 
 ### Live Supabase Verification (Passed)
 - **31 public tables**, all with RLS enabled (adding `mentor_profiles`, `mentorship_requests`, `organizations`, `organization_members`, `opportunities` [3 seeded rows], and `opportunity_bookmarks`).

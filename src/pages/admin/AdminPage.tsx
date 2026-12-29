@@ -40,12 +40,19 @@ import {
   type ReportStatus,
   type VerificationRequestRow,
 } from '../../lib/trustAdminApi'
+import AnalyticsTab from './AnalyticsTab'
+import AuditLogTab from './AuditLogTab'
+import HubsTab from './HubsTab'
+import OpportunitiesTab from './OpportunitiesTab'
+import OrganizationsTab from './OrganizationsTab'
+import ReportsTab from './ReportsTab'
+import VerificationTab from './VerificationTab'
 
 type AdminPageProps = {
   user: User | null
 }
 
-type AdminTab = 'verification' | 'reports' | 'hubs' | 'opportunities' | 'organizations' | 'audit'
+type AdminTab = 'analytics' | 'verification' | 'reports' | 'hubs' | 'opportunities' | 'organizations' | 'audit'
 
 const INITIAL_EVENT: NewAdminEventInput = {
   title: '',
@@ -135,7 +142,7 @@ export default function AdminPage({ user }: AdminPageProps) {
       .then((summary) => {
         if (!active) return
         setRoles(summary)
-        setActiveTab(summary.isAdmin ? 'verification' : 'reports')
+        setActiveTab(summary.isAdmin ? 'analytics' : 'reports')
       })
       .catch((caught) => {
         if (active) setError(getBackendErrorMessage(caught, 'Could not verify your access permissions.'))
@@ -208,13 +215,6 @@ export default function AdminPage({ user }: AdminPageProps) {
       </section>
     )
   }
-
-  const visibleVerifications = verifFilter === 'pending'
-    ? verifications.filter((r) => r.status === 'pending')
-    : verifications
-  const visibleReports = reportFilter === 'open'
-    ? reports.filter((r) => r.status === 'open' || r.status === 'reviewing')
-    : reports
 
   async function refreshAudit() {
     if (!roles.isAdmin) return
@@ -456,6 +456,15 @@ export default function AdminPage({ user }: AdminPageProps) {
         {roles.isAdmin && (
           <button
             type="button"
+            className={`filter-chip ${activeTab === 'analytics' ? 'active' : ''}`}
+            onClick={() => setActiveTab('analytics')}
+          >
+            Analytics
+          </button>
+        )}
+        {roles.isAdmin && (
+          <button
+            type="button"
             className={`filter-chip ${activeTab === 'verification' ? 'active' : ''}`}
             onClick={() => setActiveTab('verification')}
           >
@@ -503,520 +512,63 @@ export default function AdminPage({ user }: AdminPageProps) {
         )}
       </div>
 
-      {dataLoading ? (
+      {dataLoading && activeTab !== 'analytics' ? (
         <EmptyState title="Loading moderation console…" description="Fetching queues and recent audit entries." />
+      ) : activeTab === 'analytics' && roles.isAdmin ? (
+        <AnalyticsTab />
       ) : activeTab === 'verification' && roles.isAdmin ? (
-        <div style={{ display: 'grid', gap: 16 }}>
-          <div className="filter-bar">
-            <button
-              type="button"
-              className={`filter-chip ${verifFilter === 'pending' ? 'active' : ''}`}
-              onClick={() => setVerifFilter('pending')}
-            >
-              Pending ({pendingVerifCount})
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${verifFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setVerifFilter('all')}
-            >
-              All ({verifications.length})
-            </button>
-          </div>
-
-          {visibleVerifications.length === 0 ? (
-            <EmptyState
-              title="No verification requests here"
-              description={verifFilter === 'pending' ? 'The verification queue is clear.' : 'No requests have been submitted yet.'}
-            />
-          ) : (
-            visibleVerifications.map((req) => (
-              <article key={req.id} className="card" style={{ display: 'grid', gap: 12 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className={req.status === 'approved' ? 'tag tag-green' : req.status === 'rejected' ? 'tag tag-terracotta' : 'tag tag-amber'}>
-                      {req.status}
-                    </span>
-                    <span className="tag tag-cyan">{req.requested_level}</span>
-                    <span className="tag">{req.evidence_type.replace(/_/g, ' ')}</span>
-                  </div>
-                  <span className="text-muted" style={{ fontSize: 12 }}>
-                    User {req.user_id.slice(0, 8)}… · {new Date(req.created_at).toLocaleString()}
-                  </span>
-                </div>
-
-                {req.notes && <p className="text-secondary" style={{ margin: 0, fontSize: 13.5 }}>{req.notes}</p>}
-
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <button
-                    type="button"
-                    className="button button-secondary button-sm"
-                    disabled={busyId === `preview-${req.id}`}
-                    onClick={() => { void handlePreviewEvidence(req) }}
-                  >
-                    {busyId === `preview-${req.id}` ? 'Opening…' : 'Preview evidence (120s link) ↗'}
-                  </button>
-                </div>
-
-                {req.status === 'pending' ? (
-                  <div style={{ display: 'grid', gap: 10, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-                    <input
-                      type="text"
-                      placeholder="Optional reviewer note (shown to member)"
-                      maxLength={400}
-                      value={reviewNotes[req.id] ?? ''}
-                      onChange={(e) => setReviewNotes((prev) => ({ ...prev, [req.id]: e.target.value }))}
-                    />
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="button button-primary button-sm"
-                        disabled={busyId === req.id}
-                        onClick={() => { void handleReview(req, 'approved') }}
-                      >
-                        Approve &amp; verify
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-ghost button-sm"
-                        disabled={busyId === req.id}
-                        onClick={() => { void handleReview(req, 'rejected') }}
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  req.reviewer_note && (
-                    <p className="text-muted" style={{ margin: 0, fontSize: 12.5 }}>
-                      Reviewer note: {req.reviewer_note}
-                    </p>
-                  )
-                )}
-              </article>
-            ))
-          )}
-        </div>
+        <VerificationTab
+          verifications={verifications}
+          filter={verifFilter}
+          onFilterChange={setVerifFilter}
+          reviewNotes={reviewNotes}
+          onReviewNoteChange={(id, value) => setReviewNotes((prev) => ({ ...prev, [id]: value }))}
+          busyId={busyId}
+          onPreviewEvidence={(req) => { void handlePreviewEvidence(req) }}
+          onReview={(req, decision) => { void handleReview(req, decision) }}
+        />
       ) : activeTab === 'reports' ? (
-        <div style={{ display: 'grid', gap: 16 }}>
-          <div className="filter-bar">
-            <button
-              type="button"
-              className={`filter-chip ${reportFilter === 'open' ? 'active' : ''}`}
-              onClick={() => setReportFilter('open')}
-            >
-              Open / Reviewing ({openReportCount})
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${reportFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setReportFilter('all')}
-            >
-              All ({reports.length})
-            </button>
-          </div>
-
-          {visibleReports.length === 0 ? (
-            <EmptyState
-              title="No reports to review"
-              description={reportFilter === 'open' ? 'Everything looks clean right now.' : 'No community reports submitted yet.'}
-            />
-          ) : (
-            visibleReports.map((report) => (
-              <article key={report.id} className="card" style={{ display: 'grid', gap: 10 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className={report.status === 'resolved' ? 'tag tag-green' : report.status === 'dismissed' ? 'tag' : 'tag tag-terracotta'}>
-                      {report.status}
-                    </span>
-                    <span className="tag tag-amber">{report.reason.replace(/_/g, ' ')}</span>
-                    <span className="tag">{report.target_type}</span>
-                  </div>
-                  <span className="text-muted" style={{ fontSize: 12 }}>
-                    {new Date(report.created_at).toLocaleString()}
-                  </span>
-                </div>
-
-                <p className="text-muted" style={{ margin: 0, fontSize: 12.5 }}>
-                  Target ID: <code>{report.target_id}</code>
-                </p>
-                {report.details && <p className="text-secondary" style={{ margin: 0, fontSize: 13.5 }}>{report.details}</p>}
-
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {report.status !== 'reviewing' && (
-                    <button
-                      type="button"
-                      className="button button-secondary button-sm"
-                      disabled={busyId === report.id}
-                      onClick={() => { void handleReportAction(report, 'reviewing') }}
-                    >
-                      Mark reviewing
-                    </button>
-                  )}
-                  {report.status !== 'resolved' && (
-                    <button
-                      type="button"
-                      className="button button-primary button-sm"
-                      disabled={busyId === report.id}
-                      onClick={() => { void handleReportAction(report, 'resolved') }}
-                    >
-                      Resolve
-                    </button>
-                  )}
-                  {report.status !== 'dismissed' && (
-                    <button
-                      type="button"
-                      className="button button-ghost button-sm"
-                      disabled={busyId === report.id}
-                      onClick={() => { void handleReportAction(report, 'dismissed') }}
-                    >
-                      Dismiss
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))
-          )}
-        </div>
+        <ReportsTab
+          reports={reports}
+          filter={reportFilter}
+          onFilterChange={setReportFilter}
+          busyId={busyId}
+          onAction={(report, status) => { void handleReportAction(report, status) }}
+        />
       ) : activeTab === 'hubs' && roles.isAdmin ? (
-        <div style={{ display: 'grid', gap: 28 }}>
-          <div className="grid-2" style={{ alignItems: 'start' }}>
-            <form className="card auth-form" onSubmit={(e) => { void handleCreateEvent(e) }}>
-              <h2 style={{ fontSize: 20, margin: 0 }}>Create event</h2>
-              <label className="field-label">
-                <span>Title</span>
-                <input
-                  required
-                  value={eventForm.title}
-                  onChange={(e) => setEventForm((p) => ({ ...p, title: e.target.value }))}
-                />
-              </label>
-              <label className="field-label">
-                <span>Description</span>
-                <textarea
-                  rows={2}
-                  value={eventForm.description}
-                  onChange={(e) => setEventForm((p) => ({ ...p, description: e.target.value }))}
-                />
-              </label>
-              <div className="grid-2" style={{ gap: 10 }}>
-                <label className="field-label">
-                  <span>Type</span>
-                  <select
-                    value={eventForm.event_type}
-                    onChange={(e) => setEventForm((p) => ({ ...p, event_type: e.target.value as NewAdminEventInput['event_type'] }))}
-                  >
-                    <option value="hackathon">Hackathon</option>
-                    <option value="workshop">Workshop</option>
-                    <option value="webinar">Webinar</option>
-                    <option value="meetup">Meetup</option>
-                    <option value="competition">Competition</option>
-                    <option value="community_session">Community session</option>
-                    <option value="mentorship">Mentorship</option>
-                  </select>
-                </label>
-                <label className="field-label">
-                  <span>Format</span>
-                  <select
-                    value={eventForm.format}
-                    onChange={(e) => setEventForm((p) => ({ ...p, format: e.target.value as NewAdminEventInput['format'] }))}
-                  >
-                    <option value="online">Online</option>
-                    <option value="in_person">In person</option>
-                    <option value="hybrid">Hybrid</option>
-                  </select>
-                </label>
-              </div>
-              <label className="field-label">
-                <span>Registration URL (optional)</span>
-                <input
-                  type="url"
-                  placeholder="https://…"
-                  value={eventForm.registration_url ?? ''}
-                  onChange={(e) => setEventForm((p) => ({ ...p, registration_url: e.target.value }))}
-                />
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                <input
-                  type="checkbox"
-                  checked={eventForm.is_featured}
-                  onChange={(e) => setEventForm((p) => ({ ...p, is_featured: e.target.checked }))}
-                />
-                <span>Feature at top of /events</span>
-              </label>
-              <button type="submit" className="button button-primary button-sm" disabled={busyId === 'create-event'}>
-                {busyId === 'create-event' ? 'Publishing…' : 'Publish event'}
-              </button>
-            </form>
-
-            <form className="card auth-form" onSubmit={(e) => { void handleCreateResource(e) }}>
-              <h2 style={{ fontSize: 20, margin: 0 }}>Add learning resource</h2>
-              <label className="field-label">
-                <span>Title</span>
-                <input
-                  required
-                  value={resourceForm.title}
-                  onChange={(e) => setResourceForm((p) => ({ ...p, title: e.target.value }))}
-                />
-              </label>
-              <label className="field-label">
-                <span>Description</span>
-                <textarea
-                  rows={2}
-                  value={resourceForm.description}
-                  onChange={(e) => setResourceForm((p) => ({ ...p, description: e.target.value }))}
-                />
-              </label>
-              <div className="grid-2" style={{ gap: 10 }}>
-                <label className="field-label">
-                  <span>Topic</span>
-                  <input
-                    required
-                    value={resourceForm.topic}
-                    onChange={(e) => setResourceForm((p) => ({ ...p, topic: e.target.value }))}
-                  />
-                </label>
-                <label className="field-label">
-                  <span>Level</span>
-                  <select
-                    value={resourceForm.level}
-                    onChange={(e) => setResourceForm((p) => ({ ...p, level: e.target.value as NewAdminResourceInput['level'] }))}
-                  >
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
-                    <option value="All levels">All levels</option>
-                  </select>
-                </label>
-              </div>
-              <label className="field-label">
-                <span>Resource URL</span>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://…"
-                  value={resourceForm.url}
-                  onChange={(e) => setResourceForm((p) => ({ ...p, url: e.target.value }))}
-                />
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                <input
-                  type="checkbox"
-                  checked={resourceForm.is_featured}
-                  onChange={(e) => setResourceForm((p) => ({ ...p, is_featured: e.target.checked }))}
-                />
-                <span>Feature in /learn</span>
-              </label>
-              <button type="submit" className="button button-primary button-sm" disabled={busyId === 'create-resource'}>
-                {busyId === 'create-resource' ? 'Saving…' : 'Add resource'}
-              </button>
-            </form>
-          </div>
-
-          <div className="grid-2" style={{ alignItems: 'start' }}>
-            <div style={{ display: 'grid', gap: 10 }}>
-              <h3 style={{ fontSize: 18, margin: 0 }}>Published events ({events.length})</h3>
-              {events.map((ev) => (
-                <div key={ev.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                  <div>
-                    <strong>{ev.title}</strong>
-                    <div className="text-muted" style={{ fontSize: 12 }}>
-                      {ev.event_type} · {ev.status}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="button button-ghost button-sm"
-                    disabled={busyId === `del-event-${ev.id}`}
-                    onClick={() => { void handleDeleteEvent(ev.id) }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ display: 'grid', gap: 10 }}>
-              <h3 style={{ fontSize: 18, margin: 0 }}>Learning resources ({resources.length})</h3>
-              {resources.map((res) => (
-                <div key={res.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                  <div>
-                    <strong>{res.title}</strong>
-                    <div className="text-muted" style={{ fontSize: 12 }}>
-                      {res.topic} · {res.level}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="button button-ghost button-sm"
-                    disabled={busyId === `del-res-${res.id}`}
-                    onClick={() => { void handleDeleteResource(res.id) }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <HubsTab
+          events={events}
+          resources={resources}
+          eventForm={eventForm}
+          setEventForm={setEventForm}
+          resourceForm={resourceForm}
+          setResourceForm={setResourceForm}
+          busyId={busyId}
+          onCreateEvent={(e) => { void handleCreateEvent(e) }}
+          onDeleteEvent={(id) => { void handleDeleteEvent(id) }}
+          onCreateResource={(e) => { void handleCreateResource(e) }}
+          onDeleteResource={(id) => { void handleDeleteResource(id) }}
+        />
       ) : activeTab === 'opportunities' && roles.isAdmin ? (
-        <div className="grid-2" style={{ alignItems: 'start', gap: 24 }}>
-          <form className="card auth-form" onSubmit={(e) => { void handleCreateOpportunity(e) }}>
-            <h2 style={{ fontSize: 20, margin: 0 }}>Post opportunity</h2>
-            <label className="field-label">
-              <span>Title</span>
-              <input required value={oppForm.title} onChange={(e) => setOppForm((p) => ({ ...p, title: e.target.value }))} />
-            </label>
-            <label className="field-label">
-              <span>Organization name</span>
-              <input required value={oppForm.organization_name} onChange={(e) => setOppForm((p) => ({ ...p, organization_name: e.target.value }))} />
-            </label>
-            <div className="grid-2" style={{ gap: 10 }}>
-              <label className="field-label">
-                <span>Type</span>
-                <select value={oppForm.opportunity_type} onChange={(e) => setOppForm((p) => ({ ...p, opportunity_type: e.target.value as NewOpportunityInput['opportunity_type'] }))}>
-                  <option value="internship">Internship</option>
-                  <option value="open_source">Open source</option>
-                  <option value="fellowship">Fellowship</option>
-                  <option value="research">Research</option>
-                  <option value="job">Job</option>
-                  <option value="grant">Grant</option>
-                  <option value="volunteering">Volunteering</option>
-                </select>
-              </label>
-              <label className="field-label">
-                <span>Work mode</span>
-                <select value={oppForm.work_mode} onChange={(e) => setOppForm((p) => ({ ...p, work_mode: e.target.value as NewOpportunityInput['work_mode'] }))}>
-                  <option value="remote">Remote</option>
-                  <option value="hybrid">Hybrid</option>
-                  <option value="onsite">On-site</option>
-                </select>
-              </label>
-            </div>
-            <label className="field-label">
-              <span>Official source URL</span>
-              <input type="url" required placeholder="https://…" value={oppForm.source_url} onChange={(e) => setOppForm((p) => ({ ...p, source_url: e.target.value }))} />
-            </label>
-            <label className="field-label">
-              <span>Description</span>
-              <textarea rows={2} value={oppForm.description} onChange={(e) => setOppForm((p) => ({ ...p, description: e.target.value }))} />
-            </label>
-            <label className="field-label">
-              <span>Topics (comma-separated)</span>
-              <input value={oppTopicsInput} onChange={(e) => setOppTopicsInput(e.target.value)} placeholder="Open Source, Web Dev" />
-            </label>
-            <div className="grid-2" style={{ gap: 10 }}>
-              <label className="field-label">
-                <span>Deadline (optional)</span>
-                <input type="date" value={oppForm.deadline ?? ''} onChange={(e) => setOppForm((p) => ({ ...p, deadline: e.target.value || null }))} />
-              </label>
-              <label className="field-label">
-                <span>Stipend / pay (optional)</span>
-                <input value={oppForm.stipend_or_pay} onChange={(e) => setOppForm((p) => ({ ...p, stipend_or_pay: e.target.value }))} />
-              </label>
-            </div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-              <input type="checkbox" checked={oppForm.is_featured} onChange={(e) => setOppForm((p) => ({ ...p, is_featured: e.target.checked }))} />
-              <span>Feature on /opportunities</span>
-            </label>
-            <button type="submit" className="button button-primary button-sm" disabled={busyId === 'create-opp'}>
-              {busyId === 'create-opp' ? 'Publishing…' : 'Publish opportunity'}
-            </button>
-          </form>
-
-          <div style={{ display: 'grid', gap: 10 }}>
-            <h3 style={{ fontSize: 18, margin: 0 }}>Listed opportunities ({opportunities.length})</h3>
-            {opportunities.map((op) => (
-              <div key={op.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                <div>
-                  <strong>{op.title}</strong>
-                  <div className="text-muted" style={{ fontSize: 12 }}>
-                    {op.organization_name} · {op.opportunity_type} · {op.status}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="button button-ghost button-sm"
-                  disabled={busyId === `del-opp-${op.id}`}
-                  onClick={() => { void handleDeleteOpportunity(op.id) }}
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
+        <OpportunitiesTab
+          opportunities={opportunities}
+          form={oppForm}
+          setForm={setOppForm}
+          topicsInput={oppTopicsInput}
+          setTopicsInput={setOppTopicsInput}
+          busyId={busyId}
+          onCreate={(e) => { void handleCreateOpportunity(e) }}
+          onDelete={(id) => { void handleDeleteOpportunity(id) }}
+        />
       ) : activeTab === 'organizations' && roles.isAdmin ? (
-        <div style={{ display: 'grid', gap: 12 }}>
-          {organizations.length === 0 ? (
-            <EmptyState title="No organizations yet" description="Organizations created by members will appear here for verification." />
-          ) : (
-            organizations.map((org) => (
-              <article key={org.id} className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                <div style={{ display: 'grid', gap: 4 }}>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <strong>{org.name}</strong>
-                    <span className="tag tag-cyan">{org.org_type}</span>
-                    <span className={org.is_verified ? 'tag tag-green' : 'tag'}>
-                      {org.is_verified ? 'Verified' : 'Unverified'}
-                    </span>
-                  </div>
-                  <span className="text-muted" style={{ fontSize: 12.5 }}>
-                    /organizations/{org.slug}{org.location ? ` · ${org.location}` : ''}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className={org.is_verified ? 'button button-secondary button-sm' : 'button button-primary button-sm'}
-                    disabled={busyId === `org-${org.id}`}
-                    onClick={() => { void handleToggleOrgVerified(org) }}
-                  >
-                    {org.is_verified ? 'Revoke verification' : 'Verify org'}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-ghost button-sm"
-                    disabled={busyId === `del-org-${org.id}`}
-                    onClick={() => { void handleDeleteOrg(org.id) }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </article>
-            ))
-          )}
-        </div>
+        <OrganizationsTab
+          organizations={organizations}
+          busyId={busyId}
+          onToggleVerified={(org) => { void handleToggleOrgVerified(org) }}
+          onDelete={(id) => { void handleDeleteOrg(id) }}
+        />
       ) : (
-        <div style={{ display: 'grid', gap: 10 }}>
-          {auditLogs.length === 0 ? (
-            <EmptyState
-              title="No audit log entries yet"
-              description="Moderator and administrator actions will be recorded here automatically."
-            />
-          ) : (
-            auditLogs.map((log) => (
-              <article key={log.id} className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }}>
-                <div style={{ display: 'grid', gap: 4 }}>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className="tag tag-cyan">{log.action}</span>
-                    <span className="tag">{log.target_type}</span>
-                    <code style={{ fontSize: 12 }}>{log.target_id}</code>
-                  </div>
-                  {Object.keys(log.metadata ?? {}).length > 0 && (
-                    <span className="text-muted" style={{ fontSize: 12 }}>
-                      {JSON.stringify(log.metadata)}
-                    </span>
-                  )}
-                </div>
-                <span className="text-muted" style={{ fontSize: 12 }}>
-                  {log.actor_id ? `${log.actor_id.slice(0, 8)}… · ` : ''}
-                  {new Date(log.created_at).toLocaleString()}
-                </span>
-              </article>
-            ))
-          )}
-        </div>
+        <AuditLogTab auditLogs={auditLogs} />
       )}
     </section>
   )
