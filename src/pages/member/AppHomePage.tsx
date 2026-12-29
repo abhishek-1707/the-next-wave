@@ -6,6 +6,8 @@ import MemberCard from '../../components/cards/MemberCard'
 import ProjectCard from '../../components/cards/ProjectCard'
 import ProgressWidget from '../../components/ui/ProgressWidget'
 import OnboardingChecklist from '../../components/ui/OnboardingChecklist'
+import PageHeader from '../../components/ui/PageHeader'
+import DailyWarmupCard from '../../components/home/DailyWarmupCard'
 import {
   fetchPublicProfiles,
   fetchPublicProjects,
@@ -73,23 +75,29 @@ export default function AppHomePage({ user }: AppHomePageProps) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Member home</p>
-          <h1>Welcome back{myProfile ? `, ${myProfile.display_name}` : ''}.</h1>
-          <p>See what teams are building, discover collaborators, and keep your proof of work up to date.</p>
-        </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <Link to="/profile/edit" className="button button-primary button-sm">
-            {myProfile ? 'Edit profile & projects' : 'Complete your profile'} →
-          </Link>
-          {myProfile && (
-            <Link to={`/members/${myProfile.slug}`} className="button button-secondary button-sm">
-              View public profile
+      <PageHeader
+        eyebrow="Member home"
+        title={`Welcome back${myProfile ? `, ${myProfile.display_name}` : ''}.`}
+        description="See what teams are building, discover collaborators, and keep your proof of work up to date."
+        tone="cyan"
+        stats={[
+          { value: isLoading ? '—' : profiles.length, label: 'members' },
+          { value: isLoading ? '—' : projects.length, label: 'projects' },
+          { value: isLoading ? '—' : projects.filter((p) => p.project_status === 'recruiting').length, label: 'recruiting' },
+        ]}
+        actions={
+          <>
+            <Link to="/profile/edit" className="button button-primary button-sm">
+              {myProfile ? 'Edit profile & projects' : 'Complete your profile'} →
             </Link>
-          )}
-        </div>
-      </div>
+            {myProfile && (
+              <Link to={`/members/${myProfile.slug}`} className="button button-secondary button-sm">
+                View public profile
+              </Link>
+            )}
+          </>
+        }
+      />
 
       <div className="app-home-grid">
         {/* Left: Live community pulse */}
@@ -182,6 +190,7 @@ export default function AppHomePage({ user }: AppHomePageProps) {
           </div>
 
           <ProgressWidget user={user} />
+          <DailyWarmupCard />
         </aside>
       </div>
     </section>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import VerificationBadge from '../../components/ui/VerificationBadge'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
@@ -235,27 +236,29 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow" style={{ color: 'var(--wave-cyan)' }}>Organizations &amp; clubs</p>
-          <h1>Partner communities, clubs &amp; teams.</h1>
-          <p>
-            Discover student chapters, startups, and partner communities building with The Next Wave.
-            Verified organizations can publish opportunities directly.
-          </p>
-        </div>
-        {user ? (
-          <button
-            type="button"
-            className="button button-primary button-sm"
-            onClick={() => setShowCreate((open) => !open)}
-          >
-            {showCreate ? 'Close form' : 'Create organization page'}
-          </button>
-        ) : (
-          <Link to="/signin" className="button button-primary button-sm">Sign in to create →</Link>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Organizations & clubs"
+        title="Partner communities, clubs & teams."
+        description="Discover student chapters, startups, and partner communities building with The Next Wave. Verified organizations can publish opportunities directly."
+        tone="cyan"
+        stats={[
+          { value: isLoading ? '—' : orgs.length, label: 'organizations' },
+          { value: isLoading ? '—' : orgs.filter((o) => o.is_verified).length, label: 'verified' },
+        ]}
+        actions={
+          user ? (
+            <button
+              type="button"
+              className="button button-primary button-sm"
+              onClick={() => setShowCreate((open) => !open)}
+            >
+              {showCreate ? 'Close form' : 'Create organization page'}
+            </button>
+          ) : (
+            <Link to="/signin" className="button button-primary button-sm">Sign in to create →</Link>
+          )
+        }
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}

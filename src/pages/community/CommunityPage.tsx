@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
   createPost,
@@ -312,42 +313,47 @@ export default function CommunityPage({ user }: { user: User | null }) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Community spaces</p>
-          <h1>{activeCommunity ? activeCommunity.name : 'Discussions, Q&A & showcases.'}</h1>
-          <p>
-            {activeCommunity
-              ? activeCommunity.description
-              : 'Ask questions freely, share rough prototypes, teach what you know, and learn alongside Next Wave builders.'}
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {activeCommunity && user && (
-            <button
-              type="button"
-              className={`button button-sm ${joinedIds.has(activeCommunity.id) ? 'button-ghost' : 'button-secondary'}`}
-              onClick={() => { void handleJoinToggle(activeCommunity.id) }}
-            >
-              {joinedIds.has(activeCommunity.id) ? '✓ Joined' : '+ Join topic'}
-            </button>
-          )}
-          {user ? (
-            <button
-              type="button"
-              className="button button-primary button-sm"
-              onClick={() => setComposerOpen((open) => !open)}
-            >
-              {composerOpen ? 'Close composer' : '+ New post'}
-            </button>
-          ) : (
-            <Link to="/signin" className="button button-primary button-sm">
-              Sign in to post →
-            </Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Community spaces"
+        title={activeCommunity ? activeCommunity.name : 'Discussions, Q&A & showcases.'}
+        description={
+          activeCommunity
+            ? activeCommunity.description
+            : 'Ask questions freely, share rough prototypes, teach what you know, and learn alongside Next Wave builders.'
+        }
+        tone="cyan"
+        stats={[
+          { value: communities.length || 18, label: 'spaces' },
+          { value: posts.length, label: activeCommunity ? 'posts here' : 'recent posts' },
+          ...(user ? [{ value: joinedIds.size, label: 'joined' }] : [{ value: 'Open', label: 'read & join' }]),
+        ]}
+        actions={
+          <>
+            {activeCommunity && user && (
+              <button
+                type="button"
+                className={`button button-sm ${joinedIds.has(activeCommunity.id) ? 'button-ghost' : 'button-secondary'}`}
+                onClick={() => { void handleJoinToggle(activeCommunity.id) }}
+              >
+                {joinedIds.has(activeCommunity.id) ? '✓ Joined' : '+ Join topic'}
+              </button>
+            )}
+            {user ? (
+              <button
+                type="button"
+                className="button button-primary button-sm"
+                onClick={() => setComposerOpen((open) => !open)}
+              >
+                {composerOpen ? 'Close composer' : '+ New post'}
+              </button>
+            ) : (
+              <Link to="/signin" className="button button-primary button-sm">
+                Sign in to post →
+              </Link>
+            )}
+          </>
+        }
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 18 }}>{error}</p>}
 

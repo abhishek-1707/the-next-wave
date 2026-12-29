@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 
 export default function NotFoundPage() {
   return (
     <section className="page-shell wrap">
-      <div className="page-intro" style={{ marginBottom: 24 }}>
-        <p className="eyebrow" style={{ color: 'var(--accent-amber)' }}>Error 404</p>
-        <h1>Page not found.</h1>
-        <p>The link you followed may have moved or no longer exists. Use global search (Ctrl+K) or jump to one of the hubs below.</p>
-      </div>
+      <PageHeader
+        eyebrow="Error 404"
+        title="Page not found."
+        description="The link you followed may have moved or no longer exists. Use global search (Ctrl+K) or jump back into one of our community spaces."
+        tone="amber"
+      />
       <EmptyState
         title="Let’s get you back on track"
         description="Explore active discussions, member profiles, projects, and upcoming events."

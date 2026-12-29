@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabase, supabaseIsConfigured } from '../../lib/supabase'
 import {
@@ -135,17 +136,18 @@ export default function VerificationPage({ user }: VerificationPageProps) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Trust &amp; verification</p>
-          <h1>Request a verification badge.</h1>
-          <p>
-            Evidence is uploaded to a strictly private bucket. Public visitors and other members can never
-            access your documents — only you and administrators can view them via short-lived signed links.
-          </p>
-        </div>
-        <Link to="/profile/edit" className="button button-secondary button-sm">Edit profile →</Link>
-      </div>
+      <PageHeader
+        eyebrow="Trust & verification"
+        title="Request a verification badge."
+        description="Evidence is uploaded to a strictly private bucket. Public visitors and other members can never access your documents — only you and administrators can view them via short-lived signed links."
+        tone="green"
+        stats={[
+          { value: requests.length, label: 'Total requests' },
+          { value: requests.filter((r) => r.status === 'pending').length, label: 'Pending review' },
+          { value: requests.filter((r) => r.status === 'approved').length, label: 'Approved' },
+        ]}
+        actions={<Link to="/profile/edit" className="button button-secondary button-sm">Edit profile →</Link>}
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}

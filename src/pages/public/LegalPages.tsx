@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import PageHeader from '../../components/ui/PageHeader'
 import { WORKING_RULES, getActiveCommunityChannels } from '../../data'
 
 const OPERATOR_NAME = 'The Next Wave — an independent student and builder community'
@@ -19,11 +20,12 @@ function ContactEmailLink() {
 export function GuidelinesPage() {
   return (
     <section className="page-shell wrap">
-      <div className="page-intro">
-        <p className="eyebrow">Community guidelines</p>
-        <h1>How we learn and build together.</h1>
-        <p>Every member — beginner or experienced — deserves a respectful, practical place to grow.</p>
-      </div>
+      <PageHeader
+        eyebrow="Community guidelines"
+        title="How we learn and build together."
+        description="Every member — beginner or experienced — deserves a respectful, practical place to grow."
+        tone="green"
+      />
 
       <div className="prose-panel">
         <div>
@@ -63,19 +65,13 @@ export function GuidelinesPage() {
 export function PrivacyPage() {
   return (
     <section className="page-shell wrap">
-      <div className="page-intro">
-        <p className="eyebrow">Privacy notice · Effective {EFFECTIVE_DATE}</p>
-        <h1>Privacy Policy</h1>
-        <p>
-          Operated by <strong>{OPERATOR_NAME}</strong> (India). Contact: <ContactEmailLink />.
-          <br />
-          <span className="text-muted" style={{ fontSize: 13.5 }}>
-            Review notice: Written to reflect the current platform accurately. Please have a qualified legal
-            advisor review this notice — especially regarding verifiable parental consent for members aged
-            15–17 under India’s Digital Personal Data Protection (DPDP) framework — before wide public launch.
-          </span>
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={`Privacy notice · Effective ${EFFECTIVE_DATE}`}
+        title="Privacy Policy"
+        description={`Operated by ${OPERATOR_NAME} (India). Review notice: Written to reflect the current platform accurately; pending qualified legal review regarding verifiable parental consent for members aged 15–17 under India’s DPDP framework before wide public launch.`}
+        tone="cyan"
+        actions={<ContactEmailLink />}
+      />
 
       <div className="prose-panel">
         <div>
@@ -222,18 +218,13 @@ export function PrivacyPage() {
 export function TermsPage() {
   return (
     <section className="page-shell wrap">
-      <div className="page-intro">
-        <p className="eyebrow">Terms of service · Effective {EFFECTIVE_DATE}</p>
-        <h1>Terms of Service</h1>
-        <p>
-          Operated by <strong>{OPERATOR_NAME}</strong> (India). Contact: <ContactEmailLink />.
-          <br />
-          <span className="text-muted" style={{ fontSize: 13.5 }}>
-            Review notice: Written to reflect the current community platform accurately and pending final
-            human/legal review before wide public launch.
-          </span>
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={`Terms of service · Effective ${EFFECTIVE_DATE}`}
+        title="Terms of Service"
+        description={`Operated by ${OPERATOR_NAME} (India). Review notice: Written to reflect the current community platform accurately and pending final human/legal review before wide public launch.`}
+        tone="cyan"
+        actions={<ContactEmailLink />}
+      />
 
       <div className="prose-panel">
         <div>

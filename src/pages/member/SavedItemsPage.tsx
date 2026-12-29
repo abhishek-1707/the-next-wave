@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import {
   fetchMyPostBookmarks,
   getPostTypeClass,
@@ -207,16 +208,23 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Personal workspace</p>
-          <h1>Saved items &amp; RSVPs</h1>
-          <p>Everything you bookmarked, tracked, or RSVP’d to across The Next Wave.</p>
-        </div>
-        <Link to="/app/home" className="button button-secondary button-sm">
-          ← Member home
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Personal workspace"
+        title="Saved items & RSVPs"
+        description="Everything you bookmarked, tracked, or RSVP’d to across The Next Wave."
+        tone="cyan"
+        stats={[
+          { value: savedPosts.length, label: 'posts' },
+          { value: savedOpportunities.length, label: 'opportunities' },
+          { value: learningItems.length, label: 'learning' },
+          { value: rsvpEvents.length, label: 'events' },
+        ]}
+        actions={
+          <Link to="/app/home" className="button button-secondary button-sm">
+            ← Member home
+          </Link>
+        }
+      />
 
       <div className="filter-bar" role="tablist" aria-label="Saved item categories" style={{ marginBottom: 20 }}>
         {tabs.map((tab) => (

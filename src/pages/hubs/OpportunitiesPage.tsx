@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import {
   fetchMyOpportunityBookmarks,
   fetchOpenOpportunities,
@@ -123,19 +124,21 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow" style={{ color: 'var(--accent-amber)' }}>Curated opportunities</p>
-          <h1>Turn your proof of work into real roles.</h1>
-          <p>
-            Verified external internships, open-source mentorships, research tracks, and fellowships — posted by
-            community admins and verified organizations with transparent official links.
-          </p>
-        </div>
-        <Link to="/collaborate" className="button button-secondary button-sm">
-          Share a verified role →
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Curated opportunities"
+        title="Turn your proof of work into real roles."
+        description="Verified external internships, open-source mentorships, research tracks, and fellowships — posted by admins and verified organizations with transparent official links."
+        tone="amber"
+        stats={[
+          { value: isLoading ? '—' : items.length, label: 'open programs' },
+          ...(user ? [{ value: bookmarks.size, label: 'saved' }] : [{ value: 'Direct', label: 'official links' }]),
+        ]}
+        actions={
+          <Link to="/collaborate" className="button button-secondary button-sm">
+            Share a verified role →
+          </Link>
+        }
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
 
@@ -171,7 +174,11 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
           description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local."
         />
       ) : isLoading ? (
-        <EmptyState title="Loading opportunities…" description="Fetching curated open programs and roles." />
+        <div className="grid-3">
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+        </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           title={typeFilter === 'saved' ? 'No saved opportunities yet' : 'No matching opportunities'}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import MemberCard from '../../components/cards/MemberCard'
 import ProjectCard from '../../components/cards/ProjectCard'
+import DailyWarmupCard from '../../components/home/DailyWarmupCard'
 import EmptyState from '../../components/ui/EmptyState'
 import {
   COMMUNITY,
@@ -29,6 +30,45 @@ import { formatCalendarDate, isSafeHttpUrl } from '../../lib/format'
 import { fetchPublishedEvents, type PublicEvent } from '../../lib/hubsApi'
 import { supabaseIsConfigured } from '../../lib/supabase'
 
+const CORE_MODULES = [
+  {
+    num: '01',
+    title: 'Web & App Development',
+    desc: 'Frontend, backend, APIs, mobile apps, and production deployments.',
+    to: '/community/web-dev',
+  },
+  {
+    num: '02',
+    title: 'AI, ML & Data Science',
+    desc: 'Applied ML, SQL, notebooks, evaluation, and practical agents.',
+    to: '/community/ai-ml',
+  },
+  {
+    num: '03',
+    title: 'CP & Problem Solving',
+    desc: 'DSA sheets, contests, algorithms, and interview preparation.',
+    to: '/community/competitive-programming',
+  },
+  {
+    num: '04',
+    title: 'Cybersecurity & Systems',
+    desc: 'App security, CTFs, Linux, Docker, cloud, and DevOps.',
+    to: '/community/cybersecurity',
+  },
+  {
+    num: '05',
+    title: 'Hardware, Robotics & IoT',
+    desc: 'Microcontrollers, sensors, PCBs, circuits, and automation.',
+    to: '/community/robotics-iot',
+  },
+  {
+    num: '06',
+    title: 'Design, OSS & Ventures',
+    desc: 'UI/UX, open-source PRs, product thinking, and founder sprints.',
+    to: '/community/open-source',
+  },
+]
+
 function parseDateChip(iso: string | null): { month: string; day: string } {
   if (!iso) return { month: 'OPEN', day: '•' }
   const date = new Date(iso)
@@ -47,6 +87,7 @@ export default function HomePage() {
   const [posts, setPosts] = useState<CommunityPost[]>([])
   const [events, setEvents] = useState<PublicEvent[]>([])
   const [opportunities, setOpportunities] = useState<OpportunityRow[]>([])
+  const [copiedEmail, setCopiedEmail] = useState(false)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
 
   useEffect(() => {
@@ -57,7 +98,7 @@ export default function HomePage() {
       fetchPublicProfiles().catch(() => []),
       fetchPublicProjects().catch(() => []),
       fetchCommunities().catch(() => []),
-      fetchPosts({ limit: 5 }).catch(() => []),
+      fetchPosts({ limit: 4 }).catch(() => []),
       fetchPublishedEvents().catch(() => []),
       fetchOpenOpportunities().catch(() => []),
     ])
@@ -86,75 +127,203 @@ export default function HomePage() {
 
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
   const communitiesById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities])
+  const totalPosts = useMemo(
+    () => [...communityStats.values()].reduce((acc, s) => acc + s.post_count, 0),
+    [communityStats],
+  )
+
   const featuredEvents = events.slice(0, 3)
   const featuredProjects = projects.slice(0, 3)
   const spotlightMembers = profiles.slice(0, 4)
-  const featuredSpaces = communities.slice(0, 8)
   const channels = getActiveCommunityChannels()
+  const emailChannel = channels.find((ch) => ch.href.startsWith('mailto:'))
+  const emailAddress = emailChannel ? emailChannel.href.replace(/^mailto:/, '') : ''
+
+  async function handleCopyEmail() {
+    if (!emailAddress) return
+    try {
+      await navigator.clipboard.writeText(emailAddress)
+      setCopiedEmail(true)
+      window.setTimeout(() => setCopiedEmail(false), 1800)
+    } catch {
+      // Clipboard blocked; mailto link remains available
+    }
+  }
 
   return (
     <>
-      {/* 1. Visual Discover Hero (Product Hunt / Luma / Discord Discover style) */}
+      {/* 1. Confident Club Hero + Full-Width Live Status Strip */}
       <section className="discover-hero-wrap wrap">
         <div className="discover-hero stagger-1">
           <div className="discover-hero-copy">
-            <span className="eyebrow eyebrow-pill" style={{ alignSelf: 'flex-start', marginBottom: 0 }}>
+            <span className="club-kicker">
               <span className="live-dot" />
-              Welcome to {COMMUNITY.name}
+              {COMMUNITY.name} · Open to all builders
             </span>
 
-            <h1>Learn, build, and meet makers who ship.</h1>
+            <h1>Learn. Build. Connect. Grow.</h1>
             <p className="discover-hero-sub">
-              A warm community hub for students, developers, designers, and mentors exploring code, circuits,
-              open source, and hackathons together.
+              A creative engineering collective for students, developers, designers, and mentors turning real
+              problems into working software, circuits, and open-source projects.
             </p>
 
             <div className="hero-actions">
               <Link to="/signup" className="button button-primary">
-                Join free →
+                Join the community →
               </Link>
-              <Link to="/community" className="button button-secondary">
-                Explore community
+              <Link to="/projects" className="button button-secondary">
+                Explore projects
               </Link>
-            </div>
-
-            <div className="hero-meta-strip">
-              <span><strong>{isLoading ? '—' : communities.length || 18}</strong> spaces</span>
-              <span><strong>{isLoading ? '—' : events.length}</strong> events</span>
-              <span><strong>{isLoading ? '—' : projects.length}</strong> projects</span>
-              <span><strong>{isLoading ? '—' : profiles.length}</strong> members</span>
+              <Link to="/community" className="button button-ghost">
+                Discussions
+              </Link>
             </div>
           </div>
 
           <div className="discover-hero-art">
             <img
               src="/banner-community.jpg"
-              alt="Young builders, designers, and engineers collaborating around a sunlit studio table with laptops, circuit boards, and sketches"
+              alt="Builders, designers, and engineers collaborating around a sunlit studio table"
             />
           </div>
         </div>
 
-        <nav className="hub-shortcuts stagger-2" aria-label="Quick hub links">
-          <Link to="/community" className="hub-shortcut">Discussions</Link>
-          <Link to="/events" className="hub-shortcut">Events &amp; Hackathons</Link>
-          <Link to="/projects" className="hub-shortcut">Project Showcase</Link>
-          <Link to="/members" className="hub-shortcut">People</Link>
-          <Link to="/learn" className="hub-shortcut">Learning Hub</Link>
-          <Link to="/opportunities" className="hub-shortcut">Opportunities</Link>
-          <Link to="/mentorship" className="hub-shortcut">Mentorship</Link>
-          <Link to="/organizations" className="hub-shortcut">Clubs &amp; Orgs</Link>
-        </nav>
+        <div className="club-stats-bar stagger-2" aria-label="Community stats">
+          <div className="club-stat-cell">
+            <strong>{isLoading ? '—' : communities.length || 18}</strong>
+            <span>topic spaces</span>
+          </div>
+          <div className="club-stat-cell">
+            <strong>{isLoading ? '—' : events.length}</strong>
+            <span>published events</span>
+          </div>
+          <div className="club-stat-cell">
+            <strong>{isLoading ? '—' : projects.length}</strong>
+            <span>projects showcased</span>
+          </div>
+          <div className="club-stat-cell">
+            <strong>{isLoading ? '—' : totalPosts}</strong>
+            <span>community posts</span>
+          </div>
+          <div className="club-stat-cell club-stat-open">
+            <strong>All levels</strong>
+            <span>curiosity &amp; drive matter most</span>
+          </div>
+        </div>
       </section>
 
-      {/* 2. Featured Events Showcase (Luma-style big cover cards) */}
+      {/* 2. Recent Activity + Daily Builder Warmup */}
       <section className="section">
+        <div className="wrap">
+          <div className="pulse-split">
+            <div>
+              <div className="section-header" style={{ marginBottom: 16 }}>
+                <div>
+                  <p className="eyebrow">Community pulse</p>
+                  <h2>Recent activity &amp; discussions</h2>
+                </div>
+                <Link to="/community" className="text-link" style={{ fontSize: 13 }}>
+                  Open feed →
+                </Link>
+              </div>
+
+              <div className="feed-panel">
+                {isLoading ? (
+                  <div style={{ padding: 16, display: 'grid', gap: 10 }}>
+                    <div className="skeleton skeleton-row" />
+                    <div className="skeleton skeleton-row" />
+                    <div className="skeleton skeleton-row" />
+                  </div>
+                ) : posts.length > 0 ? (
+                  posts.map((post) => {
+                    const space = communitiesById.get(post.community_id)
+                    const author = profilesById.get(post.author_id)
+                    return (
+                      <Link key={post.id} to={`/community/posts/${post.id}`} className="feed-row">
+                        <div className="feed-row-meta">
+                          <span className={getPostTypeClass(post.post_type)}>
+                            {getPostTypeLabel(post.post_type)}
+                          </span>
+                          {space && <span>{space.name}</span>}
+                          <span>· {author?.display_name ?? 'Member'}</span>
+                          <span>· {formatCalendarDate(post.created_at.slice(0, 10))}</span>
+                        </div>
+                        <h3>{post.title}</h3>
+                        <p>{post.body}</p>
+                      </Link>
+                    )
+                  })
+                ) : (
+                  <div className="activity-timeline">
+                    {featuredEvents.slice(0, 2).map((ev) => (
+                      <Link key={ev.id} to="/events" className="activity-item">
+                        <span className="activity-dot" aria-hidden="true" />
+                        <div>
+                          <b>{ev.title}</b>
+                          <small>{ev.event_type.replace('_', ' ')} · {ev.organizer}</small>
+                        </div>
+                      </Link>
+                    ))}
+                    {opportunities.slice(0, 2).map((opp) => (
+                      <Link key={opp.id} to="/opportunities" className="activity-item">
+                        <span className="activity-dot activity-dot-amber" aria-hidden="true" />
+                        <div>
+                          <b>{opp.title}</b>
+                          <small>{opp.opportunity_type.replace('_', ' ')} · {opp.organization_name}</small>
+                        </div>
+                      </Link>
+                    ))}
+                    <div className="activity-cta-row">
+                      <span>No posts yet — break the ice in <strong>Introductions</strong> or <strong>General / None</strong>.</span>
+                      <Link to="/community/introductions" className="button button-primary button-sm">
+                        Say hello →
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <DailyWarmupCard />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Numbered Technical Modules (01..06) */}
+      <section className="section section-alt cv-auto">
         <div className="wrap">
           <div className="section-header">
             <div>
-              <p className="eyebrow" style={{ color: 'var(--accent-terracotta)' }}>Happening around the community</p>
-              <h2>Featured events &amp; hackathons</h2>
+              <p className="eyebrow">Technical modules</p>
+              <h2>Pick a track, learn and build with people in it.</h2>
             </div>
-            <Link to="/events" className="text-link">See all events →</Link>
+            <Link to="/community" className="text-link">
+              All {communities.length || 18} spaces →
+            </Link>
+          </div>
+
+          <div className="modules-grid">
+            {CORE_MODULES.map((mod) => (
+              <Link key={mod.num} to={mod.to} className="module-card">
+                <span className="module-num">{mod.num}</span>
+                <h3>{mod.title}</h3>
+                <p>{mod.desc}</p>
+                <span className="module-arrow">Open space →</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Events Showcase */}
+      <section className="section cv-auto">
+        <div className="wrap">
+          <div className="section-header">
+            <div>
+              <p className="eyebrow" style={{ color: 'var(--accent-terracotta)' }}>Join us at our</p>
+              <h2>Events &amp; hackathons</h2>
+            </div>
+            <Link to="/events" className="text-link">All events →</Link>
           </div>
 
           {isLoading ? (
@@ -207,233 +376,103 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Discover Spaces (Discord Discover-style visual grid) */}
+      {/* 5. Projects Showcase */}
       <section className="section section-alt cv-auto">
         <div className="wrap">
           <div className="section-header">
             <div>
-              <p className="eyebrow">Find your corner</p>
-              <h2>Explore community spaces</h2>
-              <p>Jump into General chat, introduce yourself, or connect around a focus area.</p>
+              <p className="eyebrow eyebrow-amber">What we’re building</p>
+              <h2>Projects &amp; showcases</h2>
             </div>
-            <Link to="/community" className="text-link">
-              All {communities.length || 18} spaces →
-            </Link>
+            <Link to="/projects" className="text-link">All projects →</Link>
           </div>
 
           {isLoading ? (
-            <div className="spaces-discover-grid">
-              <div className="skeleton" style={{ height: 150 }} />
-              <div className="skeleton" style={{ height: 150 }} />
-              <div className="skeleton" style={{ height: 150 }} />
-              <div className="skeleton" style={{ height: 150 }} />
+            <div className="grid-3">
+              <div className="skeleton skeleton-card" />
+              <div className="skeleton skeleton-card" />
+              <div className="skeleton skeleton-card" />
+            </div>
+          ) : featuredProjects.length > 0 ? (
+            <div className="grid-3">
+              {featuredProjects.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  author={profilesById.get(project.user_id)}
+                />
+              ))}
             </div>
           ) : (
-            <div className="spaces-discover-grid">
-              {featuredSpaces.map((space, idx) => {
-                const stat = communityStats.get(space.id)
-                const tone = idx % 5
-                return (
-                  <Link key={space.id} to={`/community/${space.slug}`} className="space-discover-card">
-                    <div
-                      className="space-icon-badge"
-                      style={{ background: `var(--tone-${tone}-bg)`, color: `var(--tone-${tone}-fg)` }}
-                      aria-hidden="true"
-                    >
-                      {space.name.trim().charAt(0).toUpperCase()}
-                    </div>
-                    <h3>{space.name}</h3>
-                    <p>{space.description}</p>
-                    <div className="space-discover-meta">
-                      {stat ? `${stat.post_count} post${stat.post_count === 1 ? '' : 's'} · ${stat.member_count} member${stat.member_count === 1 ? '' : 's'}` : 'Open space →'}
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
+            <EmptyState
+              title="First wave of builds coming soon"
+              description="Publish your project with a cover screenshot and fair teammate credit to showcase it on the homepage."
+              action={<Link to="/profile/edit#projects" className="button button-primary button-sm">Share a project →</Link>}
+            />
           )}
         </div>
       </section>
 
-      {/* 4. Featured Builds & Member Spotlights (Product Hunt style) */}
+      {/* 6. Who Runs It + Community Members */}
       <section className="section cv-auto">
-        <div className="wrap" style={{ display: 'grid', gap: 44 }}>
-          <div>
-            <div className="section-header">
-              <div>
-                <p className="eyebrow eyebrow-amber">Showcase</p>
-                <h2>Featured member projects</h2>
-              </div>
-              <Link to="/projects" className="text-link">Browse all projects →</Link>
+        <div className="wrap">
+          <div className="section-header">
+            <div>
+              <p className="eyebrow">Who runs it</p>
+              <h2>Core leads &amp; builders</h2>
             </div>
+            <Link to="/members" className="text-link">Meet members →</Link>
+          </div>
 
-            {isLoading ? (
-              <div className="grid-3">
-                <div className="skeleton skeleton-card" />
-                <div className="skeleton skeleton-card" />
-                <div className="skeleton skeleton-card" />
+          <div className="grid-2" style={{ marginBottom: spotlightMembers.length > 0 ? 24 : 0 }}>
+            {CONTACT_LEADS.map((lead, idx) => (
+              <div key={lead.name} className="team-lead-card">
+                <div className={`avatar-circle avatar-tone-${idx % 5}`} aria-hidden="true">
+                  {lead.name.charAt(0)}
+                </div>
+                <div>
+                  <strong>{lead.name}</strong>
+                  <span className="team-lead-role">{lead.role}</span>
+                  <p>{lead.focus}</p>
+                </div>
               </div>
-            ) : featuredProjects.length > 0 ? (
-              <div className="grid-3">
-                {featuredProjects.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    author={profilesById.get(project.user_id)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                title="Be the first to showcase a project"
-                description="Add a cover screenshot, tell the story of what you built, and credit every teammate fairly."
-                action={<Link to="/profile/edit#projects" className="button button-primary button-sm">Share your project →</Link>}
-              />
-            )}
+            ))}
           </div>
 
           {spotlightMembers.length > 0 && (
-            <div>
-              <div className="section-header">
-                <div>
-                  <p className="eyebrow">People</p>
-                  <h2>Members to meet</h2>
-                </div>
-                <Link to="/members" className="text-link">All members →</Link>
-              </div>
-              <div className="grid-4">
-                {spotlightMembers.map((member) => (
-                  <MemberCard key={member.id} profile={member} />
-                ))}
-              </div>
+            <div className="grid-4">
+              {spotlightMembers.map((member) => (
+                <MemberCard key={member.id} profile={member} />
+              ))}
             </div>
           )}
         </div>
       </section>
 
-      {/* 5. Community Feed + Curated Opportunities */}
+      {/* 7. Partner With Us · Build With Us */}
       <section className="section section-alt cv-auto">
         <div className="wrap">
-          <div className="square-grid">
+          <div className="partner-band">
             <div>
-              <div className="section-header" style={{ marginBottom: 16 }}>
-                <div>
-                  <p className="eyebrow">Conversations</p>
-                  <h2>Latest in the feed</h2>
-                </div>
-                <Link to="/community" className="text-link" style={{ fontSize: 13 }}>Open feed →</Link>
-              </div>
-
-              <div className="feed-panel">
-                {isLoading ? (
-                  <div style={{ padding: 16, display: 'grid', gap: 10 }}>
-                    <div className="skeleton skeleton-row" />
-                    <div className="skeleton skeleton-row" />
-                  </div>
-                ) : posts.length > 0 ? (
-                  posts.map((post) => {
-                    const space = communitiesById.get(post.community_id)
-                    const author = profilesById.get(post.author_id)
-                    return (
-                      <Link key={post.id} to={`/community/posts/${post.id}`} className="feed-row">
-                        <div className="feed-row-meta">
-                          <span className={getPostTypeClass(post.post_type)}>
-                            {getPostTypeLabel(post.post_type)}
-                          </span>
-                          {space && <span>{space.name}</span>}
-                          <span>· {author?.display_name ?? 'Member'}</span>
-                          <span>· {formatCalendarDate(post.created_at.slice(0, 10))}</span>
-                        </div>
-                        <h3>{post.title}</h3>
-                        <p>{post.body}</p>
-                      </Link>
-                    )
-                  })
-                ) : (
-                  <div style={{ padding: 28, textAlign: 'center', display: 'grid', gap: 10, justifyItems: 'center' }}>
-                    <h3 style={{ fontSize: 17, margin: 0 }}>Break the ice!</h3>
-                    <p className="text-muted" style={{ maxWidth: 360, margin: 0, fontSize: 13.5 }}>
-                      Post your intro in <strong>Introductions</strong> or drop a question in{' '}
-                      <strong>General / None</strong>.
-                    </p>
-                    <Link to="/community/introductions" className="button button-primary button-sm">
-                      Say hello →
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <div className="section-header" style={{ marginBottom: 16 }}>
-                <div>
-                  <p className="eyebrow eyebrow-amber">Opportunities</p>
-                  <h2>Programs worth applying to</h2>
-                </div>
-                <Link to="/opportunities" className="text-link" style={{ fontSize: 13 }}>See all →</Link>
-              </div>
-
-              <div style={{ display: 'grid', gap: 12 }}>
-                {opportunities.map((opp) => (
-                  <article key={opp.id} className="card card-hover" style={{ display: 'grid', gap: 8 }}>
-                    <div className="tag-list">
-                      <span className="tag tag-cyan">{opp.opportunity_type.replace('_', ' ')}</span>
-                      <span className="tag">{opp.work_mode}</span>
-                    </div>
-                    <h3 style={{ fontSize: 16, margin: 0 }}>{opp.title}</h3>
-                    <p className="text-muted" style={{ fontSize: 12.5 }}>{opp.organization_name}</p>
-                    {isSafeHttpUrl(opp.source_url) && (
-                      <a href={opp.source_url} target="_blank" rel="noreferrer" className="text-link" style={{ fontSize: 12.5 }}>
-                        Official source ↗
-                      </a>
-                    )}
-                  </article>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Grounded Leadership & Collaboration Strip */}
-      <section className="section cv-auto">
-        <div className="wrap">
-          <div className="collab-strip">
-            <div>
-              <p className="eyebrow">Built by students &amp; makers</p>
-              <h2>Want to co-host a sprint, mentor, or collaborate?</h2>
+              <p className="eyebrow eyebrow-amber">For colleges, startups &amp; mentors</p>
+              <h2>Partner with us. Build with us.</h2>
               <p>
-                We welcome colleges, clubs, startups, mentors, and curious beginners who want to learn in public
-                and build real prototypes together.
+                We run workshops, weekend build sprints, and collaborative prototypes with partner clubs,
+                companies, and mentors. Reach out about problem statements, mentorship, or co-hosting an event.
               </p>
               <div className="hero-actions">
-                <Link to="/collaborate" className="button button-primary button-sm">
-                  Collaborate with us →
+                <Link to="/collaborate" className="button button-primary">
+                  Explore collaboration →
                 </Link>
-                <Link to="/about" className="button button-secondary button-sm">
-                  About The Next Wave
+                <Link to="/mentorship" className="button button-secondary">
+                  Mentorship hub
                 </Link>
-                {channels.map((ch) => (
-                  <a
-                    key={ch.label}
-                    href={ch.href}
-                    className="button button-ghost button-sm"
-                    target={ch.href.startsWith('mailto:') ? undefined : '_blank'}
-                    rel={ch.href.startsWith('mailto:') ? undefined : 'noreferrer'}
-                  >
-                    {ch.href.startsWith('mailto:') ? ch.href.replace(/^mailto:/, '') : ch.label}
-                  </a>
-                ))}
+                {emailAddress && (
+                  <button type="button" className="button button-ghost" onClick={() => { void handleCopyEmail() }}>
+                    {copiedEmail ? '✓ Email copied' : emailAddress}
+                  </button>
+                )}
               </div>
-            </div>
-
-            <div className="lead-mini-list">
-              {CONTACT_LEADS.map((lead) => (
-                <div key={lead.name} className="lead-mini-card">
-                  <b>{lead.name}</b>
-                  <span>{lead.role}</span>
-                </div>
-              ))}
             </div>
           </div>
         </div>

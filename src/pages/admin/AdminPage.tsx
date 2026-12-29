@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { isSafeHttpUrl } from '../../lib/format'
 import { supabaseIsConfigured } from '../../lib/supabase'
@@ -438,17 +439,18 @@ export default function AdminPage({ user }: AdminPageProps) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow" style={{ color: 'var(--accent-amber)' }}>Moderation &amp; trust</p>
-          <h1>Admin console.</h1>
-          <p>
-            Signed in with role: <strong>{roles.roles.join(', ')}</strong>. Sensitive actions are written to the
-            append-only audit log.
-          </p>
-        </div>
-        <Link to="/app/home" className="button button-secondary button-sm">Member home →</Link>
-      </div>
+      <PageHeader
+        eyebrow="Moderation & trust"
+        title="Admin console."
+        description={`Signed in with role: ${roles.roles.join(', ')}. Sensitive actions are written to the append-only audit log.`}
+        tone="amber"
+        stats={[
+          { value: pendingVerifCount, label: 'pending verifications' },
+          { value: openReportCount, label: 'open reports' },
+          ...(roles.isAdmin ? [{ value: auditLogs.length, label: 'audit entries' }] : []),
+        ]}
+        actions={<Link to="/app/home" className="button button-secondary button-sm">Member home →</Link>}
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}

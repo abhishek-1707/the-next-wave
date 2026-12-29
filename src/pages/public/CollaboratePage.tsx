@@ -1,25 +1,58 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import PageHeader from '../../components/ui/PageHeader'
 import { COLLABORATION_WAYS, CONTACT_LEADS, getActiveCommunityChannels } from '../../data'
 
 export default function CollaboratePage() {
   const channels = getActiveCommunityChannels()
+  const emailChannel = channels.find((ch) => ch.href.startsWith('mailto:'))
+  const emailAddress = emailChannel ? emailChannel.href.replace(/^mailto:/, '') : ''
+  const [copied, setCopied] = useState(false)
+
+  async function copyEmail() {
+    if (!emailAddress) return
+    try {
+      await navigator.clipboard.writeText(emailAddress)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // Fallback mailto remains visible
+    }
+  }
+
   return (
     <section className="page-shell wrap">
-      <div className="page-intro">
-        <p className="eyebrow">Open to collaboration</p>
-        <h1>We grow faster together.</h1>
-        <p>
-          We welcome other communities, colleges, companies, startups, mentors, and individuals who want to
-          learn, share real problems, and build working solutions with us.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Open to collaboration"
+        title="Partner with us. Build with us."
+        description="We welcome colleges, clubs, startups, companies, mentors, and individuals who want to run workshops, share real problem statements, and build working solutions together."
+        tone="amber"
+        bannerImage="/banner-events.jpg"
+        bannerAlt="Community demo night and collaborative workshop"
+        stats={[
+          { value: '05', label: 'collaboration tracks' },
+          { value: '02', label: 'community leads' },
+          { value: 'Open', label: 'colleges & startups' },
+        ]}
+        actions={
+          <>
+            <a href="#contacts" className="button button-primary button-sm">Contact leads →</a>
+            {emailAddress && (
+              <button type="button" className="button button-secondary button-sm" onClick={() => { void copyEmail() }}>
+                {copied ? '✓ Email copied' : emailAddress}
+              </button>
+            )}
+          </>
+        }
+      />
 
       <div className="detail-section">
-        <h2 style={{ marginBottom: 18 }}>Ways to work with us</h2>
+        <p className="eyebrow">Tracks</p>
+        <h2 style={{ marginBottom: 16 }}>Ways to work with us</h2>
         <div className="grid-3">
           {COLLABORATION_WAYS.map((item) => (
-            <article key={item.number} className="card card-accent-top">
-              <span className="card-num">{item.number}</span>
+            <article key={item.number} className="numbered-tile">
+              <span className="numbered-tile-idx">{item.number}</span>
               <h3>{item.title}</h3>
               <p>{item.text}</p>
             </article>
@@ -29,13 +62,18 @@ export default function CollaboratePage() {
 
       <div className="detail-section" id="contacts">
         <p className="eyebrow eyebrow-amber">Contact our leads</p>
-        <h2 style={{ marginBottom: 18 }}>Get in touch</h2>
+        <h2 style={{ marginBottom: 16 }}>Get in touch</h2>
         <div className="grid-2">
-          {CONTACT_LEADS.map((lead) => (
-            <article key={lead.name} className="card card-amber-top">
-              <span className="tag tag-cyan" style={{ marginBottom: 12 }}>{lead.role}</span>
-              <h3 style={{ fontSize: 22 }}>{lead.name}</h3>
-              <p>{lead.focus}</p>
+          {CONTACT_LEADS.map((lead, idx) => (
+            <article key={lead.name} className="team-lead-card">
+              <div className={`avatar-circle avatar-tone-${idx % 5}`} aria-hidden="true">
+                {lead.name.charAt(0)}
+              </div>
+              <div>
+                <strong>{lead.name}</strong>
+                <span className="team-lead-role">{lead.role}</span>
+                <p>{lead.focus}</p>
+              </div>
             </article>
           ))}
         </div>

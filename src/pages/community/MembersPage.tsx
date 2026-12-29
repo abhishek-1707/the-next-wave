@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState'
 import MemberCard from '../../components/cards/MemberCard'
+import PageHeader from '../../components/ui/PageHeader'
 import {
   fetchPublicProfiles,
   fetchPublicProjects,
@@ -107,16 +108,22 @@ export default function MembersPage() {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Community directory</p>
-          <h1>Meet the builders.</h1>
-          <p>Browse members across code, circuits, design, and storytelling. Filter by skill or search by project and contribution.</p>
-        </div>
-        <Link to="/profile/edit" className="button button-primary button-sm">
-          + Add your profile
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Community directory"
+        title="Meet the builders."
+        description="Browse members across code, circuits, design, and storytelling. Filter by skill or search by project and contribution."
+        tone="cyan"
+        stats={[
+          { value: isLoading ? '—' : profiles.length, label: 'members' },
+          { value: isLoading ? '—' : projects.length, label: 'projects' },
+          { value: isLoading ? '—' : topSkills.length, label: 'top skills' },
+        ]}
+        actions={
+          <Link to="/profile/edit" className="button button-primary button-sm">
+            + Add your profile
+          </Link>
+        }
+      />
 
       <div className="filter-toolbar">
         <div className="search-row">
@@ -171,7 +178,11 @@ export default function MembersPage() {
       ) : error ? (
         <EmptyState title="Could not load members" description={error} variant="error" />
       ) : isLoading ? (
-        <EmptyState title="Loading community members…" description="Fetching published profiles and projects." />
+        <div className="grid-3">
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+        </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           title={profiles.length === 0 ? 'No public members yet' : 'No members match those filters'}

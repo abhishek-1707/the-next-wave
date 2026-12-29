@@ -111,7 +111,7 @@ export default function OnboardingChecklist({ user, profile, hasProject }: Onboa
     <section
       className="card"
       aria-label="Getting started checklist"
-      style={{ display: 'grid', gap: 14, borderColor: 'rgba(82, 199, 235, 0.35)' }}
+      style={{ display: 'grid', gap: 14, borderColor: 'var(--wave-border)' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
         <div>
@@ -130,7 +130,7 @@ export default function OnboardingChecklist({ user, profile, hasProject }: Onboa
         style={{
           height: 6,
           borderRadius: 999,
-          background: 'rgba(255, 255, 255, 0.08)',
+          background: 'var(--bg-elevated)',
           overflow: 'hidden',
         }}
       >
@@ -157,7 +157,7 @@ export default function OnboardingChecklist({ user, profile, hasProject }: Onboa
               padding: '10px 12px',
               borderRadius: 'var(--radius-sm)',
               border: '1px solid var(--border)',
-              background: step.done ? 'rgba(46, 204, 113, 0.06)' : 'rgba(255, 255, 255, 0.02)',
+              background: step.done ? 'var(--status-success-soft)' : 'var(--bg-elevated)',
             }}
           >
             <div style={{ display: 'grid', gap: 2 }}>

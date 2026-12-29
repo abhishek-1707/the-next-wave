@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import { isSafeHttpUrl } from '../../lib/format'
 import { downloadEventIcs } from '../../lib/icsExport'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
@@ -96,19 +97,24 @@ export default function EventsPage({ user }: { user: User | null }) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow" style={{ color: 'var(--accent-terracotta)' }}>Events &amp; hackathons</p>
-          <h1>Build together on a deadline.</h1>
-          <p>
-            Join workshops, project-building sessions, and open hackathons. Mark what you’re interested in
-            or attending so the community can team up.
-          </p>
-        </div>
-        <Link to="/collaborate" className="button button-secondary button-sm">
-          Co-host an event →
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Events & hackathons"
+        title="Build together on a deadline."
+        description="Join workshops, project-building sessions, and open hackathons. Mark what you’re interested in or attending so the community can team up."
+        tone="terracotta"
+        bannerImage="/banner-events.jpg"
+        bannerAlt="Students collaborating during a Next Wave demo night and hackathon"
+        stats={[
+          { value: isLoading ? '—' : events.length, label: 'published events' },
+          { value: isLoading ? '—' : [...counts.values()].reduce((acc, c) => acc + c.going_count, 0), label: 'going' },
+          { value: '.ics', label: 'calendar export' },
+        ]}
+        actions={
+          <Link to="/collaborate" className="button button-secondary button-sm">
+            Co-host an event →
+          </Link>
+        }
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 20 }}>{error}</p>}
 

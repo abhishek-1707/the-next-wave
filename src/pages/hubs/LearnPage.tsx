@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import { isSafeHttpUrl } from '../../lib/format'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import {
@@ -91,24 +92,22 @@ export default function LearnPage({ user }: { user: User | null }) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Learning hub</p>
-          <h1>Curated paths for real building.</h1>
-          <p>
-            Instead of locking learning behind heavy courses, Next Wave curates high-signal free resources,
-            roadmaps, and DSA practice so members can learn the basics and start shipping faster.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          {user && (
-            <span className="tag tag-green">{doneCount} / {resources.length} completed</span>
-          )}
+      <PageHeader
+        eyebrow="Learning hub"
+        title="Curated paths for real building."
+        description="High-signal free resources, roadmaps, and DSA practice curated so members can learn the basics fast and start shipping real projects."
+        tone="green"
+        stats={[
+          { value: isLoading ? '—' : resources.length, label: 'curated guides' },
+          { value: isLoading ? '—' : Math.max(0, topics.length - 1), label: 'topics' },
+          ...(user ? [{ value: `${doneCount}/${resources.length}`, label: 'completed' }] : [{ value: 'Free', label: 'open access' }]),
+        ]}
+        actions={
           <Link to="/projects" className="button button-secondary button-sm">
             Apply it in a project →
           </Link>
-        </div>
-      </div>
+        }
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 20 }}>{error}</p>}
 
@@ -118,7 +117,11 @@ export default function LearnPage({ user }: { user: User | null }) {
           description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view curated resources and track progress."
         />
       ) : isLoading ? (
-        <EmptyState title="Loading resources…" description="Fetching curated roadmaps and guides." />
+        <div className="grid-3">
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+        </div>
       ) : (
         <>
           {featured && isSafeHttpUrl(featured.url) && (

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabaseIsConfigured } from '../../lib/supabase'
 import {
@@ -166,24 +167,30 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Member inbox</p>
-          <h1>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</h1>
-          <p>Stay on top of replies, team requests, connections, and verification decisions.</p>
-        </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="button button-secondary button-sm"
-            disabled={unreadCount === 0 || busyId === 'all'}
-            onClick={() => { void handleMarkAllRead() }}
-          >
-            Mark all read
-          </button>
-          <Link to="/app/home" className="button button-ghost button-sm">Back to home</Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Member inbox"
+        title={`Notifications${unreadCount > 0 ? ` (${unreadCount})` : ''}`}
+        description="Stay on top of replies, team requests, connections, and verification decisions."
+        tone="cyan"
+        stats={[
+          { value: items.length, label: 'Total alerts' },
+          { value: unreadCount, label: 'Unread' },
+          { value: items.length - unreadCount, label: 'Read' },
+        ]}
+        actions={(
+          <>
+            <button
+              type="button"
+              className="button button-secondary button-sm"
+              disabled={unreadCount === 0 || busyId === 'all'}
+              onClick={() => { void handleMarkAllRead() }}
+            >
+              Mark all read
+            </button>
+            <Link to="/app/home" className="button button-ghost button-sm">Back to home</Link>
+          </>
+        )}
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
@@ -270,8 +277,8 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
                     style={{
                       display: 'grid',
                       gap: 10,
-                      borderColor: item.is_read ? 'var(--border)' : 'var(--wave-blue)',
-                      background: item.is_read ? 'var(--bg-surface)' : 'rgba(82, 199, 235, 0.05)',
+                      borderColor: item.is_read ? 'var(--border)' : 'var(--wave-border)',
+                      background: item.is_read ? 'var(--bg-surface)' : 'var(--wave-soft)',
                     }}
                   >
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

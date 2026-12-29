@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import ProjectCard from '../../components/cards/ProjectCard'
 import { COMMUNITY_TOPICS } from '../../data'
 import {
@@ -106,16 +107,22 @@ export default function ProjectsPage() {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Projects &amp; teams</p>
-          <h1>Show the work behind the work.</h1>
-          <p>Explore what Next Wave teams are building, see who contributed what, and find projects open to new collaborators.</p>
-        </div>
-        <Link to="/profile/edit#projects" className="button button-primary button-sm">
-          + Share a project
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Projects & teams"
+        title="Show the work behind the work."
+        description="Explore what Next Wave teams are building, see who contributed what, and find projects open to new collaborators."
+        tone="amber"
+        stats={[
+          { value: isLoading ? '—' : projects.length, label: 'published builds' },
+          { value: isLoading ? '—' : projects.filter((p) => p.project_status === 'recruiting').length, label: 'recruiting now' },
+          { value: COMMUNITY_TOPICS.length, label: 'focus areas' },
+        ]}
+        actions={
+          <Link to="/profile/edit#projects" className="button button-primary button-sm">
+            + Share a project
+          </Link>
+        }
+      />
 
       <div className="filter-toolbar">
         <div className="search-row">
@@ -181,7 +188,10 @@ export default function ProjectsPage() {
       ) : error ? (
         <EmptyState title="Could not load projects" description={error} variant="error" />
       ) : isLoading ? (
-        <EmptyState title="Loading projects…" description="Gathering published builds from the community." />
+        <div className="grid-2">
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+        </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           title={projects.length === 0 ? 'No community projects published yet' : 'No projects match these filters'}

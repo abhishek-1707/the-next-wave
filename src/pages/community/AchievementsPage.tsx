@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import {
   fetchPublicAchievements,
   fetchPublicProfiles,
@@ -45,16 +46,21 @@ export default function AchievementsPage() {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow eyebrow-amber">Community milestones</p>
-          <h1>Celebrate real progress.</h1>
-          <p>Awards, certificates, hackathon finishes, and project milestones shared by members. Evidence links stay transparent — Next Wave only marks credentials verified when reviewed.</p>
-        </div>
-        <Link to="/profile/edit#achievements" className="button button-primary button-sm">
-          + Share a milestone
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Community milestones"
+        title="Celebrate real progress."
+        description="Awards, certificates, hackathon finishes, and project milestones shared by members. Evidence links stay transparent — Next Wave only marks credentials verified when reviewed."
+        tone="amber"
+        stats={[
+          { value: isLoading ? '—' : achievements.length, label: 'milestones shared' },
+          { value: isLoading ? '—' : profiles.length, label: 'builders' },
+        ]}
+        actions={
+          <Link to="/profile/edit#achievements" className="button button-primary button-sm">
+            + Share a milestone
+          </Link>
+        }
+      />
 
       {!supabaseIsConfigured ? (
         <EmptyState
@@ -64,7 +70,10 @@ export default function AchievementsPage() {
       ) : error ? (
         <EmptyState title="Could not load achievements" description={error} variant="error" />
       ) : isLoading ? (
-        <EmptyState title="Loading milestones…" description="Fetching published community achievements." />
+        <div className="grid-2">
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+        </div>
       ) : achievements.length === 0 ? (
         <EmptyState
           title="No milestones shared yet"

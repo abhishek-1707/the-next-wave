@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
+import PageHeader from '../../components/ui/PageHeader'
 import { supabase } from '../../lib/supabase'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import AboutSection from './AboutSection'
@@ -167,18 +168,22 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow">Member profile &amp; proof of work</p>
-          <h1>Build your Next Wave presence.</h1>
-          <p>Share your story, credit teammates on real builds, and keep track of your milestones. Save drafts locally anytime or publish to the community directory when signed in.</p>
-        </div>
-        {profileSlug && (
+      <PageHeader
+        eyebrow="Member profile & proof of work"
+        title="Build your Next Wave presence."
+        description="Share your story, credit teammates on real builds, and keep track of your milestones. Save drafts locally anytime or publish to the community directory when signed in."
+        tone="cyan"
+        stats={[
+          { value: draft.projects.filter((p) => p.title.trim()).length, label: 'Projects' },
+          { value: draft.achievements.filter((a) => a.title.trim()).length, label: 'Milestones' },
+          { value: profileSlug ? 'Published' : 'Draft', label: 'Status' },
+        ]}
+        actions={profileSlug ? (
           <Link to={`/members/${profileSlug}`} className="button button-secondary button-sm">
             View public profile ↗
           </Link>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       <div className="builder-layout">
         <form className="builder-form" onSubmit={handleFormSubmit}>

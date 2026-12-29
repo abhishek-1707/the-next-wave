@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import BrandLogo from '../../components/layout/BrandLogo'
+import PageHeader from '../../components/ui/PageHeader'
 import {
   COMMUNITY,
   COMMUNITY_ROLES,
@@ -13,31 +13,35 @@ import {
 export default function AboutPage() {
   return (
     <section className="page-shell wrap">
-      <div className="hero" style={{ paddingTop: 12, paddingBottom: 44 }}>
-        <div>
-          <p className="eyebrow">About {COMMUNITY.name}</p>
-          <h1>{COMMUNITY.tagline}</h1>
-          <p className="hero-sub">{COMMUNITY.intro}</p>
-          <p className="hero-sub" style={{ color: 'var(--text-muted)', fontSize: 15 }}>{COMMUNITY.audience}</p>
-          <div className="hero-actions" style={{ marginTop: 22 }}>
+      <PageHeader
+        eyebrow={`About ${COMMUNITY.name}`}
+        title={COMMUNITY.tagline}
+        description={`${COMMUNITY.intro} ${COMMUNITY.audience}`}
+        bannerImage="/banner-community.jpg"
+        bannerAlt="Members of The Next Wave collaborating in a sunlit studio"
+        stats={[
+          { value: '04', label: 'core beliefs' },
+          { value: '12', label: 'member offerings' },
+          { value: '09', label: 'community roles' },
+          { value: 'All levels', label: 'open to everyone' },
+        ]}
+        actions={
+          <>
             <Link to="/signup" className="button button-primary">Join the community →</Link>
             <Link to="/collaborate" className="button button-secondary">Partner with us</Link>
-          </div>
-        </div>
-        <div style={{ display: 'grid', placeItems: 'center', padding: 24 }}>
-          <BrandLogo variant="full-lg" />
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Vision & Mission */}
-      <div className="grid-2" style={{ marginBottom: 48 }}>
-        <article className="card card-accent-top">
-          <p className="eyebrow">Vision</p>
+      <div className="grid-2" style={{ marginBottom: 42 }}>
+        <article className="numbered-tile">
+          <span className="numbered-tile-idx">VISION</span>
           <h3>Real skills. Real proof.</h3>
           <p>{COMMUNITY.vision}</p>
         </article>
-        <article className="card card-amber-top">
-          <p className="eyebrow eyebrow-amber">Mission</p>
+        <article className="numbered-tile">
+          <span className="numbered-tile-idx" style={{ color: 'var(--accent-amber)' }}>MISSION</span>
           <h3>From real problems to working solutions.</h3>
           <p>{COMMUNITY.mission}</p>
         </article>
@@ -46,11 +50,11 @@ export default function AboutPage() {
       {/* Core Beliefs */}
       <div className="detail-section">
         <p className="eyebrow eyebrow-amber">What we believe</p>
-        <h2 style={{ marginBottom: 18 }}>Four ideas that shape how we work</h2>
+        <h2 style={{ marginBottom: 16 }}>Four ideas that shape how we work</h2>
         <div className="grid-4">
           {CORE_BELIEFS.map((belief) => (
-            <article key={belief.number} className="card">
-              <span className="card-num">{belief.number}</span>
+            <article key={belief.number} className="numbered-tile">
+              <span className="numbered-tile-idx">{belief.number}</span>
               <h3>{belief.title}</h3>
               <p>{belief.text}</p>
             </article>
@@ -61,10 +65,11 @@ export default function AboutPage() {
       {/* Goals */}
       <div className="detail-section">
         <p className="eyebrow">Our goals</p>
-        <h2 style={{ marginBottom: 18 }}>What we are building toward</h2>
+        <h2 style={{ marginBottom: 16 }}>What we are building toward</h2>
         <div className="grid-3">
-          {GOALS.map((goal) => (
-            <article key={goal.title} className="card card-accent-top">
+          {GOALS.map((goal, idx) => (
+            <article key={goal.title} className="numbered-tile">
+              <span className="numbered-tile-idx">{String(idx + 1).padStart(2, '0')}</span>
               <h3>{goal.title}</h3>
               <p>{goal.text}</p>
             </article>
@@ -75,10 +80,11 @@ export default function AboutPage() {
       {/* Offerings */}
       <div className="detail-section" id="offerings">
         <p className="eyebrow eyebrow-amber">What we provide to members</p>
-        <h2 style={{ marginBottom: 18 }}>12 ways the community helps you grow</h2>
+        <h2 style={{ marginBottom: 16 }}>12 ways the community helps you grow</h2>
         <div className="grid-3">
-          {MEMBER_OFFERINGS.map((item) => (
-            <article key={item.title} className="card">
+          {MEMBER_OFFERINGS.map((item, idx) => (
+            <article key={item.title} className="numbered-tile">
+              <span className="numbered-tile-idx">{String(idx + 1).padStart(2, '0')}</span>
               <h3>{item.title}</h3>
               <p>{item.text}</p>
             </article>
@@ -89,7 +95,7 @@ export default function AboutPage() {
       {/* Member Journey */}
       <div className="detail-section">
         <p className="eyebrow">How we work</p>
-        <h2 style={{ marginBottom: 18 }}>The member journey</h2>
+        <h2 style={{ marginBottom: 16 }}>The member journey</h2>
         <div className="journey-grid">
           {MEMBER_JOURNEY.map((item) => (
             <article key={item.step} className="journey-step">
@@ -104,11 +110,11 @@ export default function AboutPage() {
       {/* Working rules */}
       <div className="detail-section">
         <p className="eyebrow eyebrow-amber">Our working rules</p>
-        <h2 style={{ marginBottom: 18 }}>How teams stay healthy and effective</h2>
+        <h2 style={{ marginBottom: 16 }}>How teams stay healthy and effective</h2>
         <div className="grid-2">
           {WORKING_RULES.map((rule) => (
-            <article key={rule.number} className="card card-amber-top">
-              <span className="card-num">{rule.number}</span>
+            <article key={rule.number} className="numbered-tile">
+              <span className="numbered-tile-idx" style={{ color: 'var(--accent-amber)' }}>{rule.number}</span>
               <h3>{rule.title}</h3>
               <p>{rule.text}</p>
             </article>
@@ -119,11 +125,11 @@ export default function AboutPage() {
       {/* Community structure */}
       <div className="detail-section" id="structure">
         <p className="eyebrow">Community structure</p>
-        <h2 style={{ marginBottom: 18 }}>Roles that keep the wave moving</h2>
+        <h2 style={{ marginBottom: 16 }}>Roles that keep the wave moving</h2>
         <div className="grid-3">
           {COMMUNITY_ROLES.map((item) => (
             <article key={item.role} className="card">
-              <span className={`tag tag-${item.tone}`} style={{ marginBottom: 12 }}>
+              <span className={`tag tag-${item.tone}`} style={{ marginBottom: 10 }}>
                 {item.role}
               </span>
               <p>{item.description}</p>

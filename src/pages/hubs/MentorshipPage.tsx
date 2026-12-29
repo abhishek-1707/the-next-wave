@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import PageHeader from '../../components/ui/PageHeader'
 import VerificationBadge from '../../components/ui/VerificationBadge'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
@@ -214,27 +215,33 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
 
   return (
     <section className="page-shell wrap">
-      <div className="page-top-bar">
-        <div className="page-intro">
-          <p className="eyebrow" style={{ color: 'var(--wave-cyan)' }}>Mentorship</p>
-          <h1>Learn from experienced builders.</h1>
-          <p>
-            Platform-mediated mentorship requests keep contact details private. Share your goal, get matched
-            on a topic, and follow our <Link to="/guidelines" className="text-link">community guidelines</Link>.
-          </p>
-        </div>
-        {user ? (
-          <button
-            type="button"
-            className="button button-primary button-sm"
-            onClick={() => setTab('become')}
-          >
-            {myMentor ? 'Edit mentor profile' : 'Become a mentor'} →
-          </button>
-        ) : (
-          <Link to="/signin" className="button button-primary button-sm">Sign in to connect →</Link>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Mentorship"
+        title="Learn from experienced builders."
+        description="Platform-mediated mentorship requests keep contact details private. Share your goal, get matched on a topic, and follow our community guidelines."
+        tone="cyan"
+        stats={[
+          { value: isLoading ? '—' : mentors.length, label: 'active mentors' },
+          { value: isLoading ? '—' : mentors.filter((m) => m.availability === 'open').length, label: 'open now' },
+          { value: 'Private', label: 'contact protected' },
+        ]}
+        actions={
+          <>
+            {user ? (
+              <button
+                type="button"
+                className="button button-primary button-sm"
+                onClick={() => setTab('become')}
+              >
+                {myMentor ? 'Edit mentor profile' : 'Become a mentor'} →
+              </button>
+            ) : (
+              <Link to="/signin" className="button button-primary button-sm">Sign in to connect →</Link>
+            )}
+            <Link to="/guidelines" className="button button-ghost button-sm">Guidelines</Link>
+          </>
+        }
+      />
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
