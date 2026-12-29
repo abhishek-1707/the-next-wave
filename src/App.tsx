@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
+import { Analytics } from '@vercel/analytics/react'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import ErrorBoundary from './components/ui/ErrorBoundary'
@@ -182,6 +183,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AppRoutes user={user} isRecovery={isRecovery} />
+      <Analytics />
     </BrowserRouter>
   )
 }
