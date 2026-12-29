@@ -1,6 +1,5 @@
 /* ============================================================================
-   Motion, Route Transitions & Loading Skeletons
-   GPU-composited transforms and opacity only; disabled for reduced motion.
+   Motion, Route Transitions & Theme-Aware Loading Skeletons
    ============================================================================ */
 
 @keyframes nw-rise {
@@ -51,34 +50,30 @@
 }
 
 .stagger-1 { animation: nw-rise var(--dur-slow) var(--ease-out) 0ms both; }
-.stagger-2 { animation: nw-rise var(--dur-slow) var(--ease-out) 60ms both; }
-.stagger-3 { animation: nw-rise var(--dur-slow) var(--ease-out) 120ms both; }
-.stagger-4 { animation: nw-rise var(--dur-slow) var(--ease-out) 180ms both; }
+.stagger-2 { animation: nw-rise var(--dur-slow) var(--ease-out) 70ms both; }
+.stagger-3 { animation: nw-rise var(--dur-slow) var(--ease-out) 140ms both; }
+.stagger-4 { animation: nw-rise var(--dur-slow) var(--ease-out) 200ms both; }
 
-/* Shimmer skeletons */
 .skeleton {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.03) 0%,
-    rgba(255, 255, 255, 0.075) 50%,
-    rgba(255, 255, 255, 0.03) 100%
+    var(--skeleton-a) 0%,
+    var(--skeleton-b) 50%,
+    var(--skeleton-a) 100%
   );
   background-size: 200% 100%;
   animation: nw-shimmer 1.4s ease-in-out infinite;
 }
 
 .skeleton-row {
-  height: 62px;
-  border-radius: var(--radius-md);
+  height: 68px;
 }
 
 .skeleton-card {
-  height: 220px;
-  border-radius: var(--radius-md);
+  height: 260px;
 }
 
-/* Below-the-fold paint optimization */
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: 1px 420px;

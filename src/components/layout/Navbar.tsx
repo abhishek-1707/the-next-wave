@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import BrandLogo from './BrandLogo'
 import GlobalSearch from './GlobalSearch'
+import ThemeToggle from '../ui/ThemeToggle'
 import { supabase } from '../../lib/supabase'
 import { checkMyRoles, fetchUnreadNotificationCount } from '../../lib/trustAdminApi'
 
@@ -128,6 +129,8 @@ export default function Navbar({ user }: NavbarProps) {
               <kbd>Ctrl K</kbd>
             </button>
 
+            <ThemeToggle />
+
             {user ? (
               <div className="account-menu" ref={menuRef}>
                 <button
@@ -231,6 +234,7 @@ export default function Navbar({ user }: NavbarProps) {
           </div>
 
           <div className="mobile-drawer-actions">
+            <ThemeToggle showLabel />
             {user ? (
               <>
                 <Link to="/profile/edit" className="button button-primary button-sm" onClick={() => setMobileOpen(false)}>

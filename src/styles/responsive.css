@@ -3,18 +3,23 @@
    ============================================================================ */
 
 @media (max-width: 1024px) {
-  .hero,
+  .discover-hero,
   .square-grid,
-  .manifesto-grid,
-  .collab-strip {
+  .collab-strip,
+  .collab-banner {
     grid-template-columns: 1fr;
-    gap: 28px;
   }
 
-  .hero {
-    padding: 40px 0 44px;
+  .discover-hero-copy {
+    padding: 30px 26px;
   }
 
+  .discover-hero-art {
+    min-height: 240px;
+    aspect-ratio: 16 / 9;
+  }
+
+  .spaces-discover-grid,
   .grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -28,8 +33,7 @@
   }
 
   .builder-layout,
-  .app-home-grid,
-  .collab-banner {
+  .app-home-grid {
     grid-template-columns: 1fr;
   }
 
@@ -60,9 +64,18 @@
 
 @media (max-width: 600px) {
   .wrap {
-    width: min(var(--wrap-width), calc(100% - 32px));
+    width: min(var(--wrap-width), calc(100% - 28px));
   }
 
+  .discover-hero-wrap {
+    padding: 18px 0 26px;
+  }
+
+  .discover-hero-copy {
+    padding: 24px 20px;
+  }
+
+  .spaces-discover-grid,
   .grid-2,
   .grid-3,
   .grid-4,
@@ -75,10 +88,6 @@
     grid-template-columns: 1fr;
   }
 
-  .inline-stats {
-    gap: 20px;
-  }
-
   .collab-strip,
   .collab-banner,
   .profile-hero,
@@ -89,7 +98,7 @@
   }
 
   .section {
-    padding: 42px 0;
+    padding: 36px 0;
   }
 }
 

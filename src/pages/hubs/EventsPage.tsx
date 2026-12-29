@@ -147,24 +147,25 @@ export default function EventsPage({ user }: { user: User | null }) {
             const dateDay = eventDate && !Number.isNaN(eventDate.getTime())
               ? String(eventDate.getDate()).padStart(2, '0')
               : '•'
+            const bannerSrc = isSafeHttpUrl(event.banner_url) ? event.banner_url : '/banner-events.jpg'
 
             return (
               <article key={event.id} className="event-card">
-                <div className="event-card-head">
-                  <div className="date-block" aria-hidden="true">
+                <div className="event-visual-media">
+                  <img src={bannerSrc} alt={event.title} loading="lazy" />
+                  <div className="date-chip-float" aria-hidden="true">
                     <span>{dateMonth}</span>
                     <strong>{dateDay}</strong>
                   </div>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="tag-list">
-                      <span className="tag tag-terracotta">{formatEventType(event.event_type)}</span>
-                      <span className="tag">{formatFormat(event.format)}</span>
-                      {event.is_featured && <span className="tag tag-amber">Featured</span>}
-                    </div>
-                    <h3>{event.title}</h3>
-                  </div>
                 </div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: 0, lineHeight: 1.6 }}>{event.description}</p>
+                <div className="event-card-body">
+                  <div className="tag-list">
+                    <span className="tag tag-terracotta">{formatEventType(event.event_type)}</span>
+                    <span className="tag">{formatFormat(event.format)}</span>
+                    {event.is_featured && <span className="tag tag-amber">Featured</span>}
+                  </div>
+                  <h3>{event.title}</h3>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: 0, lineHeight: 1.6 }}>{event.description}</p>
 
                 <div className="text-muted" style={{ fontSize: 12.5 }}>
                   <span>By {event.organizer}</span>
@@ -236,6 +237,7 @@ export default function EventsPage({ user }: { user: User | null }) {
                       Team thread →
                     </Link>
                   )}
+                </div>
                 </div>
               </article>
             )

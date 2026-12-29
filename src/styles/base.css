@@ -11,9 +11,9 @@ body {
   margin: 0;
   min-width: 320px;
   background-color: var(--bg-base);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 28px 28px;
-  background-position: -1px -1px;
+  background-image:
+    radial-gradient(900px 420px at 8% 0%, var(--body-glow-a), transparent 70%),
+    radial-gradient(760px 380px at 95% 4%, var(--body-glow-b), transparent 65%);
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 15px;
@@ -21,10 +21,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  transition: background-color var(--dur-med) var(--ease-out), color var(--dur-med) var(--ease-out);
 }
 
 [id] {
-  scroll-margin-top: 84px;
+  scroll-margin-top: 86px;
 }
 
 a {
@@ -50,8 +51,8 @@ code, pre, kbd, .mono {
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.028em;
-  line-height: 1.12;
+  letter-spacing: -0.024em;
+  line-height: 1.15;
   margin-top: 0;
   color: var(--text-primary);
 }
@@ -93,20 +94,19 @@ p {
 }
 
 /* ============================================================================
-   Typography helpers
+   Typography helpers — warm, human, zero robotic monospace shouting
    ============================================================================ */
 
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 0 0 10px;
+  color: var(--wave-cyan);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .eyebrow-amber {
@@ -114,16 +114,19 @@ p {
 }
 
 .eyebrow-pill {
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
   border: 1px solid var(--border);
-  color: var(--text-secondary);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .live-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--status-success);
   flex-shrink: 0;
@@ -156,12 +159,12 @@ p {
 }
 
 .text-link:hover {
-  color: #82d7f2;
+  color: var(--wave-blue);
   gap: 8px;
 }
 
 /* ============================================================================
-   Buttons — crisp, solid, tactile (no neon drop-shadow slop)
+   Buttons — friendly rounded pills & tactile controls
    ============================================================================ */
 
 .button {
@@ -169,8 +172,8 @@ p {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 18px;
-  border-radius: var(--radius-sm);
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   font-size: 13.5px;
   font-weight: 600;
@@ -181,11 +184,12 @@ p {
     transform var(--dur-fast) var(--ease-out),
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .button:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.975);
 }
 
 .button:disabled {
@@ -195,30 +199,33 @@ p {
 }
 
 .button-sm {
-  padding: 7px 13px;
+  padding: 7px 14px;
   font-size: 12.5px;
 }
 
 .button-primary {
-  background: var(--text-primary);
-  color: #0b0d10;
-  font-weight: 600;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  box-shadow: var(--shadow-card);
 }
 
 .button-primary:hover:not(:disabled) {
-  background: var(--wave-cyan);
-  color: #081014;
+  background: var(--btn-primary-hover);
+  color: var(--btn-primary-hover-fg);
+  transform: translateY(-1px);
 }
 
 .button-secondary {
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
   border-color: var(--border-strong);
   color: var(--text-primary);
+  box-shadow: var(--shadow-card);
 }
 
 .button-secondary:hover:not(:disabled) {
   border-color: var(--border-hover);
-  background: #20262e;
+  background: var(--bg-hover);
+  transform: translateY(-1px);
 }
 
 .button-ghost {
@@ -234,11 +241,12 @@ p {
 }
 
 .button-amber {
-  background: var(--accent-amber);
-  color: #14110a;
-  font-weight: 600;
+  background: #f0b429;
+  color: #1c1506;
+  font-weight: 700;
 }
 
 .button-amber:hover:not(:disabled) {
-  background: #f5c35b;
+  background: #f5c34d;
+  transform: translateY(-1px);
 }

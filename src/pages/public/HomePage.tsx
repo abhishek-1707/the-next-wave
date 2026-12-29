@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import MemberCard from '../../components/cards/MemberCard'
 import ProjectCard from '../../components/cards/ProjectCard'
 import EmptyState from '../../components/ui/EmptyState'
 import {
   COMMUNITY,
-  COMMUNITY_TOPICS,
   CONTACT_LEADS,
-  CORE_BELIEFS,
-  MEMBER_JOURNEY,
   getActiveCommunityChannels,
 } from '../../data'
 import {
@@ -31,8 +29,8 @@ import { formatCalendarDate, isSafeHttpUrl } from '../../lib/format'
 import { fetchPublishedEvents, type PublicEvent } from '../../lib/hubsApi'
 import { supabaseIsConfigured } from '../../lib/supabase'
 
-function parseDateBlock(iso: string | null): { month: string; day: string } {
-  if (!iso) return { month: 'TBD', day: '—' }
+function parseDateChip(iso: string | null): { month: string; day: string } {
+  if (!iso) return { month: 'OPEN', day: '•' }
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return { month: 'SOON', day: '•' }
   return {
@@ -73,7 +71,9 @@ export default function HomePage() {
         setOpportunities(oppRows.slice(0, 3))
 
         if (commRows.length > 0) {
-          const statMap = await fetchCommunityStats(commRows.map((c) => c.id)).catch(() => new Map<string, CommunityStats>())
+          const statMap = await fetchCommunityStats(commRows.map((c) => c.id)).catch(
+            () => new Map<string, CommunityStats>(),
+          )
           if (active) setCommunityStats(statMap)
         }
       })
@@ -86,219 +86,75 @@ export default function HomePage() {
 
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
   const communitiesById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities])
+  const featuredEvents = events.slice(0, 3)
   const featuredProjects = projects.slice(0, 3)
-  const upcomingEvents = events.slice(0, 3)
-  const spotlightSpaces = communities.slice(0, 7)
+  const spotlightMembers = profiles.slice(0, 4)
+  const featuredSpaces = communities.slice(0, 8)
   const channels = getActiveCommunityChannels()
 
   return (
     <>
-      {/* 1. Editorial Masthead + Live Upcoming Events Board */}
-      <section className="hero wrap">
-        <div className="stagger-1">
-          <div className="masthead-kicker">
-            <span className="live-dot" />
-            <span>{COMMUNITY.name}</span>
-            <span>·</span>
-            <strong>Open builder community</strong>
-          </div>
-
-          <h1>A place for builders who ship beyond paper.</h1>
-          <p className="hero-sub">{COMMUNITY.intro}</p>
-
-          <div className="hero-actions">
-            <Link to="/signup" className="button button-primary">
-              Join the community →
-            </Link>
-            <Link to="/community" className="button button-secondary">
-              Open discussions
-            </Link>
-            <Link to="/projects" className="button button-ghost">
-              Browse projects
-            </Link>
-          </div>
-
-          <div className="inline-stats" aria-label="Live community numbers">
-            <div className="inline-stat">
-              <strong>{isLoading ? '—' : profiles.length}</strong>
-              <span>Members</span>
-            </div>
-            <div className="inline-stat">
-              <strong>{isLoading ? '—' : projects.length}</strong>
-              <span>Projects</span>
-            </div>
-            <div className="inline-stat">
-              <strong>{isLoading ? '—' : communities.length || COMMUNITY_TOPICS.length}</strong>
-              <span>Topic spaces</span>
-            </div>
-            <div className="inline-stat">
-              <strong>{isLoading ? '—' : events.length}</strong>
-              <span>Events</span>
-            </div>
-          </div>
-        </div>
-
-        <aside className="live-board stagger-2" aria-label="Upcoming events and community board">
-          <div className="live-board-head">
-            <span className="live-board-title">
-              <span className="live-dot live-dot-amber" />
-              On the calendar
+      {/* 1. Visual Discover Hero (Product Hunt / Luma / Discord Discover style) */}
+      <section className="discover-hero-wrap wrap">
+        <div className="discover-hero stagger-1">
+          <div className="discover-hero-copy">
+            <span className="eyebrow eyebrow-pill" style={{ alignSelf: 'flex-start', marginBottom: 0 }}>
+              <span className="live-dot" />
+              Welcome to {COMMUNITY.name}
             </span>
-            <Link to="/events" className="text-link" style={{ fontSize: 12 }}>
-              All events →
-            </Link>
-          </div>
 
-          <div className="live-board-list">
-            {isLoading ? (
-              <div style={{ padding: 14, display: 'grid', gap: 10 }}>
-                <div className="skeleton skeleton-row" />
-                <div className="skeleton skeleton-row" />
-                <div className="skeleton skeleton-row" />
-              </div>
-            ) : upcomingEvents.length > 0 ? (
-              upcomingEvents.map((event) => {
-                const { month, day } = parseDateBlock(event.start_at)
-                return (
-                  <Link key={event.id} to="/events" className="board-event-row">
-                    <div className="date-block" aria-hidden="true">
-                      <span>{month}</span>
-                      <strong>{day}</strong>
-                    </div>
-                    <div className="board-event-copy">
-                      <b>{event.title}</b>
-                      <small>
-                        {event.organizer} · {event.format.replace('_', ' ')}
-                      </small>
-                    </div>
-                  </Link>
-                )
-              })
-            ) : (
-              <div style={{ padding: 20 }}>
-                <p className="text-muted" style={{ margin: 0, fontSize: 13.5 }}>
-                  No upcoming sprints scheduled yet. Start a discussion in{' '}
-                  <Link to="/community/hackathons-teams" className="text-link">Hackathons &amp; Teams</Link>.
-                </p>
-              </div>
-            )}
-          </div>
+            <h1>Learn, build, and meet makers who ship.</h1>
+            <p className="discover-hero-sub">
+              A warm community hub for students, developers, designers, and mentors exploring code, circuits,
+              open source, and hackathons together.
+            </p>
 
-          <div className="live-board-foot">
-            <span>{COMMUNITY.tagline}</span>
-            <Link to="/learn" className="text-link" style={{ fontSize: 12 }}>
-              Learning hub →
-            </Link>
-          </div>
-        </aside>
-      </section>
-
-      {/* 2. The Community Square — Discussions + Active Spaces */}
-      <section className="section section-alt">
-        <div className="wrap">
-          <div className="section-header">
-            <div>
-              <p className="eyebrow">Community square</p>
-              <h2>Latest discussions &amp; spaces.</h2>
-            </div>
-            <Link to="/community" className="text-link">
-              View full feed →
-            </Link>
-          </div>
-
-          <div className="square-grid">
-            <div className="feed-panel">
-              {isLoading ? (
-                <div style={{ padding: 16, display: 'grid', gap: 10 }}>
-                  <div className="skeleton skeleton-row" />
-                  <div className="skeleton skeleton-row" />
-                  <div className="skeleton skeleton-row" />
-                </div>
-              ) : posts.length > 0 ? (
-                posts.map((post) => {
-                  const space = communitiesById.get(post.community_id)
-                  const author = profilesById.get(post.author_id)
-                  return (
-                    <Link key={post.id} to={`/community/posts/${post.id}`} className="feed-row">
-                      <div className="feed-row-meta">
-                        <span className={getPostTypeClass(post.post_type)}>
-                          {getPostTypeLabel(post.post_type)}
-                        </span>
-                        {space && <span>{space.name}</span>}
-                        <span>·</span>
-                        <span>{author?.display_name ?? 'Member'}</span>
-                        <span>·</span>
-                        <span className="mono">{formatCalendarDate(post.created_at.slice(0, 10))}</span>
-                      </div>
-                      <h3>{post.title}</h3>
-                      <p>{post.body}</p>
-                    </Link>
-                  )
-                })
-              ) : (
-                <div style={{ padding: 32, textAlign: 'center', display: 'grid', gap: 10, justifyItems: 'center' }}>
-                  <h3 style={{ fontSize: 17, margin: 0 }}>Start the first conversation</h3>
-                  <p className="text-muted" style={{ maxWidth: 380, margin: 0, fontSize: 13.5 }}>
-                    Introduce yourself in <strong>Introductions</strong>, share a rough prototype, or post an open
-                    question in <strong>General / None</strong>.
-                  </p>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 }}>
-                    <Link to="/community/introductions" className="button button-primary button-sm">
-                      Say hello →
-                    </Link>
-                    <Link to="/community" className="button button-ghost button-sm">
-                      Open feed
-                    </Link>
-                  </div>
-                </div>
-              )}
+            <div className="hero-actions">
+              <Link to="/signup" className="button button-primary">
+                Join free →
+              </Link>
+              <Link to="/community" className="button button-secondary">
+                Explore community
+              </Link>
             </div>
 
-            <div>
-              <div className="space-index">
-                {spotlightSpaces.length > 0 ? (
-                  spotlightSpaces.map((space) => {
-                    const stat = communityStats.get(space.id)
-                    return (
-                      <Link key={space.id} to={`/community/${space.slug}`} className="space-index-row">
-                        <strong>{space.name}</strong>
-                        <span>{stat ? `${stat.post_count} posts` : '0 posts'}</span>
-                      </Link>
-                    )
-                  })
-                ) : (
-                  COMMUNITY_TOPICS.slice(0, 6).map((topic) => (
-                    <Link key={topic.slug} to={`/projects?topic=${encodeURIComponent(topic.slug)}`} className="space-index-row">
-                      <strong>{topic.name}</strong>
-                      <span>→</span>
-                    </Link>
-                  ))
-                )}
-              </div>
-              <div style={{ marginTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Link to="/community" className="text-link" style={{ fontSize: 13 }}>
-                  Explore all {communities.length || COMMUNITY_TOPICS.length} spaces →
-                </Link>
-                <Link to="/guidelines" className="text-muted" style={{ fontSize: 12.5 }}>
-                  Guidelines
-                </Link>
-              </div>
+            <div className="hero-meta-strip">
+              <span><strong>{isLoading ? '—' : communities.length || 18}</strong> spaces</span>
+              <span><strong>{isLoading ? '—' : events.length}</strong> events</span>
+              <span><strong>{isLoading ? '—' : projects.length}</strong> projects</span>
+              <span><strong>{isLoading ? '—' : profiles.length}</strong> members</span>
             </div>
+          </div>
+
+          <div className="discover-hero-art">
+            <img
+              src="/banner-community.jpg"
+              alt="Young builders, designers, and engineers collaborating around a sunlit studio table with laptops, circuit boards, and sketches"
+            />
           </div>
         </div>
+
+        <nav className="hub-shortcuts stagger-2" aria-label="Quick hub links">
+          <Link to="/community" className="hub-shortcut">Discussions</Link>
+          <Link to="/events" className="hub-shortcut">Events &amp; Hackathons</Link>
+          <Link to="/projects" className="hub-shortcut">Project Showcase</Link>
+          <Link to="/members" className="hub-shortcut">People</Link>
+          <Link to="/learn" className="hub-shortcut">Learning Hub</Link>
+          <Link to="/opportunities" className="hub-shortcut">Opportunities</Link>
+          <Link to="/mentorship" className="hub-shortcut">Mentorship</Link>
+          <Link to="/organizations" className="hub-shortcut">Clubs &amp; Orgs</Link>
+        </nav>
       </section>
 
-      {/* 3. Projects & Builds Showcase */}
-      <section className="section cv-auto">
+      {/* 2. Featured Events Showcase (Luma-style big cover cards) */}
+      <section className="section">
         <div className="wrap">
           <div className="section-header">
             <div>
-              <p className="eyebrow">Built by members</p>
-              <h2>Projects &amp; team showcases.</h2>
+              <p className="eyebrow" style={{ color: 'var(--accent-terracotta)' }}>Happening around the community</p>
+              <h2>Featured events &amp; hackathons</h2>
             </div>
-            <Link to="/projects" className="text-link">
-              All projects →
-            </Link>
+            <Link to="/events" className="text-link">See all events →</Link>
           </div>
 
           {isLoading ? (
@@ -307,65 +163,227 @@ export default function HomePage() {
               <div className="skeleton skeleton-card" />
               <div className="skeleton skeleton-card" />
             </div>
-          ) : featuredProjects.length > 0 ? (
+          ) : featuredEvents.length > 0 ? (
             <div className="grid-3">
-              {featuredProjects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  author={profilesById.get(project.user_id)}
-                />
-              ))}
+              {featuredEvents.map((event) => {
+                const { month, day } = parseDateChip(event.start_at)
+                const bannerSrc = isSafeHttpUrl(event.banner_url) ? event.banner_url : '/banner-events.jpg'
+                return (
+                  <article key={event.id} className="event-visual-card">
+                    <Link to="/events" className="event-visual-media">
+                      <img src={bannerSrc} alt={event.title} loading="lazy" />
+                      <div className="date-chip-float" aria-hidden="true">
+                        <span>{month}</span>
+                        <strong>{day}</strong>
+                      </div>
+                    </Link>
+                    <div className="event-visual-body">
+                      <div className="tag-list">
+                        <span className="tag tag-terracotta">{event.event_type.replace('_', ' ')}</span>
+                        <span className="tag">{event.format.replace('_', ' ')}</span>
+                      </div>
+                      <h3>
+                        <Link to="/events">{event.title}</Link>
+                      </h3>
+                      <p>{event.description}</p>
+                      <div className="event-visual-foot">
+                        <span>By {event.organizer}</span>
+                        <Link to="/events" className="text-link" style={{ fontSize: 12.5 }}>
+                          RSVP →
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
             </div>
           ) : (
             <EmptyState
-              title="Ready for the first wave of projects"
-              description={
-                supabaseIsConfigured
-                  ? 'Publish your project with a cover screenshot and fair teammate credit to feature it here.'
-                  : 'Connect Supabase to display live community projects here.'
-              }
-              action={
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
-                  <Link to="/profile/edit#projects" className="button button-primary button-sm">
-                    Share a project →
-                  </Link>
-                  <Link to="/members" className="button button-ghost button-sm">
-                    Meet members
-                  </Link>
-                </div>
-              }
+              title="No upcoming events yet"
+              description="Check back soon or co-host a workshop or hackathon with our community leads."
+              action={<Link to="/collaborate" className="button button-secondary button-sm">Co-host an event →</Link>}
             />
           )}
+        </div>
+      </section>
 
-          {opportunities.length > 0 && (
-            <div style={{ marginTop: 40, paddingTop: 32, borderTop: '1px solid var(--border)' }}>
-              <div className="section-header" style={{ marginBottom: 18 }}>
-                <div>
-                  <p className="eyebrow eyebrow-amber">Curated programs</p>
-                  <h2 style={{ fontSize: 22 }}>Open opportunities right now.</h2>
-                </div>
-                <Link to="/opportunities" className="text-link" style={{ fontSize: 13 }}>
-                  See all →
-                </Link>
+      {/* 3. Discover Spaces (Discord Discover-style visual grid) */}
+      <section className="section section-alt cv-auto">
+        <div className="wrap">
+          <div className="section-header">
+            <div>
+              <p className="eyebrow">Find your corner</p>
+              <h2>Explore community spaces</h2>
+              <p>Jump into General chat, introduce yourself, or connect around a focus area.</p>
+            </div>
+            <Link to="/community" className="text-link">
+              All {communities.length || 18} spaces →
+            </Link>
+          </div>
+
+          {isLoading ? (
+            <div className="spaces-discover-grid">
+              <div className="skeleton" style={{ height: 150 }} />
+              <div className="skeleton" style={{ height: 150 }} />
+              <div className="skeleton" style={{ height: 150 }} />
+              <div className="skeleton" style={{ height: 150 }} />
+            </div>
+          ) : (
+            <div className="spaces-discover-grid">
+              {featuredSpaces.map((space, idx) => {
+                const stat = communityStats.get(space.id)
+                const tone = idx % 5
+                return (
+                  <Link key={space.id} to={`/community/${space.slug}`} className="space-discover-card">
+                    <div
+                      className="space-icon-badge"
+                      style={{ background: `var(--tone-${tone}-bg)`, color: `var(--tone-${tone}-fg)` }}
+                      aria-hidden="true"
+                    >
+                      {space.name.trim().charAt(0).toUpperCase()}
+                    </div>
+                    <h3>{space.name}</h3>
+                    <p>{space.description}</p>
+                    <div className="space-discover-meta">
+                      {stat ? `${stat.post_count} post${stat.post_count === 1 ? '' : 's'} · ${stat.member_count} member${stat.member_count === 1 ? '' : 's'}` : 'Open space →'}
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 4. Featured Builds & Member Spotlights (Product Hunt style) */}
+      <section className="section cv-auto">
+        <div className="wrap" style={{ display: 'grid', gap: 44 }}>
+          <div>
+            <div className="section-header">
+              <div>
+                <p className="eyebrow eyebrow-amber">Showcase</p>
+                <h2>Featured member projects</h2>
               </div>
+              <Link to="/projects" className="text-link">Browse all projects →</Link>
+            </div>
+
+            {isLoading ? (
               <div className="grid-3">
+                <div className="skeleton skeleton-card" />
+                <div className="skeleton skeleton-card" />
+                <div className="skeleton skeleton-card" />
+              </div>
+            ) : featuredProjects.length > 0 ? (
+              <div className="grid-3">
+                {featuredProjects.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    author={profilesById.get(project.user_id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                title="Be the first to showcase a project"
+                description="Add a cover screenshot, tell the story of what you built, and credit every teammate fairly."
+                action={<Link to="/profile/edit#projects" className="button button-primary button-sm">Share your project →</Link>}
+              />
+            )}
+          </div>
+
+          {spotlightMembers.length > 0 && (
+            <div>
+              <div className="section-header">
+                <div>
+                  <p className="eyebrow">People</p>
+                  <h2>Members to meet</h2>
+                </div>
+                <Link to="/members" className="text-link">All members →</Link>
+              </div>
+              <div className="grid-4">
+                {spotlightMembers.map((member) => (
+                  <MemberCard key={member.id} profile={member} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Community Feed + Curated Opportunities */}
+      <section className="section section-alt cv-auto">
+        <div className="wrap">
+          <div className="square-grid">
+            <div>
+              <div className="section-header" style={{ marginBottom: 16 }}>
+                <div>
+                  <p className="eyebrow">Conversations</p>
+                  <h2>Latest in the feed</h2>
+                </div>
+                <Link to="/community" className="text-link" style={{ fontSize: 13 }}>Open feed →</Link>
+              </div>
+
+              <div className="feed-panel">
+                {isLoading ? (
+                  <div style={{ padding: 16, display: 'grid', gap: 10 }}>
+                    <div className="skeleton skeleton-row" />
+                    <div className="skeleton skeleton-row" />
+                  </div>
+                ) : posts.length > 0 ? (
+                  posts.map((post) => {
+                    const space = communitiesById.get(post.community_id)
+                    const author = profilesById.get(post.author_id)
+                    return (
+                      <Link key={post.id} to={`/community/posts/${post.id}`} className="feed-row">
+                        <div className="feed-row-meta">
+                          <span className={getPostTypeClass(post.post_type)}>
+                            {getPostTypeLabel(post.post_type)}
+                          </span>
+                          {space && <span>{space.name}</span>}
+                          <span>· {author?.display_name ?? 'Member'}</span>
+                          <span>· {formatCalendarDate(post.created_at.slice(0, 10))}</span>
+                        </div>
+                        <h3>{post.title}</h3>
+                        <p>{post.body}</p>
+                      </Link>
+                    )
+                  })
+                ) : (
+                  <div style={{ padding: 28, textAlign: 'center', display: 'grid', gap: 10, justifyItems: 'center' }}>
+                    <h3 style={{ fontSize: 17, margin: 0 }}>Break the ice!</h3>
+                    <p className="text-muted" style={{ maxWidth: 360, margin: 0, fontSize: 13.5 }}>
+                      Post your intro in <strong>Introductions</strong> or drop a question in{' '}
+                      <strong>General / None</strong>.
+                    </p>
+                    <Link to="/community/introductions" className="button button-primary button-sm">
+                      Say hello →
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <div className="section-header" style={{ marginBottom: 16 }}>
+                <div>
+                  <p className="eyebrow eyebrow-amber">Opportunities</p>
+                  <h2>Programs worth applying to</h2>
+                </div>
+                <Link to="/opportunities" className="text-link" style={{ fontSize: 13 }}>See all →</Link>
+              </div>
+
+              <div style={{ display: 'grid', gap: 12 }}>
                 {opportunities.map((opp) => (
                   <article key={opp.id} className="card card-hover" style={{ display: 'grid', gap: 8 }}>
                     <div className="tag-list">
                       <span className="tag tag-cyan">{opp.opportunity_type.replace('_', ' ')}</span>
                       <span className="tag">{opp.work_mode}</span>
                     </div>
-                    <h3 style={{ fontSize: 16.5, margin: 0 }}>{opp.title}</h3>
+                    <h3 style={{ fontSize: 16, margin: 0 }}>{opp.title}</h3>
                     <p className="text-muted" style={{ fontSize: 12.5 }}>{opp.organization_name}</p>
                     {isSafeHttpUrl(opp.source_url) && (
-                      <a
-                        href={opp.source_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-link"
-                        style={{ fontSize: 12.5, marginTop: 4 }}
-                      >
+                      <a href={opp.source_url} target="_blank" rel="noreferrer" className="text-link" style={{ fontSize: 12.5 }}>
                         Official source ↗
                       </a>
                     )}
@@ -373,99 +391,27 @@ export default function HomePage() {
                 ))}
               </div>
             </div>
-          )}
-        </div>
-      </section>
-
-      {/* 4. Ruled Editorial Manifesto (replaces repetitive SaaS card walls) */}
-      <section className="section section-alt cv-auto">
-        <div className="wrap">
-          <div className="manifesto-grid">
-            <div>
-              <p className="eyebrow">How we work</p>
-              <h2 style={{ fontSize: 'clamp(26px, 3vw, 34px)', marginBottom: 10 }}>
-                Real engineering, without the fluff.
-              </h2>
-              <p className="text-secondary" style={{ fontSize: 14.5, maxWidth: 480, marginBottom: 24 }}>
-                {COMMUNITY.audience}
-              </p>
-
-              <div className="ruled-list">
-                {CORE_BELIEFS.map((belief) => (
-                  <div key={belief.number} className="ruled-row">
-                    <span className="ruled-num">{belief.number}</span>
-                    <div>
-                      <h3>{belief.title}</h3>
-                      <p>{belief.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="eyebrow eyebrow-amber">Your path here</p>
-              <div className="journey-rail">
-                {MEMBER_JOURNEY.map((item) => (
-                  <div key={item.step} className="journey-rail-item">
-                    <span>0{item.step}</span>
-                    <div>
-                      <b>{item.title}</b>
-                      <small>{item.text}</small>
-                    </div>
-                  </div>
-                ))}
-                <div style={{ paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-                  <Link to="/about" className="text-link" style={{ fontSize: 13 }}>
-                    Read our full story &amp; 12 member offerings →
-                  </Link>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* 5. Compact Discipline Index + Grounded Leadership */}
+      {/* 6. Grounded Leadership & Collaboration Strip */}
       <section className="section cv-auto">
-        <div className="wrap" style={{ display: 'grid', gap: 40 }}>
-          <div>
-            <div className="section-header" style={{ marginBottom: 16 }}>
-              <div>
-                <p className="eyebrow">Disciplines</p>
-                <h2>Code, circuits, design &amp; ventures.</h2>
-              </div>
-              <Link to="/organizations" className="text-link" style={{ fontSize: 13 }}>
-                Partner organizations →
-              </Link>
-            </div>
-            <div className="discipline-index">
-              {COMMUNITY_TOPICS.map((topic) => (
-                <Link
-                  key={topic.slug}
-                  to={`/projects?topic=${encodeURIComponent(topic.slug)}`}
-                  className="discipline-link"
-                >
-                  {topic.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-
+        <div className="wrap">
           <div className="collab-strip">
             <div>
-              <p className="eyebrow">Open to collaboration</p>
-              <h2>Co-host a sprint, mentor a team, or bring a real problem.</h2>
+              <p className="eyebrow">Built by students &amp; makers</p>
+              <h2>Want to co-host a sprint, mentor, or collaborate?</h2>
               <p>
-                We partner with colleges, startups, clubs, and mentors who care about hands-on prototypes and
-                fair credit for student builders.
+                We welcome colleges, clubs, startups, mentors, and curious beginners who want to learn in public
+                and build real prototypes together.
               </p>
               <div className="hero-actions">
                 <Link to="/collaborate" className="button button-primary button-sm">
-                  Partner with us →
+                  Collaborate with us →
                 </Link>
-                <Link to="/mentorship" className="button button-secondary button-sm">
-                  Mentorship hub
+                <Link to="/about" className="button button-secondary button-sm">
+                  About The Next Wave
                 </Link>
                 {channels.map((ch) => (
                   <a
