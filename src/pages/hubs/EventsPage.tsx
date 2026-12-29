@@ -118,7 +118,11 @@ export default function EventsPage({ user }: { user: User | null }) {
           description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view events and RSVP."
         />
       ) : isLoading ? (
-        <EmptyState title="Loading events…" description="Fetching published hackathons and community sessions." />
+        <div className="grid-3">
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+          <div className="skeleton skeleton-card" />
+        </div>
       ) : events.length === 0 ? (
         <EmptyState
           title="No upcoming events posted yet"
@@ -136,16 +140,31 @@ export default function EventsPage({ user }: { user: User | null }) {
             const myStatus = myRsvps.get(event.id)
             const isBusy = busyId === event.id
 
-            return (
-              <article key={event.id} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div className="tag-list">
-                  <span className="tag tag-terracotta">{formatEventType(event.event_type)}</span>
-                  <span className="tag">{formatFormat(event.format)}</span>
-                  {event.is_featured && <span className="tag tag-amber">Featured</span>}
-                </div>
+            const eventDate = event.start_at ? new Date(event.start_at) : null
+            const dateMonth = eventDate && !Number.isNaN(eventDate.getTime())
+              ? eventDate.toLocaleString('en-US', { month: 'short' }).toUpperCase()
+              : 'OPEN'
+            const dateDay = eventDate && !Number.isNaN(eventDate.getTime())
+              ? String(eventDate.getDate()).padStart(2, '0')
+              : '•'
 
-                <h3>{event.title}</h3>
-                <p>{event.description}</p>
+            return (
+              <article key={event.id} className="event-card">
+                <div className="event-card-head">
+                  <div className="date-block" aria-hidden="true">
+                    <span>{dateMonth}</span>
+                    <strong>{dateDay}</strong>
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="tag-list">
+                      <span className="tag tag-terracotta">{formatEventType(event.event_type)}</span>
+                      <span className="tag">{formatFormat(event.format)}</span>
+                      {event.is_featured && <span className="tag tag-amber">Featured</span>}
+                    </div>
+                    <h3>{event.title}</h3>
+                  </div>
+                </div>
+                <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: 0, lineHeight: 1.6 }}>{event.description}</p>
 
                 <div className="text-muted" style={{ fontSize: 12.5 }}>
                   <span>By {event.organizer}</span>

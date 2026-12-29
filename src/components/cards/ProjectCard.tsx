@@ -20,19 +20,11 @@ export default function ProjectCard({ project, author, showFullTeam = false }: P
   return (
     <article className="project-card">
       {isSafeHttpUrl(project.cover_image_url) && (
-        <Link to={`/projects/${project.id}`} style={{ display: 'block', margin: '-4px 0 6px' }}>
+        <Link to={`/projects/${project.id}`} className="project-media-frame">
           <img
             src={project.cover_image_url}
             alt={`${project.title} cover`}
             loading="lazy"
-            style={{
-              width: '100%',
-              height: 168,
-              objectFit: 'cover',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border)',
-              display: 'block',
-            }}
           />
         </Link>
       )}

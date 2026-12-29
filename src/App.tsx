@@ -91,6 +91,7 @@ function RouteFallback() {
 
 function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolean }) {
   const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
     if (isRecovery) {
@@ -103,8 +104,9 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
       <ScrollAndLegacyRedirect />
       <Navbar user={user} />
       <main className="app-main">
-        <ErrorBoundary>
-          <Suspense fallback={<RouteFallback />}>
+        <div key={location.pathname} className="route-stage">
+          <ErrorBoundary>
+            <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/members" element={<MembersPage />} />
@@ -144,8 +146,9 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-          </Suspense>
-        </ErrorBoundary>
+            </Suspense>
+          </ErrorBoundary>
+        </div>
       </main>
       <Footer />
     </div>

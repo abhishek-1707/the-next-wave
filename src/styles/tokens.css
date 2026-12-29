@@ -1,47 +1,62 @@
 /* ============================================================================
-   The Next Wave — Dark Wave Design System
-   Palette derived directly from the Next Wave logo & community deck.
+   The Next Wave — Architectural Dark Design Tokens
+   Grounded obsidian canvas + crisp hairline borders + disciplined logo accents.
    ============================================================================ */
 
 :root {
   color-scheme: dark;
-  --bg-base: #121518;
-  --bg-surface: #181c21;
-  --bg-elevated: #1f252c;
-  --bg-glass: rgba(18, 21, 24, 0.86);
 
-  --border: #2a323c;
-  --border-strong: #394656;
+  /* Surfaces */
+  --bg-base: #0c0e10;
+  --bg-surface: #121519;
+  --bg-elevated: #181c22;
+  --bg-subtle: rgba(255, 255, 255, 0.03);
+  --bg-glass: rgba(12, 14, 16, 0.82);
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #8b98a9;
+  /* Hairlines */
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-hover: rgba(255, 255, 255, 0.24);
 
-  --wave-cyan: #52c7eb;
+  /* Text */
+  --text-primary: #f4f6f8;
+  --text-secondary: #b9c2cc;
+  --text-muted: #84909e;
+
+  /* Brand accents (derived from logo, used with restraint) */
+  --wave-cyan: #4dc4e8;
   --wave-blue: #2b8ac6;
   --wave-deep: #1e5b94;
-  --wave-gradient: linear-gradient(135deg, #52c7eb 0%, #2b8ac6 58%, #1e5b94 100%);
-  --wave-glow: rgba(82, 199, 235, 0.14);
+  --wave-gradient: linear-gradient(135deg, #4dc4e8 0%, #2b8ac6 100%);
+  --wave-glow: rgba(77, 196, 232, 0.11);
 
-  --accent-amber: #f0b429;
-  --accent-amber-soft: rgba(240, 180, 41, 0.14);
-  --accent-terracotta: #e07a47;
-  --accent-terracotta-soft: rgba(224, 122, 71, 0.14);
+  --accent-amber: #efb23b;
+  --accent-amber-soft: rgba(239, 178, 59, 0.12);
+  --accent-terracotta: #e37e4f;
+  --accent-terracotta-soft: rgba(227, 126, 79, 0.12);
 
-  --status-success: #34d399;
-  --status-success-soft: rgba(52, 211, 153, 0.14);
-  --status-danger: #f87171;
-  --status-danger-soft: rgba(248, 113, 113, 0.12);
+  --status-success: #3bc992;
+  --status-success-soft: rgba(59, 201, 146, 0.12);
+  --status-danger: #f26f6f;
+  --status-danger-soft: rgba(242, 111, 111, 0.11);
 
-  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  /* Radii & Motion */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.28);
-  --shadow-elevated: 0 18px 44px rgba(0, 0, 0, 0.42);
-  --wrap-width: 1180px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-med: 260ms;
+  --dur-slow: 420ms;
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px rgba(0, 0, 0, 0.32);
+  --shadow-elevated: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 22px 54px rgba(0, 0, 0, 0.56);
+  --wrap-width: 1160px;
 }

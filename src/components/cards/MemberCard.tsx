@@ -7,14 +7,23 @@ type MemberCardProps = {
   projectCount?: number
 }
 
+function getAvatarTone(seed: string): string {
+  let hash = 0
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 5
+  }
+  return `avatar-tone-${Math.abs(hash) % 5}`
+}
+
 export default function MemberCard({ profile, projectCount }: MemberCardProps) {
   const initial = profile.display_name.trim().charAt(0).toUpperCase() || 'M'
   const roleLabel = profile.member_role ? profile.member_role.replace(/_/g, ' ') : 'member'
+  const toneClass = getAvatarTone(profile.slug || profile.display_name)
 
   return (
     <Link to={`/members/${profile.slug}`} className="member-card">
       <div className="member-card-head">
-        <div className="avatar-circle" aria-hidden="true">
+        <div className={`avatar-circle ${toneClass}`} aria-hidden="true">
           {isSafeHttpUrl(profile.avatar_url) ? (
             <img src={profile.avatar_url} alt={profile.display_name} />
           ) : (
@@ -42,7 +51,7 @@ export default function MemberCard({ profile, projectCount }: MemberCardProps) {
 
       <div className="member-card-foot">
         <span>{typeof projectCount === 'number' ? `${projectCount} project${projectCount === 1 ? '' : 's'}` : `@${profile.slug}`}</span>
-        <span style={{ color: 'var(--wave-cyan)', fontWeight: 600 }}>View profile →</span>
+        <span style={{ color: 'var(--wave-cyan)', fontWeight: 600 }}>Profile →</span>
       </div>
     </Link>
   )

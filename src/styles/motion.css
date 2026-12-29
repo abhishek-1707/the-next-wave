@@ -1,0 +1,96 @@
+/* ============================================================================
+   Motion, Route Transitions & Loading Skeletons
+   GPU-composited transforms and opacity only; disabled for reduced motion.
+   ============================================================================ */
+
+@keyframes nw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nw-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes nw-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nw-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nw-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.route-stage {
+  animation: nw-rise var(--dur-med) var(--ease-out) both;
+}
+
+.stagger-1 { animation: nw-rise var(--dur-slow) var(--ease-out) 0ms both; }
+.stagger-2 { animation: nw-rise var(--dur-slow) var(--ease-out) 60ms both; }
+.stagger-3 { animation: nw-rise var(--dur-slow) var(--ease-out) 120ms both; }
+.stagger-4 { animation: nw-rise var(--dur-slow) var(--ease-out) 180ms both; }
+
+/* Shimmer skeletons */
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(255, 255, 255, 0.075) 50%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  background-size: 200% 100%;
+  animation: nw-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-row {
+  height: 62px;
+  border-radius: var(--radius-md);
+}
+
+.skeleton-card {
+  height: 220px;
+  border-radius: var(--radius-md);
+}
+
+/* Below-the-fold paint optimization */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 420px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-stage,
+  .stagger-1,
+  .stagger-2,
+  .stagger-3,
+  .stagger-4,
+  .skeleton {
+    animation: none !important;
+  }
+}
