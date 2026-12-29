@@ -455,124 +455,133 @@ export default function AdminPage({ user }: AdminPageProps) {
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
-      <div className="filter-bar" style={{ marginBottom: 22 }}>
-        {roles.isAdmin && (
+      <div className="admin-shell">
+        <aside className="admin-sidebar" aria-label="Admin sections">
+          {roles.isAdmin && (
+            <button
+              type="button"
+              className={`admin-nav-btn ${activeTab === 'analytics' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('analytics')}
+            >
+              <span>Analytics</span>
+            </button>
+          )}
+          {roles.isAdmin && (
+            <button
+              type="button"
+              className={`admin-nav-btn ${activeTab === 'verification' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('verification')}
+            >
+              <span>Verification</span>
+              <span className="nw-tab-count">{pendingVerifCount}</span>
+            </button>
+          )}
           <button
             type="button"
-            className={`filter-chip ${activeTab === 'analytics' ? 'active' : ''}`}
-            onClick={() => setActiveTab('analytics')}
+            className={`admin-nav-btn ${activeTab === 'reports' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('reports')}
           >
-            Analytics
+            <span>Reports</span>
+            <span className="nw-tab-count">{openReportCount}</span>
           </button>
-        )}
-        {roles.isAdmin && (
-          <button
-            type="button"
-            className={`filter-chip ${activeTab === 'verification' ? 'active' : ''}`}
-            onClick={() => setActiveTab('verification')}
-          >
-            Verification Queue ({pendingVerifCount})
-          </button>
-        )}
-        <button
-          type="button"
-          className={`filter-chip ${activeTab === 'reports' ? 'active' : ''}`}
-          onClick={() => setActiveTab('reports')}
-        >
-          Reports ({openReportCount})
-        </button>
-        {roles.isAdmin && (
-          <>
-            <button
-              type="button"
-              className={`filter-chip ${activeTab === 'hubs' ? 'active' : ''}`}
-              onClick={() => setActiveTab('hubs')}
-            >
-              Events &amp; Resources
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${activeTab === 'opportunities' ? 'active' : ''}`}
-              onClick={() => setActiveTab('opportunities')}
-            >
-              Opportunities ({opportunities.length})
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${activeTab === 'organizations' ? 'active' : ''}`}
-              onClick={() => setActiveTab('organizations')}
-            >
-              Organizations ({organizations.length})
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${activeTab === 'audit' ? 'active' : ''}`}
-              onClick={() => setActiveTab('audit')}
-            >
-              Audit Log ({auditLogs.length})
-            </button>
-          </>
-        )}
-      </div>
+          {roles.isAdmin && (
+            <>
+              <button
+                type="button"
+                className={`admin-nav-btn ${activeTab === 'hubs' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('hubs')}
+              >
+                <span>Events &amp; Learn</span>
+              </button>
+              <button
+                type="button"
+                className={`admin-nav-btn ${activeTab === 'opportunities' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('opportunities')}
+              >
+                <span>Opportunities</span>
+                <span className="nw-tab-count">{opportunities.length}</span>
+              </button>
+              <button
+                type="button"
+                className={`admin-nav-btn ${activeTab === 'organizations' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('organizations')}
+              >
+                <span>Organizations</span>
+                <span className="nw-tab-count">{organizations.length}</span>
+              </button>
+              <button
+                type="button"
+                className={`admin-nav-btn ${activeTab === 'audit' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('audit')}
+              >
+                <span>Audit Log</span>
+                <span className="nw-tab-count">{auditLogs.length}</span>
+              </button>
+            </>
+          )}
+        </aside>
 
-      {dataLoading && activeTab !== 'analytics' ? (
-        <EmptyState title="Loading moderation console…" description="Fetching queues and recent audit entries." />
-      ) : activeTab === 'analytics' && roles.isAdmin ? (
-        <AnalyticsTab />
-      ) : activeTab === 'verification' && roles.isAdmin ? (
-        <VerificationTab
-          verifications={verifications}
-          filter={verifFilter}
-          onFilterChange={setVerifFilter}
-          reviewNotes={reviewNotes}
-          onReviewNoteChange={(id, value) => setReviewNotes((prev) => ({ ...prev, [id]: value }))}
-          busyId={busyId}
-          onPreviewEvidence={(req) => { void handlePreviewEvidence(req) }}
-          onReview={(req, decision) => { void handleReview(req, decision) }}
-        />
-      ) : activeTab === 'reports' ? (
-        <ReportsTab
-          reports={reports}
-          filter={reportFilter}
-          onFilterChange={setReportFilter}
-          busyId={busyId}
-          onAction={(report, status) => { void handleReportAction(report, status) }}
-        />
-      ) : activeTab === 'hubs' && roles.isAdmin ? (
-        <HubsTab
-          events={events}
-          resources={resources}
-          eventForm={eventForm}
-          setEventForm={setEventForm}
-          resourceForm={resourceForm}
-          setResourceForm={setResourceForm}
-          busyId={busyId}
-          onCreateEvent={(e) => { void handleCreateEvent(e) }}
-          onDeleteEvent={(id) => { void handleDeleteEvent(id) }}
-          onCreateResource={(e) => { void handleCreateResource(e) }}
-          onDeleteResource={(id) => { void handleDeleteResource(id) }}
-        />
-      ) : activeTab === 'opportunities' && roles.isAdmin ? (
-        <OpportunitiesTab
-          opportunities={opportunities}
-          form={oppForm}
-          setForm={setOppForm}
-          topicsInput={oppTopicsInput}
-          setTopicsInput={setOppTopicsInput}
-          busyId={busyId}
-          onCreate={(e) => { void handleCreateOpportunity(e) }}
-          onDelete={(id) => { void handleDeleteOpportunity(id) }}
-        />
-      ) : activeTab === 'organizations' && roles.isAdmin ? (
-        <OrganizationsTab
-          organizations={organizations}
-          busyId={busyId}
-          onToggleVerified={(org) => { void handleToggleOrgVerified(org) }}
-          onDelete={(id) => { void handleDeleteOrg(id) }}
-        />
-      ) : (
-        <AuditLogTab auditLogs={auditLogs} />
-      )}
+        <div style={{ minWidth: 0 }}>
+          {dataLoading && activeTab !== 'analytics' ? (
+            <EmptyState title="Loading moderation console…" description="Fetching queues and recent audit entries." />
+          ) : activeTab === 'analytics' && roles.isAdmin ? (
+            <AnalyticsTab />
+          ) : activeTab === 'verification' && roles.isAdmin ? (
+            <VerificationTab
+              verifications={verifications}
+              filter={verifFilter}
+              onFilterChange={setVerifFilter}
+              reviewNotes={reviewNotes}
+              onReviewNoteChange={(id, value) => setReviewNotes((prev) => ({ ...prev, [id]: value }))}
+              busyId={busyId}
+              onPreviewEvidence={(req) => { void handlePreviewEvidence(req) }}
+              onReview={(req, decision) => { void handleReview(req, decision) }}
+            />
+          ) : activeTab === 'reports' ? (
+            <ReportsTab
+              reports={reports}
+              filter={reportFilter}
+              onFilterChange={setReportFilter}
+              busyId={busyId}
+              onAction={(report, status) => { void handleReportAction(report, status) }}
+            />
+          ) : activeTab === 'hubs' && roles.isAdmin ? (
+            <HubsTab
+              events={events}
+              resources={resources}
+              eventForm={eventForm}
+              setEventForm={setEventForm}
+              resourceForm={resourceForm}
+              setResourceForm={setResourceForm}
+              busyId={busyId}
+              onCreateEvent={(e) => { void handleCreateEvent(e) }}
+              onDeleteEvent={(id) => { void handleDeleteEvent(id) }}
+              onCreateResource={(e) => { void handleCreateResource(e) }}
+              onDeleteResource={(id) => { void handleDeleteResource(id) }}
+            />
+          ) : activeTab === 'opportunities' && roles.isAdmin ? (
+            <OpportunitiesTab
+              opportunities={opportunities}
+              form={oppForm}
+              setForm={setOppForm}
+              topicsInput={oppTopicsInput}
+              setTopicsInput={setOppTopicsInput}
+              busyId={busyId}
+              onCreate={(e) => { void handleCreateOpportunity(e) }}
+              onDelete={(id) => { void handleDeleteOpportunity(id) }}
+            />
+          ) : activeTab === 'organizations' && roles.isAdmin ? (
+            <OrganizationsTab
+              organizations={organizations}
+              busyId={busyId}
+              onToggleVerified={(org) => { void handleToggleOrgVerified(org) }}
+              onDelete={(id) => { void handleDeleteOrg(id) }}
+            />
+          ) : (
+            <AuditLogTab auditLogs={auditLogs} />
+          )}
+        </div>
+      </div>
     </section>
   )
 }

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
 import {
   fetchMyPostBookmarks,
   getPostTypeClass,
@@ -226,25 +228,21 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
         }
       />
 
-      <div className="filter-bar" role="tablist" aria-label="Saved item categories" style={{ marginBottom: 20 }}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            className={`filter-pill ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label} ({tab.count})
-          </button>
-        ))}
+      <div style={{ marginBottom: 20 }}>
+        <Tabs
+          ariaLabel="Saved item categories"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={tabs.map((tab) => ({ value: tab.id, label: tab.label, count: tab.count }))}
+        />
       </div>
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
 
       {isLoading ? (
-        <EmptyState title="Loading saved items…" description="Fetching your bookmarks, learning progress, and RSVPs." />
+        <div style={{ display: 'grid', gap: 12 }}>
+          <Skeleton variant="row" count={3} />
+        </div>
       ) : activeTab === 'posts' ? (
         savedPosts.length > 0 ? (
           <div style={{ display: 'grid', gap: 14 }}>

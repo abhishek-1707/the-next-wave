@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import Modal from '../../components/ui/Modal'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
 import VerificationBadge from '../../components/ui/VerificationBadge'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
@@ -263,17 +265,26 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
-      {showCreate && user && (
-        <form className="card auth-form" onSubmit={(e) => { void handleCreateOrg(e) }} style={{ maxWidth: 640, marginBottom: 24 }}>
-          <h2 style={{ fontSize: 20, margin: 0 }}>Create an organization page</h2>
-          <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
-            New pages start as unverified. An administrator can verify your club/organization once reviewed.
-          </p>
+      <Modal
+        isOpen={Boolean(showCreate && user)}
+        onClose={() => setShowCreate(false)}
+        title="Create an organization page"
+        description="New pages start as unverified. An administrator can verify your club/organization once reviewed."
+        footer={(
+          <>
+            <button type="button" className="button button-ghost button-sm" onClick={() => setShowCreate(false)}>Cancel</button>
+            <button type="submit" form="create-org-form" className="button button-primary button-sm" disabled={isCreating}>
+              {isCreating ? 'Creating…' : 'Create page'}
+            </button>
+          </>
+        )}
+      >
+        <form id="create-org-form" className="auth-form" onSubmit={(e) => { void handleCreateOrg(e) }}>
           <label className="field-label">
             <span>Organization name</span>
             <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <div className="grid-2" style={{ gap: 12 }}>
+          <div className="form-grid-2">
             <label className="field-label">
               <span>Type</span>
               <select value={orgType} onChange={(e) => setOrgType(e.target.value as OrganizationType)}>
@@ -298,13 +309,8 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
             <span>Description</span>
             <textarea rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button type="submit" className="button button-primary button-sm" disabled={isCreating}>
-              {isCreating ? 'Creating…' : 'Create page'}
-            </button>
-          </div>
         </form>
-      )}
+      </Modal>
 
       {!supabaseIsConfigured ? (
         <EmptyState
@@ -312,7 +318,9 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
           description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local."
         />
       ) : isLoading ? (
-        <EmptyState title="Loading organizations…" description="Fetching clubs and partner teams." />
+        <div className="grid-3">
+          <Skeleton variant="card" count={3} />
+        </div>
       ) : orgs.length === 0 ? (
         <EmptyState
           title="No organizations listed yet"

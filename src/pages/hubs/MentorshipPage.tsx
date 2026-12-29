@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
 import VerificationBadge from '../../components/ui/VerificationBadge'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
@@ -246,32 +248,25 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
-      <div className="filter-bar" style={{ marginBottom: 20 }}>
-        <button
-          type="button"
-          className={`filter-chip ${tab === 'directory' ? 'active' : ''}`}
-          onClick={() => setTab('directory')}
-        >
-          Mentors ({mentors.length})
-        </button>
-        {user && (
-          <>
-            <button
-              type="button"
-              className={`filter-chip ${tab === 'requests' ? 'active' : ''}`}
-              onClick={() => setTab('requests')}
-            >
-              My Requests ({requests.length}{pendingIncomingCount > 0 ? ` · ${pendingIncomingCount} pending` : ''})
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${tab === 'become' ? 'active' : ''}`}
-              onClick={() => setTab('become')}
-            >
-              {myMentor ? 'Mentor Settings' : 'Become a Mentor'}
-            </button>
-          </>
-        )}
+      <div style={{ marginBottom: 20 }}>
+        <Tabs
+          ariaLabel="Mentorship sections"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'directory', label: 'Mentors', count: mentors.length },
+            ...(user
+              ? [
+                  {
+                    value: 'requests' as const,
+                    label: pendingIncomingCount > 0 ? `My Requests · ${pendingIncomingCount} pending` : 'My Requests',
+                    count: requests.length,
+                  },
+                  { value: 'become' as const, label: myMentor ? 'Mentor Settings' : 'Become a Mentor' },
+                ]
+              : []),
+          ]}
+        />
       </div>
 
       {tab === 'directory' && (
@@ -305,7 +300,9 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
               description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local."
             />
           ) : isLoading ? (
-            <EmptyState title="Loading mentors…" description="Fetching opt-in community mentors." />
+            <div className="grid-3">
+              <Skeleton variant="card" count={3} />
+            </div>
           ) : filteredMentors.length === 0 ? (
             <EmptyState
               title="No active mentors yet"

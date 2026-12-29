@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
+import { AnimatePresence, motion } from 'motion/react'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
+import { useToast } from '../../components/ui/Toast'
+import { DURATION, EASE_SMOOTH } from '../../components/motion/presets'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabaseIsConfigured } from '../../lib/supabase'
 import {
@@ -47,6 +52,7 @@ function safeInternalHref(href: string | null | undefined): string {
 }
 
 export default function NotificationsPage({ user }: NotificationsPageProps) {
+  const { pushToast } = useToast()
   const [items, setItems] = useState<NotificationRow[]>([])
   const [prefs, setPrefs] = useState<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFS)
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
@@ -122,6 +128,7 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
       await markAllNotificationsRead(user.id)
       setItems((prev) => prev.map((row) => ({ ...row, is_read: true })))
       setNotice('All notifications marked as read.')
+      pushToast('All notifications marked as read', 'success')
       window.dispatchEvent(new CustomEvent('nextwave:notifications-changed'))
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not mark notifications as read.'))
@@ -138,6 +145,7 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
     try {
       await deleteNotification(id, user.id)
       setItems((prev) => prev.filter((row) => row.id !== id))
+      pushToast('Notification removed', 'info')
       window.dispatchEvent(new CustomEvent('nextwave:notifications-changed'))
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not remove notification.'))
@@ -157,6 +165,7 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
     try {
       await saveNotificationPreferences(user.id, next)
       setNotice('Notification preferences saved.')
+      pushToast('Preferences saved', 'success')
     } catch (caught) {
       setPrefs((curr) => ({ ...curr, [key]: previous[key] }))
       setError(getBackendErrorMessage(caught, 'Could not save preferences.'))
@@ -205,10 +214,9 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
             {PREF_ITEMS.map((item) => (
               <label
                 key={item.key}
+                className="nw-switch"
                 style={{
-                  display: 'flex',
                   alignItems: 'flex-start',
-                  gap: 10,
                   cursor: isSavingPrefs ? 'wait' : 'pointer',
                   fontSize: 13,
                 }}
@@ -218,7 +226,7 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
                   checked={prefs[item.key]}
                   disabled={isSavingPrefs}
                   onChange={() => { void handleTogglePref(item.key) }}
-                  style={{ marginTop: 3 }}
+                  style={{ marginTop: 2 }}
                 />
                 <span style={{ display: 'grid', gap: 2 }}>
                   <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{item.label}</strong>
@@ -230,21 +238,16 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
         </aside>
 
         <div>
-          <div className="filter-bar" style={{ marginBottom: 16 }}>
-            <button
-              type="button"
-              className={`filter-chip ${filter === 'all' ? 'active' : ''}`}
-              onClick={() => setFilter('all')}
-            >
-              All ({items.length})
-            </button>
-            <button
-              type="button"
-              className={`filter-chip ${filter === 'unread' ? 'active' : ''}`}
-              onClick={() => setFilter('unread')}
-            >
-              Unread ({unreadCount})
-            </button>
+          <div style={{ marginBottom: 16 }}>
+            <Tabs
+              ariaLabel="Filter notifications"
+              value={filter}
+              onChange={setFilter}
+              items={[
+                { value: 'all', label: 'All', count: items.length },
+                { value: 'unread', label: 'Unread', count: unreadCount },
+              ]}
+            />
           </div>
 
           {!supabaseIsConfigured ? (
@@ -253,7 +256,9 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
               description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local."
             />
           ) : isLoading ? (
-            <EmptyState title="Loading notifications…" description="Fetching your recent activity." />
+            <div style={{ display: 'grid', gap: 12 }}>
+              <Skeleton variant="row" count={3} />
+            </div>
           ) : visibleItems.length === 0 ? (
             <EmptyState
               title={filter === 'unread' ? 'You are all caught up' : 'No notifications yet'}
@@ -265,20 +270,26 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
             />
           ) : (
             <div style={{ display: 'grid', gap: 12 }}>
+              <AnimatePresence initial={false}>
               {visibleItems.map((item) => {
                 const badge = KIND_LABELS[item.kind] ?? KIND_LABELS.system
                 const href = safeInternalHref(item.href)
                 const isBusy = busyId === item.id
 
                 return (
-                  <article
+                  <motion.article
                     key={item.id}
-                    className="card"
+                    layout
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: -20, transition: { duration: DURATION.fast } }}
+                    transition={{ duration: DURATION.med, ease: EASE_SMOOTH }}
+                    className="nw-card"
                     style={{
                       display: 'grid',
                       gap: 10,
-                      borderColor: item.is_read ? 'var(--border)' : 'var(--wave-border)',
-                      background: item.is_read ? 'var(--bg-surface)' : 'var(--wave-soft)',
+                      borderColor: item.is_read ? 'var(--border)' : 'var(--border-accent)',
+                      background: item.is_read ? 'var(--bg-surface)' : 'var(--accent-soft)',
                     }}
                   >
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -325,9 +336,10 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
                         Remove
                       </button>
                     </div>
-                  </article>
+                  </motion.article>
                 )
               })}
+              </AnimatePresence>
             </div>
           )}
         </div>

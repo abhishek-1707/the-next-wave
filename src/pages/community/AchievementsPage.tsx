@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { StaggerGroup, StaggerItem } from '../../components/motion/MotionPrimitives'
+import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
 import {
   fetchPublicAchievements,
   fetchPublicProfiles,
@@ -16,6 +20,7 @@ import { supabaseIsConfigured } from '../../lib/supabase'
 export default function AchievementsPage() {
   const [achievements, setAchievements] = useState<PublicAchievement[]>([])
   const [profiles, setProfiles] = useState<PublicProfile[]>([])
+  const [filterMode, setFilterMode] = useState<'all' | 'with_proof'>('all')
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
 
@@ -43,6 +48,14 @@ export default function AchievementsPage() {
   }, [])
 
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
+  const withProofCount = useMemo(
+    () => achievements.filter((item) => isSafeHttpUrl(item.evidence_url)).length,
+    [achievements],
+  )
+  const visible = useMemo(
+    () => (filterMode === 'with_proof' ? achievements.filter((item) => isSafeHttpUrl(item.evidence_url)) : achievements),
+    [achievements, filterMode],
+  )
 
   return (
     <section className="page-shell wrap">
@@ -50,9 +63,9 @@ export default function AchievementsPage() {
         eyebrow="Community milestones"
         title="Celebrate real progress."
         description="Awards, certificates, hackathon finishes, and project milestones shared by members. Evidence links stay transparent — Next Wave only marks credentials verified when reviewed."
-        tone="amber"
         stats={[
           { value: isLoading ? '—' : achievements.length, label: 'milestones shared' },
+          { value: isLoading ? '—' : withProofCount, label: 'with proof links' },
           { value: isLoading ? '—' : profiles.length, label: 'builders' },
         ]}
         actions={
@@ -61,6 +74,20 @@ export default function AchievementsPage() {
           </Link>
         }
       />
+
+      {achievements.length > 0 && (
+        <div style={{ marginBottom: 22 }}>
+          <Tabs
+            ariaLabel="Filter achievements"
+            value={filterMode}
+            onChange={setFilterMode}
+            items={[
+              { value: 'all', label: 'All milestones', count: achievements.length },
+              { value: 'with_proof', label: 'With proof link', count: withProofCount },
+            ]}
+          />
+        </div>
+      )}
 
       {!supabaseIsConfigured ? (
         <EmptyState
@@ -71,10 +98,9 @@ export default function AchievementsPage() {
         <EmptyState title="Could not load achievements" description={error} variant="error" />
       ) : isLoading ? (
         <div className="grid-2">
-          <div className="skeleton skeleton-card" />
-          <div className="skeleton skeleton-card" />
+          <Skeleton variant="card" count={2} />
         </div>
-      ) : achievements.length === 0 ? (
+      ) : visible.length === 0 ? (
         <EmptyState
           title="No milestones shared yet"
           description="Add a certificate, competition result, or project milestone to celebrate progress with the community."
@@ -85,32 +111,42 @@ export default function AchievementsPage() {
           }
         />
       ) : (
-        <div className="grid-2">
-          {achievements.map((item) => {
+        <StaggerGroup className="grid-3">
+          {visible.map((item) => {
             const author = profilesById.get(item.user_id)
+            const hasProof = isSafeHttpUrl(item.evidence_url)
             return (
-              <article key={item.id} className="achievement-card">
-                <h3>{item.title}</h3>
-                {item.details && <p>{item.details}</p>}
-                <div className="achievement-meta">
-                  <span>
-                    {author ? (
-                      <>
-                        by <Link to={`/members/${author.slug}`} className="text-link" style={{ fontSize: 12 }}>{author.display_name}</Link>
-                      </>
-                    ) : 'Community member'}
-                    {item.occurred_on ? ` · ${formatCalendarDate(item.occurred_on)}` : ''}
-                  </span>
-                  {isSafeHttpUrl(item.evidence_url) && (
-                    <a href={item.evidence_url} target="_blank" rel="noreferrer" className="text-link" style={{ fontSize: 12 }}>
-                      Proof ↗
-                    </a>
-                  )}
-                </div>
-              </article>
+              <StaggerItem key={item.id}>
+                <article className="nw-card nw-card-interactive" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <Badge tone={hasProof ? 'accent' : 'neutral'}>{hasProof ? 'Proof attached' : 'Self-published'}</Badge>
+                    {item.occurred_on && (
+                      <span className="mono text-muted" style={{ fontSize: 11.5 }}>
+                        {formatCalendarDate(item.occurred_on)}
+                      </span>
+                    )}
+                  </div>
+                  <h3 style={{ margin: 0 }}>{item.title}</h3>
+                  {item.details && <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13.5 }}>{item.details}</p>}
+                  <div className="achievement-meta" style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                    <span>
+                      {author ? (
+                        <>
+                          by <Link to={`/members/${author.slug}`} className="text-link" style={{ fontSize: 12 }}>{author.display_name}</Link>
+                        </>
+                      ) : 'Community member'}
+                    </span>
+                    {hasProof && (
+                      <a href={item.evidence_url!} target="_blank" rel="noreferrer" className="text-link" style={{ fontSize: 12 }}>
+                        View proof ↗
+                      </a>
+                    )}
+                  </div>
+                </article>
+              </StaggerItem>
             )
           })}
-        </div>
+        </StaggerGroup>
       )}
     </section>
   )

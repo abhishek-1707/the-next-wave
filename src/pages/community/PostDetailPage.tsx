@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import Modal from '../../components/ui/Modal'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
   blockUser,
@@ -375,32 +376,38 @@ export default function PostDetailPage({ user }: { user: User | null }) {
         </div>
       </article>
 
-      {reportTarget && (
-        <form className="post-composer" onSubmit={handleReportSubmit}>
-          <h3 style={{ margin: 0 }}>Report content</h3>
-          <div className="form-grid-2">
-            <label className="field-label">
-              Reason
-              <select className="field-select" value={reportReason} onChange={(e) => setReportReason(e.target.value as ReportReason)}>
-                <option value="spam">Spam</option>
-                <option value="harassment">Harassment</option>
-                <option value="plagiarism">Plagiarism / missing credit</option>
-                <option value="unsafe_link">Unsafe link</option>
-                <option value="off_topic">Off topic</option>
-                <option value="other">Other</option>
-              </select>
-            </label>
-            <label className="field-label">
-              Details (optional)
-              <input className="field-input" maxLength={800} value={reportDetails} onChange={(e) => setReportDetails(e.target.value)} placeholder="Brief context for moderators" />
-            </label>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="submit" className="button button-primary button-sm">Submit report</button>
+      <Modal
+        isOpen={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        title="Report content"
+        description="Help moderators keep The Next Wave safe and constructive."
+        footer={(
+          <>
             <button type="button" className="button button-ghost button-sm" onClick={() => setReportTarget(null)}>Cancel</button>
-          </div>
+            <button type="submit" form="report-content-form" className="button button-primary button-sm" disabled={busyKey === 'report'}>
+              {busyKey === 'report' ? 'Submitting…' : 'Submit report'}
+            </button>
+          </>
+        )}
+      >
+        <form id="report-content-form" onSubmit={handleReportSubmit} style={{ display: 'grid', gap: 14 }}>
+          <label className="field-label">
+            Reason
+            <select className="field-select" value={reportReason} onChange={(e) => setReportReason(e.target.value as ReportReason)}>
+              <option value="spam">Spam</option>
+              <option value="harassment">Harassment</option>
+              <option value="plagiarism">Plagiarism / missing credit</option>
+              <option value="unsafe_link">Unsafe link</option>
+              <option value="off_topic">Off topic</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label className="field-label">
+            Details (optional)
+            <textarea className="field-textarea" rows={3} maxLength={800} value={reportDetails} onChange={(e) => setReportDetails(e.target.value)} placeholder="Brief context for moderators" />
+          </label>
         </form>
-      )}
+      </Modal>
 
       {/* New comment */}
       <div className="detail-section">

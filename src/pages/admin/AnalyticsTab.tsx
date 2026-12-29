@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import EmptyState from '../../components/ui/EmptyState'
+import Skeleton from '../../components/ui/Skeleton'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabase, supabaseIsConfigured } from '../../lib/supabase'
 
@@ -118,18 +118,19 @@ export default function AnalyticsTab() {
   }, [refreshTick])
 
   const cards = [
-    { label: 'Published profiles', value: kpis.publishedProfiles, hint: '30d target: 15+ · 90d: 70+' },
-    { label: 'Verified members', value: kpis.verifiedProfiles, hint: '30d target: 5 · 90d: 25+' },
-    { label: 'Published projects', value: kpis.publishedProjects, hint: `${kpis.activeProjects} recruiting or building` },
-    { label: 'Community posts', value: kpis.publishedPosts, hint: `${kpis.publishedComments} published comments` },
-    { label: 'Join requests', value: kpis.joinRequestsTotal, hint: `${kpis.joinRequestsAccepted} accepted` },
-    { label: 'Event RSVPs', value: kpis.eventRsvps, hint: 'Interested + Going combined' },
-    { label: 'Learning items tracked', value: kpis.learningItemsTracked, hint: 'Saved, in progress & done' },
+    { label: 'Published profiles', value: kpis.publishedProfiles, hint: '30d target: 15+ · 90d: 70+', target: 15 },
+    { label: 'Verified members', value: kpis.verifiedProfiles, hint: '30d target: 5 · 90d: 25+', target: 5 },
+    { label: 'Published projects', value: kpis.publishedProjects, hint: `${kpis.activeProjects} recruiting or building`, target: 10 },
+    { label: 'Community posts', value: kpis.publishedPosts, hint: `${kpis.publishedComments} published comments`, target: 25 },
+    { label: 'Join requests', value: kpis.joinRequestsTotal, hint: `${kpis.joinRequestsAccepted} accepted`, target: 10 },
+    { label: 'Event RSVPs', value: kpis.eventRsvps, hint: 'Interested + Going combined', target: 30 },
+    { label: 'Learning items tracked', value: kpis.learningItemsTracked, hint: 'Saved, in progress & done', target: 20 },
     {
       label: 'Open reports',
       value: kpis.openReports,
       hint: kpis.staleOpenReports > 0 ? `${kpis.staleOpenReports} older than 48h` : '0 older than 48h',
       alert: kpis.staleOpenReports > 0,
+      target: 0,
     },
   ]
 
@@ -156,26 +157,40 @@ export default function AnalyticsTab() {
       {error && <p className="alert alert-error" role="alert">{error}</p>}
 
       {loading ? (
-        <EmptyState title="Calculating community KPIs…" description="Fetching live aggregate counts from Supabase." />
+        <div className="grid-4">
+          <Skeleton variant="row" count={8} />
+        </div>
       ) : (
         <div className="grid-4">
-          {cards.map((card) => (
-            <article
-              key={card.label}
-              className="card"
-              style={{
-                display: 'grid',
-                gap: 6,
-                borderColor: card.alert ? 'var(--accent-terracotta)' : undefined,
-              }}
-            >
-              <span className="text-muted" style={{ fontSize: 12 }}>{card.label}</span>
-              <strong style={{ fontSize: 30, lineHeight: 1.1 }}>{card.value}</strong>
-              <span className={card.alert ? '' : 'text-secondary'} style={{ fontSize: 12, color: card.alert ? 'var(--accent-terracotta)' : undefined }}>
-                {card.hint}
-              </span>
-            </article>
-          ))}
+          {cards.map((card) => {
+            const pct = card.target > 0 ? Math.min(100, Math.round((card.value / card.target) * 100)) : 0
+            return (
+              <article
+                key={card.label}
+                className="nw-card"
+                style={{
+                  display: 'grid',
+                  gap: 8,
+                  borderColor: card.alert ? 'var(--status-danger-border)' : undefined,
+                }}
+              >
+                <span className="mono text-muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {card.label}
+                </span>
+                <strong style={{ fontFamily: 'var(--font-display)', fontSize: 32, lineHeight: 1.05, color: card.alert ? 'var(--status-danger)' : 'var(--text-primary)' }}>
+                  {card.value}
+                </strong>
+                {card.target > 0 && (
+                  <div className="progress-track" aria-hidden="true">
+                    <i style={{ width: `${pct}%` }} />
+                  </div>
+                )}
+                <span className="text-secondary" style={{ fontSize: 12, color: card.alert ? 'var(--status-danger)' : undefined }}>
+                  {card.hint}
+                </span>
+              </article>
+            )
+          })}
         </div>
       )}
 

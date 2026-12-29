@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
+import { useToast } from '../../components/ui/Toast'
 import {
   fetchMyOpportunityBookmarks,
   fetchOpenOpportunities,
@@ -41,6 +44,7 @@ function formatMode(value: WorkMode): string {
 }
 
 export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
+  const { pushToast } = useToast()
   const [items, setItems] = useState<OpportunityRow[]>([])
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set())
   const [typeFilter, setTypeFilter] = useState<'all' | 'saved' | OpportunityType>('all')
@@ -115,6 +119,7 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
         else next.add(item.id)
         return next
       })
+      pushToast(isSaved ? 'Removed from saved' : 'Opportunity saved', 'success')
     } catch (caught) {
       setError(getBackendErrorMessage(caught, 'Could not update bookmark.'))
     } finally {
@@ -142,29 +147,27 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
 
-      <div className="filter-bar" style={{ justifyContent: 'space-between', marginBottom: 22 }}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {TYPE_FILTERS.map((f) => {
-            if (f.value === 'saved' && !user) return null
-            return (
-              <button
-                key={f.value}
-                type="button"
-                className={`filter-chip ${typeFilter === f.value ? 'active' : ''}`}
-                onClick={() => setTypeFilter(f.value)}
-              >
-                {f.label}{f.value === 'saved' ? ` (${bookmarks.size})` : ''}
-              </button>
-            )
-          })}
-        </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+        <Tabs
+          ariaLabel="Filter opportunities by type"
+          value={typeFilter}
+          onChange={setTypeFilter}
+          items={TYPE_FILTERS
+            .filter((f) => f.value !== 'saved' || Boolean(user))
+            .map((f) => ({
+              value: f.value,
+              label: f.label,
+              count: f.value === 'saved' ? bookmarks.size : undefined,
+            }))}
+        />
         <input
           type="search"
+          className="search-input"
           aria-label="Search opportunities by role, organization, or topic"
           placeholder="Search roles, orgs, topics…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ maxWidth: 260 }}
+          style={{ maxWidth: 280 }}
         />
       </div>
 
@@ -175,9 +178,7 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
         />
       ) : isLoading ? (
         <div className="grid-3">
-          <div className="skeleton skeleton-card" />
-          <div className="skeleton skeleton-card" />
-          <div className="skeleton skeleton-card" />
+          <Skeleton variant="card" count={3} />
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState

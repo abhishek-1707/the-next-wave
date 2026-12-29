@@ -9,7 +9,6 @@ export default function NotFoundPage() {
         eyebrow="Error 404"
         title="Page not found."
         description="The link you followed may have moved or no longer exists. Use global search (Ctrl+K) or jump back into one of our community spaces."
-        tone="amber"
       />
       <EmptyState
         title="Let’s get you back on track"

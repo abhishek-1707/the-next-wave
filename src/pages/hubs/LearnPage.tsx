@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
+import { StaggerGroup, StaggerItem } from '../../components/motion/MotionPrimitives'
+import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
+import { useToast } from '../../components/ui/Toast'
 import { isSafeHttpUrl } from '../../lib/format'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import {
@@ -21,6 +26,7 @@ const PROGRESS_OPTIONS: { value: LearningProgressStatus; label: string }[] = [
 ]
 
 export default function LearnPage({ user }: { user: User | null }) {
+  const { pushToast } = useToast()
   const [resources, setResources] = useState<PublicLearningResource[]>([])
   const [progress, setProgress] = useState<Map<string, LearningProgressStatus>>(new Map())
   const [topicFilter, setTopicFilter] = useState('All')
@@ -69,6 +75,7 @@ export default function LearnPage({ user }: { user: User | null }) {
 
   const featured = resources.find((r) => r.is_featured)
   const doneCount = [...progress.values()].filter((s) => s === 'done').length
+  const pct = resources.length > 0 ? Math.round((doneCount / resources.length) * 100) : 0
 
   async function toggleProgress(resourceId: string, nextStatus: LearningProgressStatus) {
     if (!user) return
@@ -83,8 +90,11 @@ export default function LearnPage({ user }: { user: User | null }) {
       if (target === null) updated.delete(resourceId)
       else updated.set(resourceId, target)
       setProgress(updated)
+      pushToast(target ? `Marked as ${target.replace('_', ' ')}` : 'Progress cleared', 'success')
     } catch (caught) {
-      setError(getBackendErrorMessage(caught, 'Could not save your progress right now.'))
+      const msg = getBackendErrorMessage(caught, 'Could not save your progress right now.')
+      setError(msg)
+      pushToast(msg, 'error')
     } finally {
       setBusyId(null)
     }
@@ -96,11 +106,10 @@ export default function LearnPage({ user }: { user: User | null }) {
         eyebrow="Learning hub"
         title="Curated paths for real building."
         description="High-signal free resources, roadmaps, and DSA practice curated so members can learn the basics fast and start shipping real projects."
-        tone="green"
         stats={[
           { value: isLoading ? '—' : resources.length, label: 'curated guides' },
           { value: isLoading ? '—' : Math.max(0, topics.length - 1), label: 'topics' },
-          ...(user ? [{ value: `${doneCount}/${resources.length}`, label: 'completed' }] : [{ value: 'Free', label: 'open access' }]),
+          ...(user ? [{ value: `${pct}%`, label: 'completed' }] : [{ value: 'Free', label: 'open access' }]),
         ]}
         actions={
           <Link to="/projects" className="button button-secondary button-sm">
@@ -118,21 +127,16 @@ export default function LearnPage({ user }: { user: User | null }) {
         />
       ) : isLoading ? (
         <div className="grid-3">
-          <div className="skeleton skeleton-card" />
-          <div className="skeleton skeleton-card" />
-          <div className="skeleton skeleton-card" />
+          <Skeleton variant="card" count={3} />
         </div>
       ) : (
         <>
           {featured && isSafeHttpUrl(featured.url) && (
-            <div
-              className="collab-banner"
-              style={{ marginBottom: 32, gridTemplateColumns: '1fr auto', alignItems: 'center' }}
-            >
-              <div>
-                <span className="tag tag-amber" style={{ marginBottom: 12 }}>Featured DSA roadmap</span>
-                <h2>{featured.title}</h2>
-                <p style={{ marginBottom: 0 }}>{featured.description}</p>
+            <div className="nw-card nw-card-spotlight" style={{ marginBottom: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 18 }}>
+              <div style={{ maxWidth: '64ch' }}>
+                <Badge tone="accent">Featured DSA roadmap</Badge>
+                <h2 style={{ margin: '12px 0 8px' }}>{featured.title}</h2>
+                <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{featured.description}</p>
               </div>
               <a href={featured.url} target="_blank" rel="noreferrer" className="button button-primary">
                 Open DSA sheet ↗
@@ -140,18 +144,26 @@ export default function LearnPage({ user }: { user: User | null }) {
             </div>
           )}
 
+          {user && resources.length > 0 && (
+            <div className="nw-card" style={{ marginBottom: 24, display: 'grid', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+                <strong>Your learning progress</strong>
+                <span className="mono text-muted">{doneCount} / {resources.length} completed ({pct}%)</span>
+              </div>
+              <div className="progress-track">
+                <i style={{ width: `${pct}%`, transition: 'width 0.3s ease' }} />
+              </div>
+            </div>
+          )}
+
           {topics.length > 1 && (
-            <div className="chip-bar" role="group" aria-label="Filter learning resources by topic" style={{ marginBottom: 22 }}>
-              {topics.map((topic) => (
-                <button
-                  key={topic}
-                  type="button"
-                  className={`filter-chip ${topicFilter === topic ? 'active' : ''}`}
-                  onClick={() => setTopicFilter(topic)}
-                >
-                  {topic}
-                </button>
-              ))}
+            <div style={{ marginBottom: 22 }}>
+              <Tabs
+                ariaLabel="Filter learning resources by topic"
+                value={topicFilter}
+                onChange={setTopicFilter}
+                items={topics.map((topic) => ({ value: topic, label: topic }))}
+              />
             </div>
           )}
 
@@ -161,48 +173,51 @@ export default function LearnPage({ user }: { user: User | null }) {
               description="Try selecting a different topic filter or check back soon as new curated guides are added."
             />
           ) : (
-            <div className="grid-3">
+            <StaggerGroup className="grid-3">
               {visible.map((resource) => {
                 const myStatus = progress.get(resource.id)
                 const isBusy = busyId === resource.id
 
                 return (
-                  <article key={resource.id} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div className="tag-list">
-                      <span className="tag tag-cyan">{resource.topic}</span>
-                      <span className="tag">{resource.level}</span>
-                    </div>
-                    <h3>{resource.title}</h3>
-                    <p>{resource.description}</p>
-
-                    {user && (
-                      <div className="chip-bar" role="group" aria-label={`Track progress for ${resource.title}`} style={{ marginTop: 4 }}>
-                        {PROGRESS_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            disabled={isBusy}
-                            aria-pressed={myStatus === opt.value}
-                            className={`filter-chip ${myStatus === opt.value ? 'active' : ''}`}
-                            onClick={() => { void toggleProgress(resource.id, opt.value) }}
-                          >
-                            {myStatus === opt.value ? `✓ ${opt.label}` : opt.label}
-                          </button>
-                        ))}
+                  <StaggerItem key={resource.id}>
+                    <article className="nw-card nw-card-interactive" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div className="tag-list">
+                        <Badge tone="accent">{resource.topic}</Badge>
+                        <Badge>{resource.level}</Badge>
+                        {myStatus === 'done' && <Badge tone="ok">✓ Done</Badge>}
                       </div>
-                    )}
+                      <h3 style={{ margin: 0 }}>{resource.title}</h3>
+                      <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13.5 }}>{resource.description}</p>
 
-                    <div style={{ marginTop: 'auto', paddingTop: 10 }}>
-                      {isSafeHttpUrl(resource.url) && (
-                        <a href={resource.url} target="_blank" rel="noreferrer" className="text-link">
-                          Open resource ↗
-                        </a>
+                      {user && (
+                        <div className="chip-bar" role="group" aria-label={`Track progress for ${resource.title}`} style={{ marginTop: 4 }}>
+                          {PROGRESS_OPTIONS.map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              disabled={isBusy}
+                              aria-pressed={myStatus === opt.value}
+                              className={`filter-chip ${myStatus === opt.value ? 'active' : ''}`}
+                              onClick={() => { void toggleProgress(resource.id, opt.value) }}
+                            >
+                              {myStatus === opt.value ? `✓ ${opt.label}` : opt.label}
+                            </button>
+                          ))}
+                        </div>
                       )}
-                    </div>
-                  </article>
+
+                      <div style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                        {isSafeHttpUrl(resource.url) && (
+                          <a href={resource.url} target="_blank" rel="noreferrer" className="text-link">
+                            Open resource ↗
+                          </a>
+                        )}
+                      </div>
+                    </article>
+                  </StaggerItem>
                 )
               })}
-            </div>
+            </StaggerGroup>
           )}
         </>
       )}

@@ -95,23 +95,23 @@ test('mobile navigation drawer opens and closes cleanly', async ({ page, isMobil
 test('community and learn pages show interactive filter controls', async ({ page }) => {
   await page.goto('/learn', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByRole('button', { name: /^All$/i })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^All$/i })).toBeVisible({ timeout: 10_000 })
 
   await page.goto('/community', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 10_000 })
   await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible()
 })
 
-test('light and dark theme toggle switches data-theme cleanly', async ({ page, isMobile }) => {
+test('dark-default theme toggle switches data-theme cleanly', async ({ page, isMobile }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const html = page.locator('html')
-  await expect(html).toHaveAttribute('data-theme', 'light')
+  await expect(html).toHaveAttribute('data-theme', 'dark')
 
   if (isMobile || (page.viewportSize()?.width ?? 1280) <= 860) {
     await page.getByRole('button', { name: /toggle navigation menu/i }).click()
   }
-  await page.getByRole('button', { name: /switch to dark theme/i }).first().click()
-  await expect(html).toHaveAttribute('data-theme', 'dark')
   await page.getByRole('button', { name: /switch to light theme/i }).first().click()
   await expect(html).toHaveAttribute('data-theme', 'light')
+  await page.getByRole('button', { name: /switch to dark theme/i }).first().click()
+  await expect(html).toHaveAttribute('data-theme', 'dark')
 })

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import { FileDropzone } from '../../components/ui/FormControls'
 import PageHeader from '../../components/ui/PageHeader'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabase, supabaseIsConfigured } from '../../lib/supabase'
@@ -203,17 +204,17 @@ export default function VerificationPage({ user }: VerificationPageProps) {
                   </select>
                 </label>
 
-                <label className="field-label">
+                <div className="field-label">
                   <span className="field-label-row">
                     <span>Upload private evidence</span>
                     <span className="field-hint">JPEG, PNG, or PDF · max 5 MB</span>
                   </span>
-                  <input
-                    type="file"
+                  <FileDropzone
                     accept="image/jpeg,image/png,application/pdf"
-                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                    file={file}
+                    onSelect={setFile}
                   />
-                </label>
+                </div>
 
                 <label className="field-label">
                   <span className="field-label-row">

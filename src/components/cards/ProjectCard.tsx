@@ -28,7 +28,7 @@ export default function ProjectCard({ project, author, showFullTeam = false }: P
           />
         </Link>
       ) : (
-        <Link to={`/projects/${project.id}`} className="project-placeholder-art">
+        <Link to={`/projects/${project.id}`} className="project-procedural-cover">
           <span>{project.title}</span>
         </Link>
       )}

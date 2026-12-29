@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import type { User } from '@supabase/supabase-js'
 import BrandLogo from './BrandLogo'
 import GlobalSearch from './GlobalSearch'
 import ThemeToggle from '../ui/ThemeToggle'
+import { DURATION, EASE_SMOOTH, SPRING_SNAPPY } from '../motion/presets'
 import { supabase } from '../../lib/supabase'
 import { checkMyRoles, fetchUnreadNotificationCount } from '../../lib/trustAdminApi'
 
@@ -36,6 +38,7 @@ export default function Navbar({ user }: NavbarProps) {
   const [unreadCount, setUnreadCount] = useState(0)
   const menuRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const links = user ? memberLinks : publicLinks
   const userId = user?.id
 
@@ -107,15 +110,34 @@ export default function Navbar({ user }: NavbarProps) {
           </Link>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            {links.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => (isActive ? 'active' : undefined)}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            {links.map((item) => {
+              const isMatch = pathname === item.to || (item.to !== '/' && pathname.startsWith(`${item.to}/`))
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={() => (isMatch ? 'active' : undefined)}
+                  style={{ position: 'relative' }}
+                >
+                  {isMatch && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={SPRING_SNAPPY}
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        borderRadius: 'var(--radius-pill)',
+                        background: 'var(--accent-soft)',
+                        border: '1px solid var(--border-accent)',
+                        zIndex: -1,
+                      }}
+                    />
+                  )}
+                  {item.label}
+                </NavLink>
+              )
+            })}
           </nav>
 
           <div className="topbar-actions">
@@ -141,30 +163,39 @@ export default function Navbar({ user }: NavbarProps) {
                   aria-haspopup="menu"
                 >
                   <span className="account-avatar" aria-hidden="true">{initial}</span>
-                  <span>Account</span>
+                  <span>Account{unreadCount > 0 ? ` · ${unreadCount}` : ''}</span>
                 </button>
-                {menuOpen && (
-                  <div className="account-dropdown" role="menu">
-                    <Link to="/app/home" role="menuitem" onClick={() => setMenuOpen(false)}>Member home</Link>
-                    <Link to="/app/saved" role="menuitem" onClick={() => setMenuOpen(false)}>Saved items</Link>
-                    <Link to="/app/notifications" role="menuitem" onClick={() => setMenuOpen(false)}>
-                      Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
-                    </Link>
-                    <Link to="/app/verification" role="menuitem" onClick={() => setMenuOpen(false)}>Verification</Link>
-                    <Link to="/profile/edit" role="menuitem" onClick={() => setMenuOpen(false)}>Edit profile &amp; projects</Link>
-                    <Link to="/collaborate" role="menuitem" onClick={() => setMenuOpen(false)}>Collaborate</Link>
-                    {canModerate && (
-                      <>
-                        <div className="menu-divider" />
-                        <Link to="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>Admin console</Link>
-                      </>
-                    )}
-                    <div className="menu-divider" />
-                    <button type="button" className="signout-btn" role="menuitem" onClick={() => { void handleSignOut() }}>
-                      Sign out
-                    </button>
-                  </div>
-                )}
+                <AnimatePresence>
+                  {menuOpen && (
+                    <motion.div
+                      className="account-dropdown"
+                      role="menu"
+                      initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                      transition={{ duration: DURATION.fast, ease: EASE_SMOOTH }}
+                    >
+                      <Link to="/app/home" role="menuitem" onClick={() => setMenuOpen(false)}>Member home</Link>
+                      <Link to="/app/saved" role="menuitem" onClick={() => setMenuOpen(false)}>Saved items</Link>
+                      <Link to="/app/notifications" role="menuitem" onClick={() => setMenuOpen(false)}>
+                        Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
+                      </Link>
+                      <Link to="/app/verification" role="menuitem" onClick={() => setMenuOpen(false)}>Verification</Link>
+                      <Link to="/profile/edit" role="menuitem" onClick={() => setMenuOpen(false)}>Edit profile &amp; projects</Link>
+                      <Link to="/collaborate" role="menuitem" onClick={() => setMenuOpen(false)}>Collaborate</Link>
+                      {canModerate && (
+                        <>
+                          <div className="menu-divider" />
+                          <Link to="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>Admin console</Link>
+                        </>
+                      )}
+                      <div className="menu-divider" />
+                      <button type="button" className="signout-btn" role="menuitem" onClick={() => { void handleSignOut() }}>
+                        Sign out
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             ) : (
               <>
@@ -185,77 +216,88 @@ export default function Navbar({ user }: NavbarProps) {
           </button>
         </div>
 
-        <div className={`mobile-drawer ${mobileOpen ? 'open' : ''}`}>
-          <div className="mobile-drawer-links">
-            <button
-              type="button"
-              className="button button-secondary button-sm"
-              style={{ justifyContent: 'flex-start', marginBottom: 6 }}
-              onClick={() => { setMobileOpen(false); setSearchOpen(true) }}
+        <AnimatePresence>
+          {mobileOpen && (
+            <motion.div
+              className="mobile-drawer open"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: DURATION.med, ease: EASE_SMOOTH }}
+              style={{ overflow: 'hidden' }}
             >
-              Search community…
-            </button>
-            {links.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className={({ isActive }) => (isActive ? 'active' : undefined)}
-              >
-                {item.label}
-              </NavLink>
-            ))}
-            {!user && (
-              <NavLink to="/achievements" onClick={() => setMobileOpen(false)}>
-                Achievements
-              </NavLink>
-            )}
-            {user && (
-              <>
-                <NavLink to="/app/saved" onClick={() => setMobileOpen(false)}>
-                  Saved items
-                </NavLink>
-                <NavLink to="/app/notifications" onClick={() => setMobileOpen(false)}>
-                  Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
-                </NavLink>
-                <NavLink to="/app/verification" onClick={() => setMobileOpen(false)}>
-                  Verification
-                </NavLink>
-                {canModerate && (
-                  <NavLink to="/admin" onClick={() => setMobileOpen(false)}>
-                    Admin console
+              <div className="mobile-drawer-links">
+                <button
+                  type="button"
+                  className="button button-secondary button-sm"
+                  style={{ justifyContent: 'flex-start', marginBottom: 6 }}
+                  onClick={() => { setMobileOpen(false); setSearchOpen(true) }}
+                >
+                  Search community…
+                </button>
+                {links.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) => (isActive ? 'active' : undefined)}
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+                {!user && (
+                  <NavLink to="/achievements" onClick={() => setMobileOpen(false)}>
+                    Achievements
                   </NavLink>
                 )}
-              </>
-            )}
-            <NavLink to="/collaborate" onClick={() => setMobileOpen(false)}>
-              Collaborate
-            </NavLink>
-          </div>
+                {user && (
+                  <>
+                    <NavLink to="/app/saved" onClick={() => setMobileOpen(false)}>
+                      Saved items
+                    </NavLink>
+                    <NavLink to="/app/notifications" onClick={() => setMobileOpen(false)}>
+                      Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
+                    </NavLink>
+                    <NavLink to="/app/verification" onClick={() => setMobileOpen(false)}>
+                      Verification
+                    </NavLink>
+                    {canModerate && (
+                      <NavLink to="/admin" onClick={() => setMobileOpen(false)}>
+                        Admin console
+                      </NavLink>
+                    )}
+                  </>
+                )}
+                <NavLink to="/collaborate" onClick={() => setMobileOpen(false)}>
+                  Collaborate
+                </NavLink>
+              </div>
 
-          <div className="mobile-drawer-actions">
-            <ThemeToggle showLabel />
-            {user ? (
-              <>
-                <Link to="/profile/edit" className="button button-primary button-sm" onClick={() => setMobileOpen(false)}>
-                  Edit profile
-                </Link>
-                <button type="button" className="button button-ghost button-sm" onClick={() => { void handleSignOut() }}>
-                  Sign out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link to="/signin" className="button button-ghost button-sm" onClick={() => setMobileOpen(false)}>
-                  Sign in
-                </Link>
-                <Link to="/signup" className="button button-primary button-sm" onClick={() => setMobileOpen(false)}>
-                  Join community
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
+              <div className="mobile-drawer-actions">
+                <ThemeToggle showLabel />
+                {user ? (
+                  <>
+                    <Link to="/profile/edit" className="button button-primary button-sm" onClick={() => setMobileOpen(false)}>
+                      Edit profile
+                    </Link>
+                    <button type="button" className="button button-ghost button-sm" onClick={() => { void handleSignOut() }}>
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/signin" className="button button-ghost button-sm" onClick={() => setMobileOpen(false)}>
+                      Sign in
+                    </Link>
+                    <Link to="/signup" className="button button-primary button-sm" onClick={() => setMobileOpen(false)}>
+                      Join community
+                    </Link>
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <GlobalSearch isOpen={searchOpen} onClose={() => setSearchOpen(false)} />

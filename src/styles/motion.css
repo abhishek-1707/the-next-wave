@@ -1,5 +1,5 @@
 /* ============================================================================
-   Motion, Route Transitions & Theme-Aware Loading Skeletons
+   Motion Utilities, Route Transitions & Theme-Aware Loading Skeletons
    ============================================================================ */
 
 @keyframes nw-rise {
@@ -72,6 +72,15 @@
 
 .skeleton-card {
   height: 260px;
+}
+
+.skeleton-table {
+  height: 280px;
+}
+
+.skeleton-hero {
+  height: 440px;
+  border-radius: var(--radius-xl);
 }
 
 .cv-auto {

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BrandLogo from '../../components/layout/BrandLogo'
+import HeroVisualFallback from '../../components/webgl/HeroVisualFallback'
+import { COMMUNITY } from '../../data'
 import { supabase } from '../../lib/supabase'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 
@@ -146,140 +148,155 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
           : 'Sign in to continue to The Next Wave community.'
 
   return (
-    <section className="auth-page">
-      <div className="auth-card">
-        <div className="auth-card-logo">
-          <Link to="/" aria-label="The Next Wave home">
-            <BrandLogo variant="compact" />
-          </Link>
+    <section className="page-shell" style={{ paddingBlock: 24 }}>
+      <div className="auth-split">
+        <div className="auth-visual-panel">
+          <div style={{ position: 'relative', zIndex: 2 }}>
+            <Link to="/" aria-label="The Next Wave home">
+              <BrandLogo variant="compact" />
+            </Link>
+          </div>
+
+          <div style={{ position: 'relative', minHeight: 210 }}>
+            <HeroVisualFallback />
+          </div>
+
+          <div style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 10 }}>
+            <span className="eyebrow" style={{ margin: 0 }}>{COMMUNITY.tagline}</span>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14, maxWidth: '40ch' }}>
+              Publish your portfolio, join active build teams, RSVP to hackathons, and connect with mentors across engineering and design.
+            </p>
+          </div>
         </div>
 
-        <h1>{heading}</h1>
-        <p className="auth-intro">{intro}</p>
+        <div className="auth-form-panel">
+          <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.2rem)', marginBottom: 8 }}>{heading}</h1>
+          <p className="auth-intro">{intro}</p>
 
-        {supabase ? (
-          <form className="auth-form" onSubmit={submit}>
-            {mode !== 'update-password' && (
-              <label className="field-label">
-                Email address
-                <input
-                  className="field-input"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                />
-              </label>
-            )}
+          {supabase ? (
+            <form className="auth-form" onSubmit={submit}>
+              {mode !== 'update-password' && (
+                <label className="field-label">
+                  Email address
+                  <input
+                    className="field-input"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                  />
+                </label>
+              )}
 
-            {mode !== 'forgot-password' && (
-              <div className="field-label">
-                <div className="field-label-row">
-                  <label htmlFor="auth-password">
-                    {mode === 'update-password' ? 'New password' : 'Password'}
-                  </label>
-                  {mode === 'sign-in' && (
-                    <button type="button" className="auth-link-btn" style={{ fontSize: 12 }} onClick={() => switchMode('forgot-password')}>
-                      Forgot password?
-                    </button>
-                  )}
+              {mode !== 'forgot-password' && (
+                <div className="field-label">
+                  <div className="field-label-row">
+                    <label htmlFor="auth-password">
+                      {mode === 'update-password' ? 'New password' : 'Password'}
+                    </label>
+                    {mode === 'sign-in' && (
+                      <button type="button" className="auth-link-btn" style={{ fontSize: 12 }} onClick={() => switchMode('forgot-password')}>
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="auth-password"
+                    className="field-input"
+                    type="password"
+                    autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="At least 8 characters"
+                  />
                 </div>
-                <input
-                  id="auth-password"
-                  className="field-input"
-                  type="password"
-                  autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
-                />
-              </div>
-            )}
+              )}
 
-            {mode === 'update-password' && (
-              <label className="field-label">
-                Confirm new password
-                <input
-                  className="field-input"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  placeholder="Repeat your new password"
-                />
-              </label>
-            )}
+              {mode === 'update-password' && (
+                <label className="field-label">
+                  Confirm new password
+                  <input
+                    className="field-input"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    placeholder="Repeat your new password"
+                  />
+                </label>
+              )}
 
-            {error && <p className="alert alert-error" role="alert">{error}</p>}
-            {message && <p className="alert alert-success" role="status">{message}</p>}
+              {error && <p className="alert alert-error" role="alert">{error}</p>}
+              {message && <p className="alert alert-success" role="status">{message}</p>}
 
-            {canResendConfirmation && (
-              <button
-                type="button"
-                className="auth-link-btn"
-                disabled={isSubmitting}
-                onClick={() => { void resendConfirmation() }}
-              >
-                Resend confirmation email →
+              {canResendConfirmation && (
+                <button
+                  type="button"
+                  className="auth-link-btn"
+                  disabled={isSubmitting}
+                  onClick={() => { void resendConfirmation() }}
+                >
+                  Resend confirmation email →
+                </button>
+              )}
+
+              <button className="button button-primary" type="submit" disabled={isSubmitting} style={{ width: '100%' }}>
+                {isSubmitting
+                  ? 'Please wait…'
+                  : mode === 'sign-up'
+                    ? 'Create account →'
+                    : mode === 'forgot-password'
+                      ? 'Send reset link →'
+                      : mode === 'update-password'
+                        ? 'Update password →'
+                        : 'Sign in →'}
               </button>
-            )}
+            </form>
+          ) : (
+            <div className="auth-setup-note">
+              <h2>One setup step first</h2>
+              <p style={{ marginBottom: 8 }}>
+                Connect a Supabase project by adding <code>VITE_SUPABASE_URL</code> and{' '}
+                <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to <code>.env.local</code>.
+              </p>
+              <a
+                href="https://supabase.com/docs/guides/getting-started/quickstarts/reactjs"
+                target="_blank"
+                rel="noreferrer"
+                className="text-link"
+                style={{ fontSize: 13 }}
+              >
+                Supabase React setup guide ↗
+              </a>
+            </div>
+          )}
 
-            <button className="button button-primary" type="submit" disabled={isSubmitting} style={{ width: '100%' }}>
-              {isSubmitting
-                ? 'Please wait…'
-                : mode === 'sign-up'
-                  ? 'Create account →'
-                  : mode === 'forgot-password'
-                    ? 'Send reset link →'
-                    : mode === 'update-password'
-                      ? 'Update password →'
-                      : 'Sign in →'}
-            </button>
-          </form>
-        ) : (
-          <div className="auth-setup-note">
-            <h2>One setup step first</h2>
-            <p style={{ marginBottom: 8 }}>
-              Connect a Supabase project by adding <code>VITE_SUPABASE_URL</code> and{' '}
-              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to <code>.env.local</code>.
+          {supabase && mode !== 'update-password' && (
+            <p className="auth-switch">
+              {mode === 'sign-in' ? (
+                <>
+                  New to The Next Wave?{' '}
+                  <button type="button" className="auth-link-btn" onClick={() => switchMode('sign-up')}>
+                    Create an account
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{' '}
+                  <button type="button" className="auth-link-btn" onClick={() => switchMode('sign-in')}>
+                    Sign in
+                  </button>
+                </>
+              )}
             </p>
-            <a
-              href="https://supabase.com/docs/guides/getting-started/quickstarts/reactjs"
-              target="_blank"
-              rel="noreferrer"
-              className="text-link"
-              style={{ fontSize: 13 }}
-            >
-              Supabase React setup guide ↗
-            </a>
-          </div>
-        )}
-
-        {supabase && mode !== 'update-password' && (
-          <p className="auth-switch">
-            {mode === 'sign-in' ? (
-              <>
-                New to The Next Wave?{' '}
-                <button type="button" className="auth-link-btn" onClick={() => switchMode('sign-up')}>
-                  Create an account
-                </button>
-              </>
-            ) : (
-              <>
-                Already have an account?{' '}
-                <button type="button" className="auth-link-btn" onClick={() => switchMode('sign-in')}>
-                  Sign in
-                </button>
-              </>
-            )}
-          </p>
-        )}
+          )}
+        </div>
       </div>
     </section>
   )

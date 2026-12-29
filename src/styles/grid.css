@@ -1,0 +1,93 @@
+/* ============================================================================
+   12-Column Desktop / 8-Column Tablet / 4-Column Mobile Grid System
+   ============================================================================ */
+
+.nw-container,
+.wrap {
+  width: min(var(--wrap-width), calc(100% - clamp(28px, 5vw, 64px)));
+  margin-inline: auto;
+}
+
+.nw-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+
+.nw-grid-tight {
+  gap: var(--space-4);
+}
+
+.nw-grid-loose {
+  gap: var(--space-6);
+}
+
+/* Desktop 12-column spans */
+.nw-col-1  { grid-column: span 1 / span 1; }
+.nw-col-2  { grid-column: span 2 / span 2; }
+.nw-col-3  { grid-column: span 3 / span 3; }
+.nw-col-4  { grid-column: span 4 / span 4; }
+.nw-col-5  { grid-column: span 5 / span 5; }
+.nw-col-6  { grid-column: span 6 / span 6; }
+.nw-col-7  { grid-column: span 7 / span 7; }
+.nw-col-8  { grid-column: span 8 / span 8; }
+.nw-col-9  { grid-column: span 9 / span 9; }
+.nw-col-10 { grid-column: span 10 / span 10; }
+.nw-col-11 { grid-column: span 11 / span 11; }
+.nw-col-12 { grid-column: span 12 / span 12; }
+
+/* Laptop compact gutter */
+@media (max-width: 1279px) {
+  :root {
+    --gutter: 20px;
+  }
+}
+
+/* Tablet: 8-column grid */
+@media (max-width: 1023px) {
+  :root {
+    --gutter: 18px;
+  }
+
+  .nw-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .nw-col-3,
+  .nw-col-4,
+  .nw-col-5,
+  .nw-col-6 {
+    grid-column: span 4 / span 4;
+  }
+
+  .nw-col-7,
+  .nw-col-8,
+  .nw-col-9,
+  .nw-col-10,
+  .nw-col-11,
+  .nw-col-12 {
+    grid-column: span 8 / span 8;
+  }
+
+  .nw-md-col-2 { grid-column: span 2 / span 2; }
+  .nw-md-col-4 { grid-column: span 4 / span 4; }
+  .nw-md-col-8 { grid-column: span 8 / span 8; }
+}
+
+/* Mobile: 4-column grid */
+@media (max-width: 639px) {
+  :root {
+    --gutter: 14px;
+  }
+
+  .nw-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  [class*='nw-col-'],
+  [class*='nw-md-col-'] {
+    grid-column: span 4 / span 4;
+  }
+
+  .nw-sm-col-2 { grid-column: span 2 / span 2; }
+}

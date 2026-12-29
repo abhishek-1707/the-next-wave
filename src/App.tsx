@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { MotionConfig } from 'motion/react'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import type { User } from '@supabase/supabase-js'
@@ -7,6 +8,7 @@ import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import EmptyState from './components/ui/EmptyState'
+import { ToastProvider } from './components/ui/Toast'
 import HomePage from './pages/public/HomePage'
 import { supabase } from './lib/supabase'
 
@@ -101,51 +103,52 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">Skip to content</a>
       <ScrollAndLegacyRedirect />
       <Navbar user={user} />
-      <main className="app-main">
+      <main id="main-content" className="app-main">
         <div key={location.pathname} className="route-stage">
           <ErrorBoundary>
             <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/members" element={<MembersPage />} />
-              <Route path="/members/:slug" element={<ProfilePage user={user} />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/projects/:id" element={<ProjectDetailPage user={user} />} />
-              <Route path="/achievements" element={<AchievementsPage />} />
-              <Route path="/community" element={<CommunityPage user={user} />} />
-              <Route path="/community/posts/:id" element={<PostDetailPage user={user} />} />
-              <Route path="/community/:slug" element={<CommunityPage user={user} />} />
-              <Route path="/events" element={<EventsPage user={user} />} />
-              <Route path="/event" element={<Navigate to="/events" replace />} />
-              <Route path="/learn" element={<LearnPage user={user} />} />
-              <Route path="/mentorship" element={<MentorshipPage user={user} />} />
-              <Route path="/opportunities" element={<OpportunitiesPage user={user} />} />
-              <Route path="/organizations" element={<OrganizationsPage user={user} />} />
-              <Route path="/organizations/:slug" element={<OrganizationsPage user={user} />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/collaborate" element={<CollaboratePage />} />
-              <Route path="/guidelines" element={<GuidelinesPage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/terms" element={<TermsPage />} />
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/members" element={<MembersPage />} />
+                <Route path="/members/:slug" element={<ProfilePage user={user} />} />
+                <Route path="/projects" element={<ProjectsPage />} />
+                <Route path="/projects/:id" element={<ProjectDetailPage user={user} />} />
+                <Route path="/achievements" element={<AchievementsPage />} />
+                <Route path="/community" element={<CommunityPage user={user} />} />
+                <Route path="/community/posts/:id" element={<PostDetailPage user={user} />} />
+                <Route path="/community/:slug" element={<CommunityPage user={user} />} />
+                <Route path="/events" element={<EventsPage user={user} />} />
+                <Route path="/event" element={<Navigate to="/events" replace />} />
+                <Route path="/learn" element={<LearnPage user={user} />} />
+                <Route path="/mentorship" element={<MentorshipPage user={user} />} />
+                <Route path="/opportunities" element={<OpportunitiesPage user={user} />} />
+                <Route path="/organizations" element={<OrganizationsPage user={user} />} />
+                <Route path="/organizations/:slug" element={<OrganizationsPage user={user} />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/collaborate" element={<CollaboratePage />} />
+                <Route path="/guidelines" element={<GuidelinesPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
 
-              <Route path="/signin" element={<AuthPanel key="sign-in" initialMode="sign-in" />} />
-              <Route path="/signup" element={<AuthPanel key="sign-up" initialMode="sign-up" />} />
-              <Route path="/reset-password" element={<AuthPanel key="update-password" initialMode="update-password" />} />
+                <Route path="/signin" element={<AuthPanel key="sign-in" initialMode="sign-in" />} />
+                <Route path="/signup" element={<AuthPanel key="sign-up" initialMode="sign-up" />} />
+                <Route path="/reset-password" element={<AuthPanel key="update-password" initialMode="update-password" />} />
 
-              <Route path="/app/home" element={<AppHomePage user={user} />} />
-              <Route path="/app/saved" element={<SavedItemsPage user={user} />} />
-              <Route path="/app/notifications" element={<NotificationsPage user={user} />} />
-              <Route path="/app/verification" element={<VerificationPage user={user} />} />
-              <Route path="/admin" element={<AdminPage user={user} />} />
-              <Route path="/dashboard" element={<Navigate to="/app/home" replace />} />
-              <Route path="/profile/edit" element={<PortfolioBuilder user={user} />} />
-              <Route path="/portfolio-builder" element={<Navigate to="/profile/edit" replace />} />
-              <Route path="/search" element={<Navigate to="/members" replace />} />
+                <Route path="/app/home" element={<AppHomePage user={user} />} />
+                <Route path="/app/saved" element={<SavedItemsPage user={user} />} />
+                <Route path="/app/notifications" element={<NotificationsPage user={user} />} />
+                <Route path="/app/verification" element={<VerificationPage user={user} />} />
+                <Route path="/admin" element={<AdminPage user={user} />} />
+                <Route path="/dashboard" element={<Navigate to="/app/home" replace />} />
+                <Route path="/profile/edit" element={<PortfolioBuilder user={user} />} />
+                <Route path="/portfolio-builder" element={<Navigate to="/profile/edit" replace />} />
+                <Route path="/search" element={<Navigate to="/members" replace />} />
 
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
             </Suspense>
           </ErrorBoundary>
         </div>
@@ -188,10 +191,14 @@ export default function App() {
   }, [])
 
   return (
-    <BrowserRouter>
-      <AppRoutes user={user} isRecovery={isRecovery} />
-      <Analytics />
-      <SpeedInsights />
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <ToastProvider>
+        <BrowserRouter>
+          <AppRoutes user={user} isRecovery={isRecovery} />
+          <Analytics />
+          <SpeedInsights />
+        </BrowserRouter>
+      </ToastProvider>
+    </MotionConfig>
   )
 }
