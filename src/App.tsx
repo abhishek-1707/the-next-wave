@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import type { User } from '@supabase/supabase-js'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
@@ -182,6 +184,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <AppRoutes user={user} isRecovery={isRecovery} />
+      <Analytics />
+      <SpeedInsights />
     </BrowserRouter>
   )
 }

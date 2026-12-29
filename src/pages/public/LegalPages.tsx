@@ -86,7 +86,7 @@ export function PrivacyPage() {
           <h2>Third-party services we rely on</h2>
           <ul>
             <li><strong>Supabase:</strong> Authentication, PostgreSQL database, and file storage.</li>
-            <li><strong>Vercel:</strong> Website hosting and standard edge request logs.</li>
+            <li><strong>Vercel:</strong> Website hosting, edge request logs, and cookieless Web Analytics / Speed Insights.</li>
             <li><strong>Google Fonts:</strong> Serves the Inter and Space Grotesk typography.</li>
           </ul>
         </div>
