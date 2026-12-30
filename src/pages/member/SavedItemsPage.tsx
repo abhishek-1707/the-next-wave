@@ -240,14 +240,20 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
 
       {isLoading ? (
-        <div style={{ display: 'grid', gap: 12 }}>
-          <Skeleton variant="row" count={3} />
-        </div>
+        activeTab === 'posts' ? (
+          <div style={{ display: 'grid', gap: 12 }}>
+            <Skeleton variant="row" count={3} />
+          </div>
+        ) : (
+          <div className="grid-2">
+            <Skeleton variant="card" count={2} />
+          </div>
+        )
       ) : activeTab === 'posts' ? (
         savedPosts.length > 0 ? (
           <div style={{ display: 'grid', gap: 14 }}>
             {savedPosts.map((post) => (
-              <article key={post.id} className="card" style={{ display: 'grid', gap: 10 }}>
+              <article key={post.id} data-glass="" className="card" style={{ display: 'grid', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                   <span className={getPostTypeClass(post.post_type)}>{getPostTypeLabel(post.post_type)}</span>
                   <span className="text-secondary" style={{ fontSize: 12 }}>
@@ -287,7 +293,7 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
         savedOpportunities.length > 0 ? (
           <div className="grid-2">
             {savedOpportunities.map((opp) => (
-              <article key={opp.id} className="card" style={{ display: 'grid', gap: 10 }}>
+              <article key={opp.id} data-glass="" className="card" style={{ display: 'grid', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                   <span className="tag tag-cyan">{opp.opportunity_type.replace('_', ' ')}</span>
                   <span className="text-secondary" style={{ fontSize: 12 }}>{opp.work_mode}</span>
@@ -331,7 +337,7 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
         learningItems.length > 0 ? (
           <div className="grid-2">
             {learningItems.map(({ resource, status }) => (
-              <article key={resource.id} className="card" style={{ display: 'grid', gap: 10 }}>
+              <article key={resource.id} data-glass="" className="card" style={{ display: 'grid', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                   <span className="tag tag-amber">{resource.topic}</span>
                   <span className="text-secondary" style={{ fontSize: 12 }}>{resource.level}</span>
@@ -373,7 +379,7 @@ export default function SavedItemsPage({ user }: SavedItemsPageProps) {
       ) : rsvpEvents.length > 0 ? (
         <div className="grid-2">
           {rsvpEvents.map(({ event, status }) => (
-            <article key={event.id} className="card" style={{ display: 'grid', gap: 10 }}>
+            <article key={event.id} data-glass="" className="card" style={{ display: 'grid', gap: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                 <span className="tag tag-green">{event.event_type}</span>
                 <span className="text-secondary" style={{ fontSize: 12 }}>{event.format.replace('_', ' ')}</span>

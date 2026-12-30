@@ -119,19 +119,35 @@ export default function EventsPage({ user }: { user: User | null }) {
     }
   }
 
-  const featured = events.find((e) => e.is_featured) ?? events[0] ?? null
-  const remaining = featured ? events.filter((e) => e.id !== featured.id) : []
+  const nowMs = Date.now()
+  const isPastEvent = (ev: PublicEvent) => {
+    const ref = ev.start_at ?? ev.registration_deadline
+    if (!ref) return false
+    const t = new Date(ref).getTime()
+    if (Number.isNaN(t)) return false
+    // Keep same-day events in Upcoming/Open until 24h after start_at
+    const graceMs = ev.start_at ? 24 * 60 * 60 * 1000 : 0
+    return t + graceMs < nowMs
+  }
+  const upcomingEvents = events.filter((e) => !isPastEvent(e))
+  const pastEvents = events.filter(isPastEvent)
+
+  const featured =
+    upcomingEvents.find((e) => e.is_featured) ?? upcomingEvents[0] ?? events.find((e) => e.is_featured) ?? events[0] ?? null
+  const remainingUpcoming = featured ? upcomingEvents.filter((e) => e.id !== featured.id) : upcomingEvents
+  const remainingPast = featured ? pastEvents.filter((e) => e.id !== featured.id) : pastEvents
 
   return (
     <section className="page-shell wrap">
-      <div className="editorial-flow">
+      <div className="editorial-subflow">
         <PageHeader
           eyebrow="Events & hackathons"
           title="Build together on a deadline."
           description="Join workshops, project-building sessions, and open hackathons. Mark what you’re attending so teammates can find each other."
           variant="compact"
           stats={[
-            { value: isLoading ? '—' : events.length, label: 'live events' },
+            { value: isLoading ? '—' : upcomingEvents.length, label: 'upcoming & open' },
+            ...(pastEvents.length > 0 ? [{ value: pastEvents.length, label: 'past' }] : []),
             { value: '.ics', label: 'calendar export' },
           ]}
           actions={
@@ -149,8 +165,9 @@ export default function EventsPage({ user }: { user: User | null }) {
             description="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local to view events and RSVP."
           />
         ) : isLoading ? (
-          <div style={{ display: 'grid', gap: 14 }}>
-            <Skeleton variant="card" count={2} />
+          <div style={{ display: 'grid', gap: 18 }}>
+            <Skeleton variant="hero" count={1} />
+            <Skeleton variant="row" count={2} />
           </div>
         ) : events.length === 0 ? (
           <EmptyState
@@ -182,18 +199,14 @@ export default function EventsPage({ user }: { user: User | null }) {
                     ) : (
                       <div
                         data-glass=""
-                        data-glass-refract="soft"
-                        className="event-poster-top"
+                        data-glass-tilt=""
+                        className="event-poster-top event-poster-top-featured"
                         style={{
                           height: '100%',
                           minHeight: 240,
                           borderRadius: 'var(--radius-xl)',
                           padding: '32px 28px',
                           border: '1px solid var(--glass-border-highlight)',
-                          background:
-                            'radial-gradient(360px 200px at 84% 16%, rgba(56,189,248,0.22), transparent 72%), var(--glass-surface)',
-                          backdropFilter: 'blur(16px) saturate(145%)',
-                          WebkitBackdropFilter: 'blur(16px) saturate(145%)',
                           boxShadow: 'var(--glass-shadow)',
                         }}
                       >
@@ -284,12 +297,12 @@ export default function EventsPage({ user }: { user: User | null }) {
               )
             })()}
 
-            {/* Open Flowing Schedule Timeline */}
-            {remaining.length > 0 && (
-              <div style={{ maxWidth: 860 }}>
-                <p className="eyebrow" style={{ marginBottom: 22 }}>More on the schedule</p>
+            {/* Upcoming & Ongoing Schedule Timeline */}
+            {remainingUpcoming.length > 0 && (
+              <div style={{ maxWidth: 860, marginTop: 12 }}>
+                <p className="eyebrow" style={{ marginBottom: 22 }}>Upcoming &amp; open sessions</p>
                 <TimelineList
-                  items={remaining.map((event, idx) => {
+                  items={remainingUpcoming.map((event, idx) => {
                     const eventCounts = counts.get(event.id) ?? { interested_count: 0, going_count: 0 }
                     const myStatus = myRsvps.get(event.id)
                     const isBusy = busyId === event.id
@@ -367,6 +380,36 @@ export default function EventsPage({ user }: { user: User | null }) {
                     }
                   })}
                 />
+              </div>
+            )}
+
+            {/* Past Events Archive */}
+            {remainingPast.length > 0 && (
+              <div style={{ maxWidth: 860, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
+                <p className="eyebrow" style={{ marginBottom: 18 }}>Past events</p>
+                <div className="open-row-list">
+                  {remainingPast.map((event) => {
+                    const poster = getPosterLabel(event, 0)
+                    return (
+                      <article key={event.id} className="open-row" style={{ opacity: 0.78 }}>
+                        <div style={{ display: 'grid', gap: 6, maxWidth: '64ch' }}>
+                          <div className="tag-list">
+                            <Badge>Ended</Badge>
+                            <Badge tone="accent">{formatEventType(event.event_type)}</Badge>
+                            <span className="mono text-muted" style={{ fontSize: 12 }}>{poster.eyebrow} · {event.organizer}</span>
+                          </div>
+                          <h3 style={{ margin: 0, fontSize: 19 }}>{event.title}</h3>
+                          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13.5 }}>{event.description}</p>
+                        </div>
+                        {isSafeHttpUrl(event.registration_url) && (
+                          <a href={event.registration_url} target="_blank" rel="noreferrer" className="text-link">
+                            Recap / link ↗
+                          </a>
+                        )}
+                      </article>
+                    )
+                  })}
+                </div>
               </div>
             )}
           </>

@@ -458,7 +458,7 @@ export default function AdminPage({ user }: AdminPageProps) {
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
       <div className="admin-shell">
-        <aside className="admin-sidebar" aria-label="Admin sections">
+        <aside data-glass="" className="admin-sidebar" aria-label="Admin sections">
           {roles.isAdmin && (
             <button
               type="button"

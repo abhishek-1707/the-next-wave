@@ -4,8 +4,11 @@ import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import Modal from '../../components/ui/Modal'
 import PageHeader from '../../components/ui/PageHeader'
+import Pagination from '../../components/ui/Pagination'
 import Skeleton from '../../components/ui/Skeleton'
+import Tabs from '../../components/ui/Tabs'
 import VerificationBadge from '../../components/ui/VerificationBadge'
+import { StaggerGroup, StaggerItem } from '../../components/motion/MotionPrimitives'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
   createOrganization,
@@ -26,8 +29,16 @@ type OrganizationsPageProps = {
   user: User | null
 }
 
+const PAGE_SIZE = 9
+
 function formatOrgType(value: OrganizationType): string {
   return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+function getToneClass(seed: string): string {
+  let hash = 0
+  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) % 5
+  return `avatar-tone-${Math.abs(hash) % 5}`
 }
 
 export default function OrganizationsPage({ user }: OrganizationsPageProps) {
@@ -51,8 +62,31 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
   const [isCreating, setIsCreating] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [dirQuery, setDirQuery] = useState('')
+  const [dirType, setDirType] = useState<'all' | OrganizationType>('all')
+  const [verifiedOnly, setVerifiedOnly] = useState(false)
+  const [page, setPage] = useState(1)
 
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
+
+  useEffect(() => {
+    setPage(1)
+  }, [dirQuery, dirType, verifiedOnly])
+
+  const filteredOrgs = useMemo(() => {
+    const q = dirQuery.trim().toLowerCase()
+    return orgs.filter((org) => {
+      if (dirType !== 'all' && org.org_type !== dirType) return false
+      if (verifiedOnly && !org.is_verified) return false
+      if (!q) return true
+      return `${org.name} ${org.location ?? ''} ${org.description ?? ''}`.toLowerCase().includes(q)
+    })
+  }, [dirQuery, dirType, orgs, verifiedOnly])
+
+  const paginatedOrgs = useMemo(
+    () => filteredOrgs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filteredOrgs, page],
+  )
 
   useEffect(() => {
     if (!supabaseIsConfigured) {
@@ -142,7 +176,17 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
         {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
 
         {isLoading ? (
-          <EmptyState title="Loading organization…" description="Fetching profile, members, and linked opportunities." />
+          <div style={{ display: 'grid', gap: 18 }}>
+            <Skeleton variant="hero" count={1} />
+            <div className="grid-2"><Skeleton variant="card" count={2} /></div>
+          </div>
+        ) : error && !activeOrg ? (
+          <EmptyState
+            variant="error"
+            title="Could not load organization"
+            description={error}
+            action={<Link to="/organizations" className="button button-secondary button-sm" style={{ marginTop: 8 }}>Back to directory →</Link>}
+          />
         ) : !activeOrg ? (
           <EmptyState
             title="Organization not found"
@@ -151,29 +195,37 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
           />
         ) : (
           <div style={{ display: 'grid', gap: 28 }}>
-            <div className="card" style={{ display: 'grid', gap: 14, padding: 28 }}>
-              <div className="tag-list">
-                <span className="tag tag-cyan">{formatOrgType(activeOrg.org_type)}</span>
-                {activeOrg.is_verified ? (
-                  <VerificationBadge level="org_verified" />
-                ) : (
-                  <span className="tag">Unverified</span>
-                )}
+            <div data-glass="" className="nw-grid nw-glass-container nw-glass-container-balanced" style={{ alignItems: 'center', gap: 'clamp(20px, 3vw, 36px)' }}>
+              <div className="nw-col-8" style={{ display: 'grid', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <div className="org-emblem" aria-hidden="true">{activeOrg.name.charAt(0).toUpperCase()}</div>
+                  <div className="tag-list">
+                    <span className="tag tag-cyan">{formatOrgType(activeOrg.org_type)}</span>
+                    {activeOrg.is_verified ? (
+                      <VerificationBadge level="org_verified" />
+                    ) : (
+                      <span className="tag">Unverified</span>
+                    )}
+                  </div>
+                </div>
+                <h1 style={{ margin: 0 }}>{activeOrg.name}</h1>
+                {activeOrg.location && <p className="text-muted" style={{ margin: 0 }}>{activeOrg.location}</p>}
+                {activeOrg.description && <p className="text-secondary" style={{ margin: 0, maxWidth: 720 }}>{activeOrg.description}</p>}
               </div>
-              <h1 style={{ margin: 0 }}>{activeOrg.name}</h1>
-              {activeOrg.location && <p className="text-muted" style={{ margin: 0 }}>{activeOrg.location}</p>}
-              {activeOrg.description && <p className="text-secondary" style={{ margin: 0, maxWidth: 720 }}>{activeOrg.description}</p>}
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <div className="nw-col-4" style={{ display: 'grid', gap: 10, justifyItems: 'stretch' }}>
                 {isSafeHttpUrl(activeOrg.website_url) && (
-                  <a href={activeOrg.website_url} target="_blank" rel="noreferrer" className="button button-primary button-sm">
+                  <a href={activeOrg.website_url} target="_blank" rel="noreferrer" data-glass="" className="nw-glass-btn nw-glass-btn-primary">
                     Visit website ↗
                   </a>
                 )}
                 {!activeOrg.is_verified && user?.id === activeOrg.created_by && (
-                  <Link to="/app/verification" className="button button-secondary button-sm">
+                  <Link to="/app/verification" data-glass="" className="nw-glass-btn">
                     Request org verification →
                   </Link>
                 )}
+                <div className="mono text-muted" style={{ fontSize: 12, paddingTop: 6 }}>
+                  {orgMembers.length} member{orgMembers.length === 1 ? '' : 's'} · {orgOpportunities.length} open role{orgOpportunities.length === 1 ? '' : 's'}
+                </div>
               </div>
             </div>
 
@@ -187,7 +239,7 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
               ) : (
                 <div className="grid-2">
                   {orgOpportunities.map((op) => (
-                    <article key={op.id} className="card" style={{ display: 'grid', gap: 8 }}>
+                    <article key={op.id} data-glass="" className="card" style={{ display: 'grid', gap: 8 }}>
                       <div className="tag-list">
                         <span className="tag tag-amber">{op.opportunity_type.replace(/_/g, ' ')}</span>
                         <span className="tag">{op.work_mode}</span>
@@ -215,15 +267,19 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
                 <div className="grid-3">
                   {orgMembers.map((member) => {
                     const prof = profilesById.get(member.user_id)
+                    const label = prof?.display_name ?? 'Community member'
                     return (
-                      <article key={member.user_id} className="card" style={{ display: 'grid', gap: 6 }}>
-                        <div className="tag-list">
-                          <span className="tag tag-cyan">{member.role}</span>
+                      <article key={member.user_id} data-glass="" className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div className={`avatar-circle ${getToneClass(prof?.slug ?? member.user_id)}`} aria-hidden="true">
+                          {label.charAt(0).toUpperCase()}
                         </div>
-                        <strong>
-                          {prof ? <Link to={`/members/${prof.slug}`}>{prof.display_name}</Link> : 'Community member'}
-                        </strong>
-                        {prof?.headline && <span className="text-muted" style={{ fontSize: 12.5 }}>{prof.headline}</span>}
+                        <div style={{ display: 'grid', gap: 3, minWidth: 0 }}>
+                          <span className="tag tag-cyan">{member.role}</span>
+                          <strong>
+                            {prof ? <Link to={`/members/${prof.slug}`}>{prof.display_name}</Link> : label}
+                          </strong>
+                          {prof?.headline && <span className="text-muted" style={{ fontSize: 12.5 }}>{prof.headline}</span>}
+                        </div>
                       </article>
                     )
                   })}
@@ -312,6 +368,43 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
         </form>
       </Modal>
 
+      {orgs.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
+          <Tabs
+            ariaLabel="Filter organizations by type"
+            value={dirType}
+            onChange={setDirType}
+            items={[
+              { value: 'all', label: 'All' },
+              { value: 'club', label: 'Clubs' },
+              { value: 'college', label: 'Colleges' },
+              { value: 'community', label: 'Communities' },
+              { value: 'startup', label: 'Startups' },
+              { value: 'company', label: 'Companies' },
+            ]}
+          />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: 400, minWidth: 0 }}>
+            <input
+              type="search"
+              className="search-input search-input-glass"
+              aria-label="Search organizations"
+              placeholder="Search name or location…"
+              value={dirQuery}
+              onChange={(e) => setDirQuery(e.target.value)}
+              style={{ flex: '1 1 170px', minWidth: 0 }}
+            />
+            <button
+              type="button"
+              className={`filter-chip ${verifiedOnly ? 'active' : ''}`}
+              aria-pressed={verifiedOnly}
+              onClick={() => setVerifiedOnly((v) => !v)}
+            >
+              Verified
+            </button>
+          </div>
+        </div>
+      )}
+
       {!supabaseIsConfigured ? (
         <EmptyState
           title="Connect Supabase to load organizations"
@@ -321,32 +414,52 @@ export default function OrganizationsPage({ user }: OrganizationsPageProps) {
         <div className="grid-3">
           <Skeleton variant="card" count={3} />
         </div>
-      ) : orgs.length === 0 ? (
+      ) : filteredOrgs.length === 0 ? (
         <EmptyState
-          title="No organizations listed yet"
-          description="We keep our directory authentic. Create a page for your college club, open-source group, or startup."
+          title={orgs.length === 0 ? 'No organizations listed yet' : 'No organizations match these filters'}
+          description={
+            orgs.length === 0
+              ? 'We keep our directory authentic. Create a page for your college club, open-source group, or startup.'
+              : 'Try clearing the type filter or search term.'
+          }
         />
       ) : (
-        <div className="grid-3">
-          {orgs.map((org) => (
-            <article key={org.id} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div className="tag-list">
-                <span className="tag tag-cyan">{formatOrgType(org.org_type)}</span>
-                {org.is_verified && <VerificationBadge level="org_verified" />}
-              </div>
-              <h3 style={{ margin: 0 }}>
-                <Link to={`/organizations/${org.slug}`}>{org.name}</Link>
-              </h3>
-              {org.location && <span className="text-muted" style={{ fontSize: 12.5 }}>{org.location}</span>}
-              {org.description && <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>{org.description}</p>}
-              <div style={{ marginTop: 'auto', paddingTop: 8 }}>
-                <Link to={`/organizations/${org.slug}`} className="text-link" style={{ fontSize: 13 }}>
-                  View organization →
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+        <>
+          <StaggerGroup className="grid-3">
+            {paginatedOrgs.map((org) => (
+              <StaggerItem key={org.id}>
+                <article data-glass="" className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div className="org-emblem" aria-hidden="true">{org.name.charAt(0).toUpperCase()}</div>
+                    <div style={{ minWidth: 0 }}>
+                      <h3 style={{ margin: 0 }}>
+                        <Link to={`/organizations/${org.slug}`}>{org.name}</Link>
+                      </h3>
+                      {org.location && <span className="text-muted" style={{ fontSize: 12.5 }}>{org.location}</span>}
+                    </div>
+                  </div>
+                  <div className="tag-list">
+                    <span className="tag tag-cyan">{formatOrgType(org.org_type)}</span>
+                    {org.is_verified && <VerificationBadge level="org_verified" />}
+                  </div>
+                  {org.description && <p className="text-secondary org-desc-clamp" style={{ fontSize: 13.5, margin: 0 }}>{org.description}</p>}
+                  <div style={{ marginTop: 'auto', paddingTop: 8 }}>
+                    <Link to={`/organizations/${org.slug}`} className="text-link" style={{ fontSize: 13 }}>
+                      View organization →
+                    </Link>
+                  </div>
+                </article>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+          <Pagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            totalItems={filteredOrgs.length}
+            onPageChange={setPage}
+            label="organizations"
+          />
+        </>
       )}
     </section>
   )

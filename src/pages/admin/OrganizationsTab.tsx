@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import EmptyState from '../../components/ui/EmptyState'
 import type { OrganizationRow } from '../../lib/ecosystemApi'
 
@@ -40,7 +41,10 @@ export default function OrganizationsTab({
               </span>
             </div>
             <span className="text-muted" style={{ fontSize: 12.5 }}>
-              /organizations/{org.slug}{org.location ? ` · ${org.location}` : ''}
+              <Link to={`/organizations/${org.slug}`} className="text-link" style={{ fontSize: 12.5 }}>
+                /organizations/{org.slug} ↗
+              </Link>
+              {org.location ? ` · ${org.location}` : ''}
             </span>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

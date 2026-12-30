@@ -94,6 +94,7 @@ const Z_FAR = 1480
 const Z_MID_START = 460
 const Z_BG_START = 930
 const FOCAL_LENGTH = 620
+const FONT_FAMILY = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 const FONT_BUCKETS = [9, 11, 12.5, 14.5, 17] as const
 const FONT_STRINGS = FONT_BUCKETS.map((sz) => `400 ${sz}px ${FONT_FAMILY}`)
 const FONT_STRINGS_MED = FONT_BUCKETS.map((sz) => `500 ${sz}px ${FONT_FAMILY}`)
@@ -109,7 +110,6 @@ function pickFontBucket(size: number): number {
 const MAX_RIPPLES = 4
 const INNER_RADIUS = 138
 const OUTER_RADIUS = 290
-const FONT_FAMILY = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 
 function seededRandom(seed: number): () => number {
   let s = seed >>> 0

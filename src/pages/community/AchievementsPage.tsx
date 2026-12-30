@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
+import Pagination from '../../components/ui/Pagination'
 import Skeleton from '../../components/ui/Skeleton'
 import Tabs from '../../components/ui/Tabs'
 import TimelineList from '../../components/ui/TimelineList'
@@ -17,10 +18,14 @@ import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { formatCalendarDate } from '../../lib/format'
 import { supabaseIsConfigured } from '../../lib/supabase'
 
+const PAGE_SIZE = 12
+
 export default function AchievementsPage() {
   const [achievements, setAchievements] = useState<PublicAchievement[]>([])
   const [profiles, setProfiles] = useState<PublicProfile[]>([])
   const [filterMode, setFilterMode] = useState<'all' | 'with_proof'>('all')
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
 
@@ -47,23 +52,37 @@ export default function AchievementsPage() {
     return () => { active = false }
   }, [])
 
+  useEffect(() => {
+    setPage(1)
+  }, [filterMode, query])
+
   const profilesById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles])
   const withProofCount = useMemo(
     () => achievements.filter((item) => isSafeHttpUrl(item.evidence_url)).length,
     [achievements],
   )
-  const visible = useMemo(
-    () => (filterMode === 'with_proof' ? achievements.filter((item) => isSafeHttpUrl(item.evidence_url)) : achievements),
-    [achievements, filterMode],
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return achievements.filter((item) => {
+      if (filterMode === 'with_proof' && !isSafeHttpUrl(item.evidence_url)) return false
+      if (!q) return true
+      const authorName = profilesById.get(item.user_id)?.display_name ?? ''
+      return `${item.title} ${item.details ?? ''} ${authorName}`.toLowerCase().includes(q)
+    })
+  }, [achievements, filterMode, profilesById, query])
+  const paginated = useMemo(
+    () => visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [visible, page],
   )
 
   return (
     <section className="page-shell wrap">
-      <div className="editorial-flow">
+      <div className="editorial-subflow">
         <PageHeader
           eyebrow="Community chronicle"
           title="Celebrate real progress."
           description="Awards, certificates, hackathon finishes, and project milestones shared by members. Evidence links stay transparent — Next Wave only marks credentials verified when reviewed."
+          variant="compact"
           stats={achievements.length > 0 ? [
             { value: achievements.length, label: 'milestones' },
             { value: withProofCount, label: 'with proof' },
@@ -77,7 +96,7 @@ export default function AchievementsPage() {
         />
 
         {achievements.length > 0 && (
-          <div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
             <Tabs
               ariaLabel="Filter achievements"
               value={filterMode}
@@ -86,6 +105,15 @@ export default function AchievementsPage() {
                 { value: 'all', label: 'All milestones', count: achievements.length },
                 { value: 'with_proof', label: 'With proof link', count: withProofCount },
               ]}
+            />
+            <input
+              type="search"
+              className="search-input search-input-glass"
+              aria-label="Search achievements"
+              placeholder="Search titles or members…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{ width: '100%', maxWidth: 280 }}
             />
           </div>
         )}
@@ -103,18 +131,28 @@ export default function AchievementsPage() {
           </div>
         ) : visible.length === 0 ? (
           <EmptyState
-            title="No milestones shared yet"
-            description="Add a certificate, competition result, or project milestone to start the community chronicle."
+            title={achievements.length === 0 ? 'No milestones shared yet' : 'No matching milestones'}
+            description={
+              achievements.length === 0
+                ? 'Add a certificate, competition result, or project milestone to start the community chronicle.'
+                : 'Try clearing your search or switching back to All milestones.'
+            }
             action={
-              <Link to="/profile/edit#achievements" className="button button-primary button-sm" style={{ marginTop: 4 }}>
-                Share the first milestone →
-              </Link>
+              achievements.length === 0 ? (
+                <Link to="/profile/edit#achievements" className="button button-primary button-sm" style={{ marginTop: 4 }}>
+                  Share the first milestone →
+                </Link>
+              ) : (
+                <button type="button" className="button button-secondary button-sm" onClick={() => { setFilterMode('all'); setQuery('') }}>
+                  Reset filters
+                </button>
+              )
             }
           />
         ) : (
           <div style={{ maxWidth: 820 }}>
             <TimelineList
-              items={visible.map((item) => {
+              items={paginated.map((item) => {
                 const author = profilesById.get(item.user_id)
                 const hasProof = isSafeHttpUrl(item.evidence_url)
                 return {
@@ -122,7 +160,7 @@ export default function AchievementsPage() {
                   content: (
                     <div style={{ display: 'grid', gap: 8 }}>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-                        <Badge tone={hasProof ? 'accent' : 'neutral'}>{hasProof ? 'Proof attached' : 'Self-published'}</Badge>
+                        <Badge tone={hasProof ? 'accent' : 'neutral'}>{hasProof ? 'Proof link attached (unreviewed)' : 'Self-published'}</Badge>
                         {item.occurred_on && (
                           <span className="mono text-muted" style={{ fontSize: 12 }}>
                             {formatCalendarDate(item.occurred_on)}
@@ -151,6 +189,13 @@ export default function AchievementsPage() {
                   ),
                 }
               })}
+            />
+            <Pagination
+              page={page}
+              pageSize={PAGE_SIZE}
+              totalItems={visible.length}
+              onPageChange={setPage}
+              label="milestones"
             />
           </div>
         )}

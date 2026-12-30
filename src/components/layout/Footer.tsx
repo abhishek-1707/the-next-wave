@@ -22,9 +22,15 @@ export default function Footer() {
               <li><Link to="/community">Community feed</Link></li>
               <li><Link to="/members">Members directory</Link></li>
               <li><Link to="/projects">Projects &amp; teams</Link></li>
-              <li><Link to="/achievements">Achievements</Link></li>
               <li><Link to="/events">Events &amp; hackathons</Link></li>
               <li><Link to="/learn">Learning hub</Link></li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Ecosystem</h4>
+            <ul>
+              <li><Link to="/achievements">Achievements</Link></li>
               <li><Link to="/mentorship">Mentorship</Link></li>
               <li><Link to="/opportunities">Opportunities</Link></li>
               <li><Link to="/organizations">Organizations</Link></li>

@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import ProjectCard from '../../components/cards/ProjectCard'
+import Skeleton from '../../components/ui/Skeleton'
 import VerificationBadge from '../../components/ui/VerificationBadge'
+import { Reveal } from '../../components/motion/MotionPrimitives'
 import {
   fetchProfileBySlug,
   fetchProjectsByUserId,
@@ -139,8 +141,9 @@ export default function ProfilePage({ user }: { user: User | null }) {
 
   if (isLoading) {
     return (
-      <section className="page-shell wrap">
-        <EmptyState title="Loading profile…" description="Fetching member details, projects, and milestones." />
+      <section className="page-shell wrap" style={{ display: 'grid', gap: 20 }}>
+        <Skeleton variant="hero" count={1} />
+        <div className="grid-3"><Skeleton variant="row" count={3} /></div>
       </section>
     )
   }
@@ -174,6 +177,10 @@ export default function ProfilePage({ user }: { user: User | null }) {
   const initial = profile.display_name.trim().charAt(0).toUpperCase() || 'M'
   const links = profile.external_links ?? {}
   const isSelf = user?.id === profile.id
+  let toneHash = 0
+  const seed = profile.slug || profile.display_name
+  for (let i = 0; i < seed.length; i += 1) toneHash = (toneHash * 31 + seed.charCodeAt(i)) % 5
+  const avatarTone = `avatar-tone-${Math.abs(toneHash) % 5}`
 
   return (
     <section className="page-shell wrap">
@@ -182,7 +189,7 @@ export default function ProfilePage({ user }: { user: User | null }) {
       {actionError && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{actionError}</p>}
 
       <header className="profile-hero">
-        <div className="avatar-circle avatar-circle-lg">
+        <div className={`avatar-circle avatar-circle-lg ${avatarTone}`}>
           {isSafeHttpUrl(profile.avatar_url) ? (
             <img src={profile.avatar_url} alt={profile.display_name} />
           ) : (
@@ -273,23 +280,25 @@ export default function ProfilePage({ user }: { user: User | null }) {
       </header>
 
       {/* Contribution summary */}
-      <div className="detail-section">
-        <h2>Community contributions</h2>
-        <div className="grid-3">
-          <div className="pulse-metric">
-            <strong>{projects.length + contributions.collaboratedProjects.length}</strong>
-            <small>Projects led &amp; joined</small>
-          </div>
-          <div className="pulse-metric">
-            <strong>{contributions.postCount}</strong>
-            <small>Discussions &amp; posts</small>
-          </div>
-          <div className="pulse-metric">
-            <strong>{contributions.solvedAnswers}</strong>
-            <small>Accepted Q&amp;A answers</small>
+      <Reveal>
+        <div className="detail-section">
+          <h2>Community contributions</h2>
+          <div className="grid-3">
+            <div data-glass="" className="pulse-metric">
+              <strong>{projects.length + contributions.collaboratedProjects.length}</strong>
+              <small>Projects led &amp; joined</small>
+            </div>
+            <div data-glass="" className="pulse-metric">
+              <strong>{contributions.postCount}</strong>
+              <small>Discussions &amp; posts</small>
+            </div>
+            <div data-glass="" className="pulse-metric">
+              <strong>{contributions.solvedAnswers}</strong>
+              <small>Accepted Q&amp;A answers</small>
+            </div>
           </div>
         </div>
-      </div>
+      </Reveal>
 
       <div className="detail-section">
         <h2>

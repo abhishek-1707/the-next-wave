@@ -77,9 +77,14 @@ export default function Navbar({ user }: NavbarProps) {
         setSearchOpen((open) => !open)
       }
     }
+    function handleOpenSearch() {
+      setSearchOpen(true)
+    }
     window.addEventListener('keydown', handleShortcut)
+    window.addEventListener('nextwave:open-search', handleOpenSearch)
     return () => {
       window.removeEventListener('keydown', handleShortcut)
+      window.removeEventListener('nextwave:open-search', handleOpenSearch)
     }
   }, [])
 

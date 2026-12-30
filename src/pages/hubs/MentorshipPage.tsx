@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import Modal from '../../components/ui/Modal'
 import PageHeader from '../../components/ui/PageHeader'
 import Skeleton from '../../components/ui/Skeleton'
 import Tabs from '../../components/ui/Tabs'
@@ -285,11 +286,12 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
             </div>
             <input
               type="search"
+              className="search-input search-input-glass"
               aria-label="Filter mentors by topic or name"
               placeholder="Filter by topic or name…"
               value={topicFilter}
               onChange={(e) => setTopicFilter(e.target.value)}
-              style={{ maxWidth: 260 }}
+              style={{ flex: '1 1 200px', width: '100%', maxWidth: 320, minWidth: 0 }}
             />
           </div>
 
@@ -304,15 +306,30 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
             </div>
           ) : filteredMentors.length === 0 ? (
             <EmptyState
-              title="No active mentors yet"
-              description="We never populate fake profiles. If you enjoy helping beginners and builders, opt in to be the first mentor!"
+              title={mentors.length === 0 ? 'No active mentors yet' : 'No mentors match your filters'}
+              description={
+                mentors.length === 0
+                  ? 'We never populate fake profiles. If you enjoy helping beginners and builders, opt in to be the first mentor!'
+                  : 'Try another topic keyword or switch availability back to All.'
+              }
               action={
-                user ? (
-                  <button type="button" className="button button-primary button-sm" style={{ marginTop: 8 }} onClick={() => setTab('become')}>
-                    Become a mentor →
-                  </button>
+                mentors.length === 0 ? (
+                  user ? (
+                    <button type="button" className="button button-primary button-sm" style={{ marginTop: 8 }} onClick={() => setTab('become')}>
+                      Become a mentor →
+                    </button>
+                  ) : (
+                    <Link to="/signup" className="button button-primary button-sm" style={{ marginTop: 8 }}>Join The Next Wave →</Link>
+                  )
                 ) : (
-                  <Link to="/signup" className="button button-primary button-sm" style={{ marginTop: 8 }}>Join The Next Wave →</Link>
+                  <button
+                    type="button"
+                    className="button button-secondary button-sm"
+                    style={{ marginTop: 8 }}
+                    onClick={() => { setAvailabilityFilter('all'); setTopicFilter('') }}
+                  >
+                    Reset filters
+                  </button>
                 )
               }
             />
@@ -322,10 +339,9 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
                 const profile = profilesById.get(mentor.user_id)
                 const isSelf = user?.id === mentor.user_id
                 const canRequest = user && !isSelf && mentor.availability !== 'paused'
-                const isOpenForm = requestTargetId === mentor.user_id
 
                 return (
-                  <article key={mentor.user_id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <article key={mentor.user_id} data-glass="" className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
                     <div className="tag-list">
                       <span className={mentor.availability === 'open' ? 'tag tag-green' : mentor.availability === 'limited' ? 'tag tag-amber' : 'tag'}>
                         {mentor.availability}
@@ -359,52 +375,17 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
 
                     <div style={{ marginTop: 'auto', paddingTop: 8 }}>
                       {canRequest ? (
-                        isOpenForm ? (
-                          <form className="auth-form" onSubmit={(e) => { void handleSendRequest(e, mentor.user_id) }} style={{ gap: 10 }}>
-                            <input
-                              required
-                              maxLength={80}
-                              placeholder="Topic (e.g., React state, DSA plan)"
-                              value={reqTopic}
-                              onChange={(e) => setReqTopic(e.target.value)}
-                            />
-                            <textarea
-                              required
-                              rows={3}
-                              maxLength={800}
-                              placeholder="What are you working on and how can they help?"
-                              value={reqGoal}
-                              onChange={(e) => setReqGoal(e.target.value)}
-                            />
-                            <div style={{ display: 'flex', gap: 8 }}>
-                              <button type="submit" className="button button-primary button-sm" disabled={busyId === `req-${mentor.user_id}`}>
-                                Send request
-                              </button>
-                              <button
-                                type="button"
-                                className="button button-ghost button-sm"
-                                onClick={() => {
-                                  setRequestTargetId(null)
-                                  setReqTopic('')
-                                  setReqGoal('')
-                                }}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </form>
-                        ) : (
-                          <button
-                            type="button"
-                            className="button button-secondary button-sm"
-                            onClick={() => {
-                              setRequestTargetId(mentor.user_id)
-                              setReqTopic(mentor.expertise_topics[0] ?? '')
-                            }}
-                          >
-                            Request mentorship →
-                          </button>
-                        )
+                        <button
+                          type="button"
+                          className="button button-secondary button-sm"
+                          onClick={() => {
+                            setRequestTargetId(mentor.user_id)
+                            setReqTopic(mentor.expertise_topics[0] ?? '')
+                            setReqGoal('')
+                          }}
+                        >
+                          Request mentorship →
+                        </button>
                       ) : !user ? (
                         <Link to="/signin" className="button button-ghost button-sm">Sign in to request</Link>
                       ) : isSelf ? (
@@ -418,6 +399,62 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
               })}
             </div>
           )}
+
+          <Modal
+            isOpen={Boolean(requestTargetId && user)}
+            onClose={() => { setRequestTargetId(null); setReqTopic(''); setReqGoal('') }}
+            title={`Request mentorship${requestTargetId ? ` from ${profilesById.get(requestTargetId)?.display_name ?? 'mentor'}` : ''}`}
+            description="Private emails and phone numbers are never shared automatically."
+            footer={(
+              <>
+                <button
+                  type="button"
+                  className="button button-ghost button-sm"
+                  onClick={() => { setRequestTargetId(null); setReqTopic(''); setReqGoal('') }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="mentor-request-form"
+                  className="button button-primary button-sm"
+                  disabled={!requestTargetId || busyId === `req-${requestTargetId}`}
+                >
+                  {requestTargetId && busyId === `req-${requestTargetId}` ? 'Sending…' : 'Send request'}
+                </button>
+              </>
+            )}
+          >
+            <form
+              id="mentor-request-form"
+              className="auth-form"
+              onSubmit={(e) => {
+                if (requestTargetId) void handleSendRequest(e, requestTargetId)
+              }}
+            >
+              <label className="field-label">
+                <span>Topic</span>
+                <input
+                  required
+                  maxLength={80}
+                  placeholder="e.g., React state, DSA plan"
+                  value={reqTopic}
+                  onChange={(e) => setReqTopic(e.target.value)}
+                />
+              </label>
+              <label className="field-label">
+                <span>Your goal</span>
+                <textarea
+                  required
+                  rows={4}
+                  maxLength={800}
+                  placeholder="What are you working on and how can they help?"
+                  value={reqGoal}
+                  onChange={(e) => setReqGoal(e.target.value)}
+                />
+              </label>
+            </form>
+          </Modal>
         </div>
       )}
 
@@ -435,7 +472,7 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
               const other = profilesById.get(otherId)
 
               return (
-                <article key={req.id} className="card" style={{ display: 'grid', gap: 10 }}>
+                <article key={req.id} data-glass="" className="card" style={{ display: 'grid', gap: 10 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       <span className={statusClass(req.status)}>{req.status}</span>
@@ -518,7 +555,7 @@ export default function MentorshipPage({ user }: MentorshipPageProps) {
       )}
 
       {tab === 'become' && user && (
-        <div className="card" style={{ maxWidth: 640 }}>
+        <div data-glass="" className="card" style={{ maxWidth: 640 }}>
           <h2 style={{ fontSize: 20, marginBottom: 6 }}>{myMentor ? 'Update your mentor profile' : 'Opt in as a community mentor'}</h2>
           <p className="text-muted" style={{ fontSize: 13.5, marginBottom: 18 }}>
             Your email and phone stay private. Publish a short bio and expertise areas so learners can send

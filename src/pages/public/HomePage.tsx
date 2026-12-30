@@ -150,7 +150,7 @@ export default function HomePage() {
         <div className="wrap">
           <div className="open-hero-inner stagger-1">
             <span className="open-hero-kicker">
-              <span className="live-dot" />
+              <span className={`live-dot ${posts.length === 0 && events.length === 0 ? 'live-dot-idle' : ''}`.trim()} />
               {COMMUNITY.name} · Open Engineering Collective
             </span>
 
@@ -307,8 +307,11 @@ export default function HomePage() {
               const poster = parseEventPoster(event, idx)
               return (
                 <StaggerItem key={event.id}>
-                  <article data-glass="" className="event-poster-card">
-                    <Link to="/events" className="event-poster-top">
+                  <article data-glass="" data-glass-tilt="" className="event-poster-card">
+                    <Link
+                      to="/events"
+                      className={`event-poster-top ${idx === 0 ? 'event-poster-top-featured' : ''}`.trim()}
+                    >
                       <div className="tag-list" style={{ position: 'relative', zIndex: 1 }}>
                         <Badge tone="accent">{event.event_type.replace(/_/g, ' ')}</Badge>
                         <Badge>{event.format.replace(/_/g, ' ')}</Badge>
@@ -332,7 +335,7 @@ export default function HomePage() {
             })}
           </StaggerGroup>
         ) : (
-          <div data-glass="" data-glass-refract="soft" className="editorial-invite">
+          <div data-glass="" className="editorial-invite">
             <div>
               <h3>Events calendar is open for proposals.</h3>
               <p>Co-host a workshop, sprint, or hackathon with our community leads.</p>
@@ -366,7 +369,7 @@ export default function HomePage() {
           </StaggerGroup>
         ) : (
           <Reveal>
-            <div data-glass="" data-glass-refract="soft" className="editorial-invite">
+            <div data-glass="" className="editorial-invite">
               <div>
                 <h3>First wave of builds is forming now.</h3>
                 <p>

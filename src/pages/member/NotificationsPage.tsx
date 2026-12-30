@@ -204,8 +204,8 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
-      <div className="community-layout">
-        <aside className="community-sidebar">
+      <div className="community-layout inbox-layout">
+        <aside className="community-sidebar inbox-aside">
           <p className="eyebrow" style={{ margin: 0 }}>Preferences</p>
           <p className="text-muted" style={{ fontSize: 12.5, margin: 0 }}>
             Saved to your account. Used as delivery controls as email alerts roll out.
@@ -237,7 +237,7 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
           </div>
         </aside>
 
-        <div>
+        <div className="inbox-main">
           <div style={{ marginBottom: 16 }}>
             <Tabs
               ariaLabel="Filter notifications"
@@ -284,12 +284,10 @@ export default function NotificationsPage({ user }: NotificationsPageProps) {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, x: -20, transition: { duration: DURATION.fast } }}
                     transition={{ duration: DURATION.med, ease: EASE_SMOOTH }}
-                    className="nw-card"
+                    className={`nw-card ${item.is_read ? '' : 'notification-unread'}`.trim()}
                     style={{
                       display: 'grid',
                       gap: 10,
-                      borderColor: item.is_read ? 'var(--border)' : 'var(--border-accent)',
-                      background: item.is_read ? 'var(--bg-surface)' : 'var(--accent-soft)',
                     }}
                   >
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

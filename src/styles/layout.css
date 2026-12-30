@@ -302,10 +302,22 @@
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.5fr repeat(3, 1fr);
-  gap: 36px;
+  grid-template-columns: 1.45fr repeat(4, minmax(0, 1fr));
+  gap: 28px;
   padding-bottom: 36px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+@media (max-width: 1080px) and (min-width: 861px) {
+  .desktop-nav a {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .search-trigger-btn {
+    min-width: 96px;
+    gap: 8px;
+  }
 }
 
 .footer-about p {

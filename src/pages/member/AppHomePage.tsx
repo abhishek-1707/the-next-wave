@@ -7,6 +7,7 @@ import ProjectCard from '../../components/cards/ProjectCard'
 import ProgressWidget from '../../components/ui/ProgressWidget'
 import OnboardingChecklist from '../../components/ui/OnboardingChecklist'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
 import DailyWarmupCard from '../../components/home/DailyWarmupCard'
 import {
   fetchPublicProfiles,
@@ -101,6 +102,18 @@ export default function AppHomePage({ user }: AppHomePageProps) {
         }
       />
 
+      {/* Compact quick-actions strip visible immediately on desktop AND mobile 375px */}
+      <nav className="chip-bar" aria-label="Quick member actions" style={{ marginBottom: 24 }}>
+        <Link to="/profile/edit#projects" className="filter-chip active">+ Add project</Link>
+        <Link to="/profile/edit#achievements" className="filter-chip">+ Log achievement</Link>
+        <Link to="/app/saved" className="filter-chip">Saved &amp; RSVPs</Link>
+        <Link to="/learn" className="filter-chip">Learning hub</Link>
+        <Link to="/events" className="filter-chip">Events</Link>
+        <Link to="/mentorship" className="filter-chip">Mentorship</Link>
+        <Link to="/opportunities" className="filter-chip">Opportunities</Link>
+        <Link to="/organizations" className="filter-chip">Organizations</Link>
+      </nav>
+
       <div className="app-home-grid">
         {/* Left: Live community pulse */}
         <div style={{ display: 'grid', gap: 28 }}>
@@ -128,7 +141,9 @@ export default function AppHomePage({ user }: AppHomePageProps) {
               <Link to="/projects" className="text-link" style={{ fontSize: 13 }}>Explore all →</Link>
             </div>
             {isLoading ? (
-              <EmptyState title="Loading community activity…" description="Fetching latest projects and members." />
+              <div className="grid-2">
+                <Skeleton variant="card" count={2} />
+              </div>
             ) : latestProjects.length > 0 ? (
               <div className="grid-2">
                 {latestProjects.map((project) => (
@@ -159,38 +174,8 @@ export default function AppHomePage({ user }: AppHomePageProps) {
           )}
         </div>
 
-        {/* Right: Quick actions + personal progress widget */}
+        {/* Right: personal progress & daily warmup (quick actions moved above fold) */}
         <aside style={{ display: 'grid', gap: 18 }}>
-          <div className="card">
-            <p className="eyebrow">Quick actions</p>
-            <div style={{ display: 'grid', gap: 8 }}>
-              <Link to="/profile/edit#projects" className="button button-secondary button-sm" style={{ justifyContent: 'space-between' }}>
-                <span>Add a project &amp; team</span><span>→</span>
-              </Link>
-              <Link to="/profile/edit#achievements" className="button button-secondary button-sm" style={{ justifyContent: 'space-between' }}>
-                <span>Log an achievement</span><span>→</span>
-              </Link>
-              <Link to="/app/saved" className="button button-secondary button-sm" style={{ justifyContent: 'space-between' }}>
-                <span>Saved items &amp; RSVPs</span><span>→</span>
-              </Link>
-              <Link to="/learn" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
-                <span>Open learning hub</span><span>→</span>
-              </Link>
-              <Link to="/events" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
-                <span>Browse hackathons &amp; events</span><span>→</span>
-              </Link>
-              <Link to="/mentorship" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
-                <span>Find or become a mentor</span><span>→</span>
-              </Link>
-              <Link to="/opportunities" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
-                <span>Curated opportunities</span><span>→</span>
-              </Link>
-              <Link to="/organizations" className="button button-ghost button-sm" style={{ justifyContent: 'space-between' }}>
-                <span>Organizations &amp; clubs</span><span>→</span>
-              </Link>
-            </div>
-          </div>
-
           <ProgressWidget user={user} />
           <DailyWarmupCard />
         </aside>

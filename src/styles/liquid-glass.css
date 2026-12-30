@@ -63,25 +63,38 @@
   transition: opacity 260ms var(--ease-out);
 }
 
-/* Specular light pool following cursor inside glass surface */
+/* Specular light pool + subtle opposite-edge internal caustic bounce */
 [data-glass]::before {
   z-index: 0;
-  background: radial-gradient(
-    280px circle at var(--gx) var(--gy),
-    var(--glass-specular),
-    transparent 65%
-  );
+  background:
+    radial-gradient(
+      270px circle at var(--gx) var(--gy),
+      var(--glass-specular),
+      transparent 64%
+    ),
+    radial-gradient(
+      210px circle at calc(100% - var(--gx)) calc(100% - var(--gy)),
+      rgba(56, 189, 248, 0.048),
+      transparent 68%
+    );
 }
 
-/* Illuminated directional edge refraction rim */
+/* Illuminated directional edge refraction bevel (environmental reflection rim) */
 [data-glass]::after {
   z-index: 1;
   padding: 1px;
-  background: radial-gradient(
-    220px circle at var(--gx) var(--gy),
-    var(--glass-border-highlight),
-    transparent 70%
-  );
+  background:
+    radial-gradient(
+      220px circle at var(--gx) var(--gy),
+      var(--glass-border-highlight),
+      transparent 70%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      transparent 38%,
+      rgba(56, 189, 248, 0.08) 100%
+    );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -120,15 +133,105 @@
 }
 
 /* Selective SVG displacement rim refraction (transient desktop Chromium overlays only).
-   In-page cards ([data-glass-refract='soft']) stay on pure GPU-accelerated CSS backdrop-filter
-   so animating the global ASCII canvas behind them never triggers per-frame CPU readbacks. */
+   In-page cards stay on pure GPU-accelerated CSS backdrop-filter so animating the
+   global 3D atmosphere behind them never triggers per-frame CPU readbacks. */
 @media (min-width: 769px) and (pointer: fine) {
   @supports (backdrop-filter: url(#nw-liquid-rim)) {
     [data-glass-refract='strong'] {
       backdrop-filter: url(#nw-liquid-rim) blur(20px) saturate(155%);
       -webkit-backdrop-filter: blur(20px) saturate(155%);
     }
+
+    .nw-glass-dropdown-panel[data-glass-refract='soft'] {
+      backdrop-filter: url(#nw-liquid-rim-soft) blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+    }
   }
+}
+
+/* Graceful high-contrast fallback when backdrop-filter is unsupported */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .nw-glass-card,
+  .nw-glass-panel,
+  .nw-glass-container,
+  .nw-glass-nav,
+  .nw-glass-modal,
+  .nw-glass-dropdown-panel,
+  .nw-glass-tooltip,
+  .nw-glass-toast {
+    background: rgba(11, 17, 32, 0.96) !important;
+  }
+
+  :root[data-theme='light'] .nw-glass-card,
+  :root[data-theme='light'] .nw-glass-panel,
+  :root[data-theme='light'] .nw-glass-container,
+  :root[data-theme='light'] .nw-glass-nav,
+  :root[data-theme='light'] .nw-glass-modal,
+  :root[data-theme='light'] .nw-glass-dropdown-panel,
+  :root[data-theme='light'] .nw-glass-tooltip,
+  :root[data-theme='light'] .nw-glass-toast {
+    background: rgba(255, 255, 255, 0.98) !important;
+  }
+}
+
+/* ============================================================================
+   0. GlassContainer (calibrated section/workspace elevation tiers)
+   ============================================================================ */
+
+.nw-glass-container {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.nw-glass-container-whisper {
+  background: rgba(9, 14, 26, 0.34);
+  border-color: rgba(148, 163, 184, 0.08);
+  box-shadow: none;
+}
+
+:root[data-theme='light'] .nw-glass-container-whisper {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(15, 23, 42, 0.06);
+}
+
+.nw-glass-container-subtle {
+  background: var(--glass-surface-subtle);
+  backdrop-filter: blur(10px) saturate(128%);
+  -webkit-backdrop-filter: blur(10px) saturate(128%);
+}
+
+.nw-glass-container-balanced {
+  background: var(--glass-surface);
+  backdrop-filter: blur(13px) saturate(138%);
+  -webkit-backdrop-filter: blur(13px) saturate(138%);
+}
+
+.nw-glass-container-showcase {
+  background:
+    radial-gradient(560px 220px at 88% 0%, rgba(56, 189, 248, 0.14), transparent 72%),
+    var(--glass-surface-strong);
+  border-color: rgba(125, 211, 252, 0.22);
+  backdrop-filter: blur(16px) saturate(148%);
+  -webkit-backdrop-filter: blur(16px) saturate(148%);
+  box-shadow: var(--glass-shadow-modal);
+}
+
+:root[data-theme='light'] .nw-glass-container-showcase {
+  border-color: rgba(2, 132, 199, 0.2);
+}
+
+.nw-glass-container-interactive {
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-med) var(--ease-out);
+}
+
+.nw-glass-container-interactive:hover {
+  border-color: var(--glass-border-highlight);
+  box-shadow: var(--glass-shadow-hover);
 }
 
 /* ============================================================================
@@ -555,7 +658,10 @@
 @media (max-width: 768px) {
   .nw-glass-card,
   .nw-glass-card-featured,
-  .nw-glass-panel {
+  .nw-glass-panel,
+  .nw-glass-container-subtle,
+  .nw-glass-container-balanced,
+  .nw-glass-container-showcase {
     backdrop-filter: blur(9px) saturate(125%);
     -webkit-backdrop-filter: blur(9px) saturate(125%);
   }

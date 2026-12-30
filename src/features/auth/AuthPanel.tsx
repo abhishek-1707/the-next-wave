@@ -148,7 +148,7 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
 
   return (
     <section className="page-shell" style={{ paddingBlock: 24 }}>
-      <div data-glass="" data-glass-refract="soft" className="auth-split">
+      <div data-glass="" className="auth-split">
         <div className="auth-visual-panel">
           <div style={{ position: 'relative', zIndex: 2 }}>
             <Link to="/" aria-label="The Next Wave home">
@@ -248,7 +248,7 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
                 </button>
               )}
 
-              <button className="button button-primary" type="submit" disabled={isSubmitting} style={{ width: '100%' }}>
+              <button data-glass="" className="nw-glass-btn nw-glass-btn-primary" type="submit" disabled={isSubmitting} style={{ width: '100%' }}>
                 {isSubmitting
                   ? 'Please wait…'
                   : mode === 'sign-up'

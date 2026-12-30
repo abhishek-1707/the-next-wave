@@ -92,8 +92,8 @@ export default function DailyWarmupCard() {
   }
 
   return (
-    <aside data-glass="" data-glass-refract="soft" className="warmup-card" aria-label="Daily builder warmup">
-      <div className="warmup-head">
+    <aside data-glass="" data-glass-tilt="" className="warmup-card" aria-label="Daily builder warmup">
+      <div className="warmup-head" style={{ flexWrap: 'wrap', rowGap: 8 }}>
         <div>
           <span className="eyebrow" style={{ marginBottom: 4 }}>
             Daily builder warmup · {question.topic}
@@ -139,7 +139,7 @@ export default function DailyWarmupCard() {
       )}
 
       <div className="warmup-foot">
-        <button type="button" className="button button-ghost button-sm" onClick={handleNext}>
+        <button type="button" data-glass="" className="nw-glass-btn nw-glass-btn-ghost nw-glass-btn-sm" onClick={handleNext}>
           Try another →
         </button>
         <Link to="/learn" className="text-link" style={{ fontSize: 12.5 }}>

@@ -1,4 +1,5 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react'
+import EmptyState from '../../components/ui/EmptyState'
 import type { NewOpportunityInput, OpportunityRow } from '../../lib/ecosystemApi'
 
 type OpportunitiesTabProps = {
@@ -23,7 +24,7 @@ export default function OpportunitiesTab({
   onDelete,
 }: OpportunitiesTabProps) {
   return (
-    <div className="grid-2" style={{ alignItems: 'start', gap: 24 }}>
+    <div className="admin-split-2">
       <form className="card auth-form" onSubmit={onCreate}>
         <h2 style={{ fontSize: 20, margin: 0 }}>Post opportunity</h2>
         <label className="field-label">
@@ -89,7 +90,9 @@ export default function OpportunitiesTab({
 
       <div style={{ display: 'grid', gap: 10 }}>
         <h3 style={{ fontSize: 18, margin: 0 }}>Listed opportunities ({opportunities.length})</h3>
-        {opportunities.map((op) => (
+        {opportunities.length === 0 ? (
+          <EmptyState title="No opportunities listed yet" description="Post an internship, fellowship, or open-source program using the form." />
+        ) : opportunities.map((op) => (
           <div key={op.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <div>
               <strong>{op.title}</strong>

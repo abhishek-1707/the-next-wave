@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
   createPost,
@@ -54,6 +55,8 @@ export default function CommunityPage({ user }: { user: User | null }) {
   const [blockedIds, setBlockedIds] = useState<Set<string>>(new Set())
 
   const [typeFilter, setTypeFilter] = useState<'all' | PostType | 'bookmarked'>('all')
+  const [feedQuery, setFeedQuery] = useState('')
+  const [sortBy, setSortBy] = useState<'latest' | 'likes' | 'helpful'>('latest')
   const [hasMore, setHasMore] = useState(false)
   const [communitiesLoaded, setCommunitiesLoaded] = useState(!supabaseIsConfigured)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
@@ -172,12 +175,22 @@ export default function CommunityPage({ user }: { user: User | null }) {
   }, [activeCommunity, communitiesLoaded, slug, typeFilter, userId])
 
   const visiblePosts = useMemo(() => {
-    return posts.filter((post) => {
+    const q = feedQuery.trim().toLowerCase()
+    const list = posts.filter((post) => {
       if (blockedIds.has(post.author_id)) return false
       if (typeFilter === 'bookmarked' && !bookmarkedIds.has(post.id)) return false
-      return true
+      if (!q) return true
+      const authorName = profilesById.get(post.author_id)?.display_name ?? ''
+      return `${post.title} ${post.body} ${authorName}`.toLowerCase().includes(q)
     })
-  }, [blockedIds, bookmarkedIds, posts, typeFilter])
+    if (sortBy === 'likes') {
+      return [...list].sort((a, b) => (reactionCounts.get(b.id)?.like ?? 0) - (reactionCounts.get(a.id)?.like ?? 0))
+    }
+    if (sortBy === 'helpful') {
+      return [...list].sort((a, b) => (reactionCounts.get(b.id)?.helpful ?? 0) - (reactionCounts.get(a.id)?.helpful ?? 0))
+    }
+    return list
+  }, [blockedIds, bookmarkedIds, feedQuery, posts, profilesById, reactionCounts, sortBy, typeFilter])
 
   async function loadMore() {
     if (isLoadingMore) return
@@ -322,6 +335,7 @@ export default function CommunityPage({ user }: { user: User | null }) {
             : 'Ask questions freely, share rough prototypes, teach what you know, and learn alongside Next Wave builders.'
         }
         variant="compact"
+        bannerImage={!activeCommunity ? '/banner-community.jpg' : undefined}
         stats={[
           { value: communities.length || 18, label: 'spaces' },
           ...(posts.length > 0 ? [{ value: posts.length, label: activeCommunity ? 'posts here' : 'recent posts' }] : []),
@@ -395,9 +409,26 @@ export default function CommunityPage({ user }: { user: User | null }) {
           </aside>
 
           {/* Main feed */}
-          <div>
+          <div style={{ minWidth: 0 }}>
+            {/* Compact horizontal topic rail on mobile (<=900px) so the feed stays above the fold */}
+            <nav className="community-topic-mobile-bar" aria-label="Topic spaces">
+              <Link to="/community" className={`filter-chip ${!slug ? 'active' : ''}`} style={{ flexShrink: 0 }}>
+                All topics ({communities.length})
+              </Link>
+              {communities.map((comm) => (
+                <Link
+                  key={comm.id}
+                  to={`/community/${comm.slug}`}
+                  className={`filter-chip ${slug === comm.slug ? 'active' : ''}`}
+                  style={{ flexShrink: 0 }}
+                >
+                  {comm.name}
+                </Link>
+              ))}
+            </nav>
+
             {composerOpen && user && (
-              <form data-glass="" data-glass-refract="soft" className="post-composer" onSubmit={handleCreatePost}>
+              <form data-glass="" className="post-composer" onSubmit={handleCreatePost}>
                 <div className="form-grid-2">
                   <label className="field-label">
                     Topic community
@@ -470,21 +501,47 @@ export default function CommunityPage({ user }: { user: User | null }) {
               </form>
             )}
 
-            <div className="chip-bar" role="group" aria-label="Filter posts by type" style={{ marginBottom: 18 }}>
-              {TYPE_FILTERS.filter((f) => f.value !== 'bookmarked' || user).map((filter) => (
-                <button
-                  key={filter.value}
-                  type="button"
-                  className={`filter-chip ${typeFilter === filter.value ? 'active' : ''}`}
-                  onClick={() => setTypeFilter(filter.value)}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+              <div className="chip-bar" role="group" aria-label="Filter posts by type">
+                {TYPE_FILTERS.filter((f) => f.value !== 'bookmarked' || user).map((filter) => (
+                  <button
+                    key={filter.value}
+                    type="button"
+                    className={`filter-chip ${typeFilter === filter.value ? 'active' : ''}`}
+                    onClick={() => setTypeFilter(filter.value)}
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: 360, minWidth: 0 }}>
+                <input
+                  type="search"
+                  className="search-input search-input-glass"
+                  aria-label="Search discussions"
+                  placeholder="Filter loaded threads…"
+                  value={feedQuery}
+                  onChange={(e) => setFeedQuery(e.target.value)}
+                  style={{ flex: '1 1 160px', minWidth: 0 }}
+                />
+                <select
+                  className="field-select"
+                  aria-label="Sort discussions"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as 'latest' | 'likes' | 'helpful')}
+                  style={{ width: 'auto', minHeight: 38 }}
                 >
-                  {filter.label}
-                </button>
-              ))}
+                  <option value="latest">Latest</option>
+                  <option value="likes">Most liked</option>
+                  <option value="helpful">Most helpful</option>
+                </select>
+              </div>
             </div>
 
             {isLoading ? (
-              <EmptyState title="Loading discussions…" description="Fetching community posts." />
+              <div style={{ display: 'grid', gap: 12 }}>
+                <Skeleton variant="row" count={4} />
+              </div>
             ) : visiblePosts.length === 0 ? (
               <EmptyState
                 title={slug && !activeCommunity ? 'Topic not found' : 'No posts here yet'}

@@ -43,6 +43,16 @@ function formatMode(value: WorkMode): string {
   return 'Remote'
 }
 
+function getDeadlineHint(deadline: string | null): { label: string; tone: 'tag-amber' | 'tag' } | null {
+  if (!deadline) return null
+  const ms = new Date(deadline).getTime()
+  if (Number.isNaN(ms)) return null
+  const days = Math.ceil((ms - Date.now()) / 86400000)
+  if (days < 0) return { label: 'Closed', tone: 'tag' }
+  if (days <= 7) return { label: `${days}d left`, tone: 'tag-amber' }
+  return null
+}
+
 export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
   const { pushToast } = useToast()
   const [items, setItems] = useState<OpportunityRow[]>([])
@@ -162,14 +172,58 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
         />
         <input
           type="search"
-          className="search-input"
+          className="search-input search-input-glass"
           aria-label="Search opportunities by role, organization, or topic"
           placeholder="Search roles, orgs, topics…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ maxWidth: 280 }}
+          style={{ flex: '1 1 200px', width: '100%', maxWidth: 300, minWidth: 0 }}
         />
       </div>
+
+      {/* Featured spotlight when browsing unfiltered */}
+      {typeFilter === 'all' && !query && !isLoading && filtered.some((i) => i.is_featured) && (() => {
+        const spot = filtered.find((i) => i.is_featured)!
+        const hint = getDeadlineHint(spot.deadline)
+        return (
+          <article
+            data-glass=""
+            data-glass-tilt=""
+            className="nw-glass-container nw-glass-container-showcase"
+            style={{ marginBottom: 28, display: 'grid', gap: 12 }}
+          >
+            <div className="tag-list">
+              <span className="tag tag-cyan">Featured opportunity</span>
+              <span className="tag tag-amber">{formatType(spot.opportunity_type)}</span>
+              <span className="tag">{formatMode(spot.work_mode)}</span>
+              {hint && <span className={`tag ${hint.tone}`}>{hint.label}</span>}
+            </div>
+            <h2 style={{ margin: 0, fontSize: 'clamp(1.4rem, 2.4vw, 1.9rem)' }}>{spot.title}</h2>
+            <p className="text-muted" style={{ margin: 0, fontSize: 13.5 }}>
+              {spot.organization_name}{spot.location ? ` · ${spot.location}` : ''}{spot.deadline ? ` · Deadline ${formatCalendarDate(spot.deadline)}` : ''}
+            </p>
+            <p className="text-secondary" style={{ margin: 0, maxWidth: '68ch', fontSize: 14.5 }}>{spot.description}</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+              {isSafeHttpUrl(spot.source_url) && (
+                <a href={spot.source_url} target="_blank" rel="noreferrer" data-glass="" className="nw-glass-btn nw-glass-btn-primary nw-glass-btn-sm">
+                  Official link ↗
+                </a>
+              )}
+              {user && (
+                <button
+                  type="button"
+                  disabled={busyId === spot.id}
+                  aria-pressed={bookmarks.has(spot.id)}
+                  className={`filter-chip ${bookmarks.has(spot.id) ? 'active' : ''}`}
+                  onClick={() => { void handleToggleSave(spot) }}
+                >
+                  {bookmarks.has(spot.id) ? '★ Saved' : '☆ Save'}
+                </button>
+              )}
+            </div>
+          </article>
+        )
+      })()}
 
       {!supabaseIsConfigured ? (
         <EmptyState
@@ -193,12 +247,14 @@ export default function OpportunitiesPage({ user }: OpportunitiesPageProps) {
         <div className="grid-3">
           {filtered.map((item) => {
             const isSaved = bookmarks.has(item.id)
+            const hint = getDeadlineHint(item.deadline)
             return (
-              <article key={item.id} className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <article key={item.id} data-glass="" className="card card-hover" style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
                 <div className="tag-list">
                   <span className="tag tag-amber">{formatType(item.opportunity_type)}</span>
                   <span className="tag">{formatMode(item.work_mode)}</span>
                   {item.is_featured && <span className="tag tag-cyan">Featured</span>}
+                  {hint && <span className={`tag ${hint.tone}`}>{hint.label}</span>}
                 </div>
 
                 <div>

@@ -82,7 +82,11 @@ export default function VerificationTab({
 
             {req.status === 'pending' ? (
               <div style={{ display: 'grid', gap: 10, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+                <label className="sr-only" htmlFor={`rev-note-${req.id}`}>
+                  Optional reviewer note
+                </label>
                 <input
+                  id={`rev-note-${req.id}`}
                   type="text"
                   placeholder="Optional reviewer note (shown to member)"
                   maxLength={400}

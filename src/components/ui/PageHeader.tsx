@@ -22,9 +22,12 @@ export default function PageHeader({
   eyebrow,
   title,
   description,
+  tone = 'cyan',
   variant = 'hero-open',
   actions,
   stats,
+  bannerImage,
+  bannerAlt = '',
 }: PageHeaderProps) {
   const variantClass =
     variant === 'compact'
@@ -32,11 +35,17 @@ export default function PageHeader({
       : variant === 'reading'
         ? 'editorial-header-reading'
         : ''
+  const eyebrowClass = tone === 'amber' || tone === 'terracotta' ? 'eyebrow eyebrow-amber' : 'eyebrow'
 
   return (
-    <header className={`editorial-header ${variantClass}`.trim()}>
+    <header className={`editorial-header ${variantClass} ${bannerImage ? 'editorial-header-has-banner' : ''}`.trim()}>
+      {bannerImage && (
+        <div className="editorial-header-banner" aria-hidden={bannerAlt ? undefined : true}>
+          <img src={bannerImage} alt={bannerAlt} loading="eager" decoding="async" />
+        </div>
+      )}
       <div className="editorial-header-copy">
-        <p className="eyebrow" style={{ margin: 0 }}>{eyebrow}</p>
+        <p className={eyebrowClass} style={{ margin: 0 }}>{eyebrow}</p>
         <h1>
           <TextReveal>{title}</TextReveal>
         </h1>

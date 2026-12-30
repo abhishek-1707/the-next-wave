@@ -1,4 +1,4 @@
-export const DEFAULT_MAX_TILT_DEG = 3.2
+export const DEFAULT_MAX_TILT_DEG = 2.4
 
 export function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value

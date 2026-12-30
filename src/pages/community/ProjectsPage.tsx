@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import ProjectCard from '../../components/cards/ProjectCard'
-import { StaggerGroup, StaggerItem, TiltCard } from '../../components/motion/MotionPrimitives'
+import { StaggerGroup, StaggerItem } from '../../components/motion/MotionPrimitives'
 import Badge from '../../components/ui/Badge'
 import EmptyState from '../../components/ui/EmptyState'
 import PageHeader from '../../components/ui/PageHeader'
@@ -30,6 +30,7 @@ const statusOptions: { value: 'all' | ProjectStatus; label: string }[] = [
 ]
 
 const PAGE_SIZE = 9
+type ProjectSort = 'newest' | 'recruiting' | 'team'
 
 export default function ProjectsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -40,6 +41,7 @@ export default function ProjectsPage() {
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | ProjectStatus>('all')
   const [topicFilter, setTopicFilter] = useState(initialTopic)
+  const [sortBy, setSortBy] = useState<ProjectSort>('newest')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const [page, setPage] = useState(1)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
@@ -51,7 +53,7 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     setPage(1)
-  }, [query, statusFilter, topicFilter])
+  }, [query, statusFilter, topicFilter, sortBy])
 
   useEffect(() => {
     if (!supabaseIsConfigured) {
@@ -107,10 +109,20 @@ export default function ProjectsPage() {
     })
   }, [profilesById, projects, query, statusFilter, topicFilter])
 
-  const spotlight = !query && statusFilter === 'all' && topicFilter === 'All' && page === 1
-    ? filtered[0] ?? null
+  const sorted = useMemo(() => {
+    const copy = [...filtered]
+    if (sortBy === 'recruiting') {
+      copy.sort((a, b) => (a.project_status === 'recruiting' ? -1 : 0) - (b.project_status === 'recruiting' ? -1 : 0))
+    } else if (sortBy === 'team') {
+      copy.sort((a, b) => (b.team_members?.length ?? 0) - (a.team_members?.length ?? 0))
+    }
+    return copy
+  }, [filtered, sortBy])
+
+  const spotlight = !query && statusFilter === 'all' && topicFilter === 'All' && sortBy === 'newest' && page === 1
+    ? sorted.find((p) => isSafeHttpUrl(p.cover_image_url)) ?? sorted[0] ?? null
     : null
-  const listItems = spotlight ? filtered.slice(1) : filtered
+  const listItems = spotlight ? sorted.filter((p) => p.id !== spotlight.id) : sorted
   const paginated = useMemo(
     () => listItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
     [listItems, page],
@@ -147,17 +159,28 @@ export default function ProjectsPage() {
       <div style={{ display: 'grid', gap: 16, marginBottom: 32, minWidth: 0 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <Tabs ariaLabel="Filter by project status" value={statusFilter} onChange={setStatusFilter} items={statusOptions} />
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: 480, minWidth: 0 }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: 590, minWidth: 0 }}>
             <input
               id="project-search"
-              className="search-input"
+              className="search-input search-input-glass"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search builds, stack, roles…"
               aria-label="Search projects, technologies, roles, or teammates"
-              style={{ flex: '1 1 200px', minWidth: 0, background: 'rgba(11, 17, 32, 0.55)' }}
+              style={{ flex: '1 1 180px', minWidth: 0 }}
             />
+            <select
+              className="field-select"
+              aria-label="Sort projects"
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as ProjectSort)}
+              style={{ width: 'auto', minHeight: 38 }}
+            >
+              <option value="newest">Newest</option>
+              <option value="recruiting">Recruiting first</option>
+              <option value="team">Largest team</option>
+            </select>
             <Tabs
               ariaLabel="Project layout view"
               value={viewMode}
@@ -200,16 +223,15 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {/* Featured Exhibition Spread (asymmetric 8/4 open composition) */}
+      {/* Featured Exhibition Spread (asymmetric 7/5 glass showcase) */}
       {spotlight && !isLoading && (
         <div style={{ marginBottom: 42 }}>
-          <TiltCard maxDeg={2}>
-            <article
-              data-glass=""
-              data-glass-refract="soft"
-              className="nw-grid nw-glass-panel"
-              style={{ alignItems: 'center', gap: 'clamp(20px, 4vw, 48px)', padding: 'clamp(20px, 3vw, 32px)' }}
-            >
+          <article
+            data-glass=""
+            data-glass-tilt=""
+            className="nw-grid nw-glass-container nw-glass-container-showcase"
+            style={{ alignItems: 'center', gap: 'clamp(20px, 4vw, 48px)', padding: 'clamp(20px, 3vw, 32px)' }}
+          >
               <div className="nw-col-7">
                 {isSafeHttpUrl(spotlight.cover_image_url) ? (
                   <Link to={`/projects/${spotlight.id}`} className="project-media-frame" style={{ aspectRatio: '16 / 10', borderRadius: 'var(--radius-lg)' }}>
@@ -248,8 +270,7 @@ export default function ProjectsPage() {
                   )}
                 </div>
               </div>
-            </article>
-          </TiltCard>
+          </article>
         </div>
       )}
 
@@ -300,9 +321,17 @@ export default function ProjectsPage() {
                         </p>
                       )}
                     </div>
-                    <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-                      {author && <Link to={`/members/${author.slug}`} className="text-muted" style={{ fontSize: 12.5 }}>{author.display_name}</Link>}
-                      <Link to={`/projects/${project.id}`} className="text-link">Case study →</Link>
+                    <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexShrink: 0 }}>
+                      {author && (
+                        <Link
+                          to={`/members/${author.slug}`}
+                          className="text-muted"
+                          style={{ fontSize: 12.5, maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                        >
+                          {author.display_name}
+                        </Link>
+                      )}
+                      <Link to={`/projects/${project.id}`} className="text-link" style={{ whiteSpace: 'nowrap' }}>Case study →</Link>
                     </div>
                   </article>
                 )

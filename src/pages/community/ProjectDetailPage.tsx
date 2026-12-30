@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
+import Skeleton from '../../components/ui/Skeleton'
+import TimelineList from '../../components/ui/TimelineList'
 import {
   fetchProjectById,
   fetchPublicProfiles,
@@ -218,8 +220,9 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
 
   if (isLoading) {
     return (
-      <section className="page-shell wrap">
-        <EmptyState title="Loading project…" description="Fetching project details and team contributions." />
+      <section className="page-shell wrap" style={{ display: 'grid', gap: 20 }}>
+        <Skeleton variant="hero" count={1} />
+        <div className="grid-2"><Skeleton variant="card" count={2} /></div>
       </section>
     )
   }
@@ -246,139 +249,112 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
   const pendingRequests = joinRequests.filter((r) => r.status === 'pending')
 
   return (
-    <section className="page-shell wrap" style={{ maxWidth: 960 }}>
+    <section className="page-shell wrap">
       <Link to="/projects" className="breadcrumb">← Back to projects</Link>
 
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
-      <article className="prose-panel" style={{ maxWidth: '100%', marginBottom: 28 }}>
-        {isSafeHttpUrl(project.cover_image_url) && (
+      {/* Hero identity banner (procedural fallback keeps visual weight when no cover image exists) */}
+      <div style={{ marginBottom: 28 }}>
+        {isSafeHttpUrl(project.cover_image_url) ? (
           <img
             src={project.cover_image_url}
             alt={`${project.title} cover`}
             style={{
               width: '100%',
-              maxHeight: 360,
+              maxHeight: 380,
               objectFit: 'cover',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border)',
-              marginBottom: 16,
+              borderRadius: 'var(--radius-xl)',
+              border: '1px solid var(--glass-border)',
               display: 'block',
             }}
           />
-        )}
-        <div className="tag-list">
-          <span className={getProjectStatusClass(project.project_status)}>
-            {getProjectStatusLabel(project.project_status)}
-          </span>
-          {(project.topics ?? []).map((topic) => (
-            <Link key={topic} to={`/projects?topic=${encodeURIComponent(topic)}`} className="tag tag-cyan">
-              {topic}
-            </Link>
-          ))}
-        </div>
-
-        <div>
-          <h1 style={{ fontSize: 'clamp(28px, 4vw, 42px)', marginBottom: 10 }}>{project.title}</h1>
-          {author && (
-            <p className="text-muted" style={{ margin: 0 }}>
-              Led by{' '}
-              <Link to={`/members/${author.slug}`} className="text-link">
-                {author.display_name}
-              </Link>
-            </p>
-          )}
-        </div>
-
-        {project.description && (
-          <div>
-            <h2>About the project</h2>
-            <p>{project.description}</p>
+        ) : (
+          <div
+            className="project-procedural-cover"
+            style={{ width: '100%', minHeight: 200, maxHeight: 260, borderRadius: 'var(--radius-xl)', border: '1px solid var(--glass-border)' }}
+          >
+            <span style={{ fontSize: 'clamp(1.5rem, 3vw, 2.4rem)' }}>{project.title}</span>
           </div>
         )}
+      </div>
 
-        {project.contribution && (
-          <div>
-            <h2>Creator’s contribution</h2>
-            <p>{project.contribution}</p>
-          </div>
-        )}
-
-        {project.technologies && project.technologies.length > 0 && (
-          <div>
-            <h2>Technologies &amp; tools</h2>
+      {/* Editorial 8/4 Case-Study Split */}
+      <div className="nw-grid" style={{ alignItems: 'start', gap: 'clamp(24px, 4vw, 44px)' }}>
+        <div className="nw-col-8" style={{ display: 'grid', gap: 28 }}>
+          <article className="prose-panel" style={{ maxWidth: '100%', margin: 0 }}>
             <div className="tag-list">
-              {project.technologies.map((tech) => (
-                <span key={tech} className="tag">{tech}</span>
+              <span className={getProjectStatusClass(project.project_status)}>
+                {getProjectStatusLabel(project.project_status)}
+              </span>
+              {(project.topics ?? []).map((topic) => (
+                <Link key={topic} to={`/projects?topic=${encodeURIComponent(topic)}`} className="tag tag-cyan">
+                  {topic}
+                </Link>
               ))}
             </div>
-          </div>
-        )}
 
-        {project.roles_needed && project.roles_needed.length > 0 && (
-          <div>
-            <h2>Roles needed</h2>
-            <div className="tag-list">
-              {project.roles_needed.map((role) => (
-                <span key={role} className="tag tag-amber">{role}</span>
-              ))}
+            <div>
+              <h1 style={{ fontSize: 'clamp(28px, 4vw, 42px)', marginBottom: 10 }}>{project.title}</h1>
+              {author && (
+                <p className="text-muted" style={{ margin: 0 }}>
+                  Led by{' '}
+                  <Link to={`/members/${author.slug}`} className="text-link">
+                    {author.display_name}
+                  </Link>
+                </p>
+              )}
             </div>
-          </div>
-        )}
 
-        {(linkedMembers.length > 0 || staticMembers.length > 0) && (
-          <div>
-            <h2>Team &amp; contributions</h2>
-            <div className="grid-2" style={{ marginTop: 10 }}>
-              {linkedMembers.map((member) => {
-                const prof = member.profile_id ? profilesById.get(member.profile_id) : undefined
-                return (
-                  <div key={member.id} className="lead-mini-card">
-                    <b>
-                      {prof ? (
-                        <Link to={`/members/${prof.slug}`} className="text-link">{prof.display_name}</Link>
-                      ) : member.display_name}
-                    </b>
-                    <span>{member.role}{member.is_lead ? ' · Lead' : ''}</span>
-                    {member.contribution && (
+            {project.description && (
+              <div>
+                <h2>About the project</h2>
+                <p>{project.description}</p>
+              </div>
+            )}
+
+            {project.contribution && (
+              <div>
+                <h2>Creator’s contribution</h2>
+                <p>{project.contribution}</p>
+              </div>
+            )}
+
+            {(linkedMembers.length > 0 || staticMembers.length > 0) && (
+              <div>
+                <h2>Team &amp; contributions</h2>
+                <div className="grid-2" style={{ marginTop: 10 }}>
+                  {linkedMembers.map((member) => {
+                    const prof = member.profile_id ? profilesById.get(member.profile_id) : undefined
+                    return (
+                      <div key={member.id} className="lead-mini-card">
+                        <b>
+                          {prof ? (
+                            <Link to={`/members/${prof.slug}`} className="text-link">{prof.display_name}</Link>
+                          ) : member.display_name}
+                        </b>
+                        <span>{member.role}{member.is_lead ? ' · Lead' : ''}</span>
+                        {member.contribution && (
+                          <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                            {member.contribution}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  })}
+                  {staticMembers.map((member, index) => (
+                    <div key={`${member.name}-${index}`} className="lead-mini-card">
+                      <b>{member.name || 'Team member'}</b>
                       <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
-                        {member.contribution}
+                        {member.contribution || 'Contributor'}
                       </p>
-                    )}
-                  </div>
-                )
-              })}
-              {staticMembers.map((member, index) => (
-                <div key={`${member.name}-${index}`} className="lead-mini-card">
-                  <b>{member.name || 'Team member'}</b>
-                  <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'var(--text-secondary)' }}>
-                    {member.contribution || 'Contributor'}
-                  </p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="hero-actions" style={{ paddingTop: 6 }}>
-          {isSafeHttpUrl(project.demo_url) && (
-            <a href={project.demo_url} target="_blank" rel="noreferrer" className="button button-primary">
-              Live demo ↗
-            </a>
-          )}
-          {isSafeHttpUrl(project.source_url) && (
-            <a href={project.source_url} target="_blank" rel="noreferrer" className="button button-secondary">
-              Source code ↗
-            </a>
-          )}
-          {author && (
-            <Link to={`/members/${author.slug}`} className="button button-ghost">
-              View lead profile
-            </Link>
-          )}
-        </div>
-      </article>
+              </div>
+            )}
+          </article>
 
       {/* Owner: Incoming join requests */}
       {isOwner && pendingRequests.length > 0 && (
@@ -388,7 +364,7 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
             {pendingRequests.map((req) => {
               const applicant = profilesById.get(req.applicant_id)
               return (
-                <article key={req.id} className="card" style={{ display: 'grid', gap: 10 }}>
+                <article key={req.id} data-glass="" className="card" style={{ display: 'grid', gap: 10 }}>
                   <div className="post-card-meta">
                     <span className="tag tag-amber">{req.desired_role}</span>
                     <strong>
@@ -419,7 +395,7 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
         <div className="detail-section">
           <h2>Collaborate on this project</h2>
           {myRequest?.status === 'pending' ? (
-            <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div data-glass="" className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <div>
                 <span className="tag tag-amber" style={{ marginBottom: 6 }}>Request pending</span>
                 <p style={{ margin: 0 }}>Applied as <strong>{myRequest.desired_role}</strong>.</p>
@@ -429,7 +405,7 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
               </button>
             </div>
           ) : (
-            <form className="post-composer" onSubmit={handleJoinSubmit}>
+            <form data-glass="" className="post-composer" onSubmit={handleJoinSubmit}>
               <label className="field-label">
                 Role you’d like to help with
                 <input
@@ -465,7 +441,7 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
         <h2>Project timeline <span className="detail-count">{updates.length}</span></h2>
 
         {canPostUpdate && (
-          <form className="post-composer" onSubmit={handlePostUpdate}>
+          <form data-glass="" className="post-composer" onSubmit={handlePostUpdate}>
             <div className="form-grid-2">
               <label className="field-label">
                 Update title
@@ -510,28 +486,83 @@ export default function ProjectDetailPage({ user }: { user: User | null }) {
         {updates.length === 0 ? (
           <EmptyState title="No timeline updates yet" description="Milestones, demos, and progress notes posted by the team will appear here." />
         ) : (
-          <div style={{ display: 'grid', gap: 12 }}>
-            {updates.map((upd) => {
+          <TimelineList
+            items={updates.map((upd) => {
               const updAuthor = profilesById.get(upd.author_id)
-              return (
-                <article key={upd.id} className="comment-card">
-                  <div className="post-card-meta">
-                    <span className={getUpdateTypeClass(upd.update_type)}>{getUpdateTypeLabel(upd.update_type)}</span>
-                    <strong>{updAuthor ? updAuthor.display_name : 'Team member'}</strong>
-                    <span>· {new Date(upd.created_at).toLocaleDateString()}</span>
+              return {
+                id: upd.id,
+                content: (
+                  <div style={{ display: 'grid', gap: 6 }}>
+                    <div className="post-card-meta">
+                      <span className={getUpdateTypeClass(upd.update_type)}>{getUpdateTypeLabel(upd.update_type)}</span>
+                      <strong>{updAuthor ? updAuthor.display_name : 'Team member'}</strong>
+                      <span>· {new Date(upd.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: 18 }}>{upd.title}</h3>
+                    <p className="post-body-full" style={{ fontSize: 14 }}>{upd.body}</p>
+                    {(user?.id === upd.author_id || isOwner) && (
+                      <button type="button" className="auth-link-btn" style={{ fontSize: 12, color: 'var(--status-danger)', justifySelf: 'start' }} onClick={() => { void handleDeleteUpdate(upd.id) }}>
+                        Delete
+                      </button>
+                    )}
                   </div>
-                  <h3 style={{ margin: 0, fontSize: 17 }}>{upd.title}</h3>
-                  <p className="post-body-full" style={{ fontSize: 14 }}>{upd.body}</p>
-                  {(user?.id === upd.author_id || isOwner) && (
-                    <button type="button" className="auth-link-btn" style={{ fontSize: 12, color: 'var(--status-danger)', justifySelf: 'start' }} onClick={() => { void handleDeleteUpdate(upd.id) }}>
-                      Delete
-                    </button>
-                  )}
-                </article>
-              )
+                ),
+              }
             })}
-          </div>
+          />
         )}
+      </div>
+        </div>
+
+        {/* Sticky 4-col Meta & Actions Rail */}
+        <aside data-glass="" className="nw-col-4 case-study-aside" aria-label="Project details and links">
+          <div style={{ display: 'grid', gap: 8 }}>
+            <span className="eyebrow" style={{ margin: 0 }}>Project links</span>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {isSafeHttpUrl(project.demo_url) && (
+                <a href={project.demo_url} target="_blank" rel="noreferrer" className="nw-glass-btn nw-glass-btn-primary" data-glass="">
+                  Live demo ↗
+                </a>
+              )}
+              {isSafeHttpUrl(project.source_url) && (
+                <a href={project.source_url} target="_blank" rel="noreferrer" className="nw-glass-btn" data-glass="">
+                  Source code ↗
+                </a>
+              )}
+              {author && (
+                <Link to={`/members/${author.slug}`} className="nw-glass-btn nw-glass-btn-ghost" data-glass="">
+                  Lead profile →
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {project.technologies && project.technologies.length > 0 && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <span className="eyebrow" style={{ margin: 0 }}>Stack &amp; tools</span>
+              <div className="tag-list">
+                {project.technologies.map((tech) => (
+                  <span key={tech} className="tag">{tech}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {project.roles_needed && project.roles_needed.length > 0 && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              <span className="eyebrow" style={{ margin: 0 }}>Roles needed</span>
+              <div className="tag-list">
+                {project.roles_needed.map((role) => (
+                  <span key={role} className="tag tag-amber">{role}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div style={{ paddingTop: 12, borderTop: '1px solid var(--border)', fontSize: 12.5, color: 'var(--text-muted)' }}>
+            Team size: <strong style={{ color: 'var(--text-primary)' }}>{linkedMembers.length + staticMembers.length || 1}</strong> · Timeline updates: <strong style={{ color: 'var(--text-primary)' }}>{updates.length}</strong>
+          </div>
+        </aside>
       </div>
     </section>
   )

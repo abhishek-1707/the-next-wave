@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import Modal from '../../components/ui/Modal'
+import Skeleton from '../../components/ui/Skeleton'
 import { fetchPublicProfiles, type PublicProfile } from '../../lib/communityApi'
 import {
   blockUser,
@@ -114,17 +115,21 @@ export default function PostDetailPage({ user }: { user: User | null }) {
     () => comments.filter((c) => !blockedIds.has(c.author_id)),
     [blockedIds, comments],
   )
-  const topComments = useMemo(() => visibleComments.filter((c) => c.parent_id === null), [visibleComments])
+  const visibleIdSet = useMemo(() => new Set(visibleComments.map((c) => c.id)), [visibleComments])
+  const topComments = useMemo(
+    () => visibleComments.filter((c) => c.parent_id === null || !visibleIdSet.has(c.parent_id)),
+    [visibleComments, visibleIdSet],
+  )
   const repliesByParent = useMemo(() => {
     const map = new Map<string, PostComment[]>()
     for (const c of visibleComments) {
-      if (!c.parent_id) continue
+      if (!c.parent_id || !visibleIdSet.has(c.parent_id)) continue
       const list = map.get(c.parent_id) ?? []
       list.push(c)
       map.set(c.parent_id, list)
     }
     return map
-  }, [visibleComments])
+  }, [visibleComments, visibleIdSet])
 
   async function handleAddComment(event: FormEvent, parentId: string | null = null) {
     event.preventDefault()
@@ -280,8 +285,9 @@ export default function PostDetailPage({ user }: { user: User | null }) {
 
   if (isLoading) {
     return (
-      <section className="page-shell wrap">
-        <EmptyState title="Loading thread…" description="Fetching post and comments." />
+      <section className="page-shell wrap" style={{ maxWidth: 900, display: 'grid', gap: 18 }}>
+        <Skeleton variant="card" count={1} />
+        <Skeleton variant="row" count={3} />
       </section>
     )
   }
@@ -318,7 +324,7 @@ export default function PostDetailPage({ user }: { user: User | null }) {
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
-      <article className="post-card" style={{ marginBottom: 24 }}>
+      <article data-glass="" className="post-card post-op-surface" style={{ marginBottom: 28 }}>
         <div className="post-card-meta">
           <span className={getPostTypeClass(post.post_type)}>{getPostTypeLabel(post.post_type)}</span>
           {post.is_pinned && <span className="tag tag-amber">Pinned</span>}
@@ -416,7 +422,7 @@ export default function PostDetailPage({ user }: { user: User | null }) {
         </h2>
 
         {user ? (
-          <form className="post-composer" onSubmit={(e) => { void handleAddComment(e, null) }}>
+          <form data-glass="" className="post-composer" onSubmit={(e) => { void handleAddComment(e, null) }}>
             <label className="field-label">
               Add a comment
               <textarea
@@ -440,6 +446,12 @@ export default function PostDetailPage({ user }: { user: User | null }) {
         )}
 
         <div className="comment-thread">
+          {topComments.length === 0 && (
+            <EmptyState
+              title="No replies yet"
+              description={user ? 'Start the discussion with a helpful reply above.' : 'Sign in to share the first answer or perspective.'}
+            />
+          )}
           {topComments.map((comment) => {
             const cAuthor = profilesById.get(comment.author_id)
             const replies = repliesByParent.get(comment.id) ?? []
@@ -528,6 +540,16 @@ export default function PostDetailPage({ user }: { user: User | null }) {
                           </div>
                           <p className="post-body-full" style={{ fontSize: 14 }}>{reply.body}</p>
                           <div style={{ display: 'flex', gap: 10 }}>
+                            {user && user.id !== reply.author_id && (
+                              <button
+                                type="button"
+                                className="auth-link-btn"
+                                style={{ fontSize: 12.5, color: 'var(--text-muted)' }}
+                                onClick={() => setReportTarget({ type: 'comment', id: reply.id })}
+                              >
+                                Report
+                              </button>
+                            )}
                             {user?.id === reply.author_id && (
                               <button type="button" className="auth-link-btn" style={{ fontSize: 12.5, color: 'var(--status-danger)' }} onClick={() => { void handleDeleteComment(reply.id) }}>
                                 Delete

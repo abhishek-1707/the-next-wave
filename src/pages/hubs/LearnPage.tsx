@@ -80,8 +80,27 @@ export default function LearnPage({ user }: { user: User | null }) {
   }, [resources, topicFilter])
 
   const featured = resources.find((r) => r.is_featured)
+  const showFeatured = Boolean(
+    featured && isSafeHttpUrl(featured.url) && (topicFilter === 'All' || topicFilter === featured.topic),
+  )
   const doneCount = [...progress.values()].filter((s) => s === 'done').length
+  const inProgressCount = [...progress.values()].filter((s) => s === 'in_progress').length
   const pct = resources.length > 0 ? Math.round((doneCount / resources.length) * 100) : 0
+  const inProgressPct = resources.length > 0 ? Math.round((inProgressCount / resources.length) * 100) : 0
+  const trackSummaries = useMemo(() => {
+    const map = new Map<string, { total: number; done: number; active: number }>()
+    for (const r of resources) {
+      const clean = r.topic.trim()
+      if (!clean || /^all(\s+topics)?$/i.test(clean)) continue
+      const entry = map.get(clean) ?? { total: 0, done: 0, active: 0 }
+      entry.total += 1
+      const st = progress.get(r.id)
+      if (st === 'done') entry.done += 1
+      else if (st === 'in_progress') entry.active += 1
+      map.set(clean, entry)
+    }
+    return [...map.entries()]
+  }, [progress, resources])
 
   async function toggleProgress(resourceId: string, nextStatus: LearningProgressStatus) {
     if (!user) return
@@ -108,7 +127,7 @@ export default function LearnPage({ user }: { user: User | null }) {
 
   return (
     <section className="page-shell wrap">
-      <div className="editorial-flow">
+      <div className="editorial-subflow">
         <PageHeader
           eyebrow="Learning journey"
           title="Curated paths for real building."
@@ -139,8 +158,8 @@ export default function LearnPage({ user }: { user: User | null }) {
           </div>
         ) : (
           <>
-            {featured && isSafeHttpUrl(featured.url) && (
-              <div className="editorial-invite">
+            {showFeatured && featured && (
+              <div data-glass="" className="editorial-invite">
                 <div style={{ maxWidth: '62ch', display: 'grid', gap: 8 }}>
                   <Badge tone="accent">Featured DSA roadmap</Badge>
                   <h3>{featured.title}</h3>
@@ -153,14 +172,51 @@ export default function LearnPage({ user }: { user: User | null }) {
             )}
 
             {user && resources.length > 0 && (
-              <div style={{ display: 'grid', gap: 10, maxWidth: 680 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                  <strong>Your learning progress</strong>
-                  <span className="mono text-muted">{doneCount} / {resources.length} completed ({pct}%)</span>
+              <div data-glass="" className="nw-glass-container nw-glass-container-subtle" style={{ display: 'grid', gap: 16 }}>
+                <div style={{ display: 'grid', gap: 8 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                    <strong>Your learning progress</strong>
+                    <span className="mono text-muted">
+                      {doneCount} done · {inProgressCount} in progress / {resources.length} total ({pct}%)
+                    </span>
+                  </div>
+                  <div className="progress-track" style={{ display: 'flex' }}>
+                    <i style={{ width: `${pct}%`, transition: 'width 0.3s ease', background: 'var(--status-success)' }} />
+                    <i style={{ width: `${inProgressPct}%`, transition: 'width 0.3s ease', background: 'var(--accent)', opacity: 0.72 }} />
+                  </div>
                 </div>
-                <div className="progress-track">
-                  <i style={{ width: `${pct}%`, transition: 'width 0.3s ease' }} />
-                </div>
+                {trackSummaries.length > 0 && (
+                  <div className="grid-4" style={{ gap: 12 }}>
+                    {trackSummaries.map(([track, info]) => {
+                      const tPct = Math.round((info.done / info.total) * 100)
+                      const tActivePct = Math.round((info.active / info.total) * 100)
+                      return (
+                        <button
+                          key={track}
+                          type="button"
+                          onClick={() => setTopicFilter(track)}
+                          style={{
+                            textAlign: 'left',
+                            padding: '10px 12px',
+                            borderRadius: 'var(--radius-sm)',
+                            border: `1px solid ${topicFilter === track ? 'var(--border-accent)' : 'var(--border)'}`,
+                            background: 'transparent',
+                            cursor: 'pointer',
+                            display: 'grid',
+                            gap: 6,
+                          }}
+                        >
+                          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>{track}</span>
+                          <span className="mono text-muted" style={{ fontSize: 11 }}>{info.done}/{info.total} done</span>
+                          <div className="progress-track" style={{ height: 5, display: 'flex' }}>
+                            <i style={{ width: `${tPct}%`, background: 'var(--status-success)' }} />
+                            <i style={{ width: `${tActivePct}%`, background: 'var(--accent)', opacity: 0.72 }} />
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             )}
 

@@ -67,22 +67,30 @@ export default function AboutPage() {
           </StaggerGroup>
         </div>
 
-        {/* Goals — Clean Open 2-Col Typographic Index */}
-        <div>
-          <SectionHeader eyebrow="Our goals" title="What we are building toward" />
-          <StaggerGroup className="type-index-grid">
-            {GOALS.map((goal, idx) => (
-              <StaggerItem key={goal.title}>
-                <div className="type-index-row">
-                  <span className="type-index-num">{String(idx + 1).padStart(2, '0')}</span>
-                  <div>
-                    <h3>{goal.title}</h3>
-                    <p>{goal.text}</p>
+        {/* Goals — Asymmetric 4/8 Editorial Split */}
+        <div className="nw-grid" style={{ alignItems: 'start' }}>
+          <div className="nw-col-4">
+            <SectionHeader
+              eyebrow="Our goals"
+              title="What we are building toward"
+              description="Practical outcomes that turn curiosity into verifiable engineering proof."
+            />
+          </div>
+          <div className="nw-col-8">
+            <StaggerGroup className="editorial-stack">
+              {GOALS.map((goal, idx) => (
+                <StaggerItem key={goal.title}>
+                  <div className="type-index-row" style={{ paddingBottom: 16, borderBottom: '1px solid var(--border)' }}>
+                    <span className="type-index-num">{String(idx + 1).padStart(2, '0')}</span>
+                    <div>
+                      <h3>{goal.title}</h3>
+                      <p>{goal.text}</p>
+                    </div>
                   </div>
-                </div>
-              </StaggerItem>
-            ))}
-          </StaggerGroup>
+                </StaggerItem>
+              ))}
+            </StaggerGroup>
+          </div>
         </div>
 
         {/* Member Journey — Scroll-Linked Vertical Spine */}
@@ -112,18 +120,16 @@ export default function AboutPage() {
           </div>
         </div>
 
-        {/* 12 Member Offerings — Borderless 2-Col Editorial Index */}
+        {/* 12 Member Offerings — 3-Col Hairline Index */}
         <div id="offerings">
           <SectionHeader eyebrow="What we provide" title="12 ways the community helps you grow" />
-          <StaggerGroup className="type-index-grid">
+          <StaggerGroup className="role-index-grid">
             {MEMBER_OFFERINGS.map((item, idx) => (
               <StaggerItem key={item.title}>
-                <div className="type-index-row">
-                  <span className="type-index-num">{String(idx + 1).padStart(2, '0')}</span>
-                  <div>
-                    <h3>{item.title}</h3>
-                    <p>{item.text}</p>
-                  </div>
+                <div className="role-index-item" style={{ height: '100%' }}>
+                  <span className="type-index-num" style={{ paddingTop: 0 }}>{String(idx + 1).padStart(2, '0')}</span>
+                  <strong>{item.title}</strong>
+                  <p>{item.text}</p>
                 </div>
               </StaggerItem>
             ))}

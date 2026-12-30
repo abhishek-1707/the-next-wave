@@ -7,6 +7,12 @@ type LivePreviewProps = {
 
 export default function LivePreview({ draft }: LivePreviewProps) {
   const skills = splitCsv(draft.skills)
+  const filledProjects = draft.projects.filter(
+    (p) => p.title.trim() || p.description.trim() || p.teamMembers.some((m) => m.name.trim() || m.contribution.trim()),
+  )
+  const filledAchievements = draft.achievements.filter(
+    (a) => a.title.trim() || a.description.trim(),
+  )
 
   return (
     <aside className="builder-preview" aria-label="Live profile preview">
@@ -41,8 +47,10 @@ export default function LivePreview({ draft }: LivePreviewProps) {
         <div className="preview-divider" />
 
         <div style={{ display: 'grid', gap: 10 }}>
-          <span className="eyebrow" style={{ margin: 0 }}>Projects ({draft.projects.length})</span>
-          {draft.projects.map((project, idx) => (
+          <span className="eyebrow" style={{ margin: 0 }}>Projects ({filledProjects.length})</span>
+          {filledProjects.length === 0 ? (
+            <p className="text-muted" style={{ fontSize: 12.5, margin: 0 }}>Add a project title or summary to preview it here.</p>
+          ) : filledProjects.map((project, idx) => (
             <div key={`prev-p-${idx}`} className="preview-list-item">
               {isSafeHttpUrl(project.coverImageUrl) && (
                 <img
@@ -78,8 +86,10 @@ export default function LivePreview({ draft }: LivePreviewProps) {
         <div className="preview-divider" />
 
         <div style={{ display: 'grid', gap: 10 }}>
-          <span className="eyebrow eyebrow-amber" style={{ margin: 0 }}>Achievements ({draft.achievements.length})</span>
-          {draft.achievements.map((item, idx) => (
+          <span className="eyebrow eyebrow-amber" style={{ margin: 0 }}>Achievements ({filledAchievements.length})</span>
+          {filledAchievements.length === 0 ? (
+            <p className="text-muted" style={{ fontSize: 12.5, margin: 0 }}>Add a milestone to preview it here.</p>
+          ) : filledAchievements.map((item, idx) => (
             <div key={`prev-a-${idx}`} className="preview-list-item">
               <b>{item.title || `Milestone ${idx + 1}`}</b>
               <p>{item.description || 'Details or context will appear here.'}</p>

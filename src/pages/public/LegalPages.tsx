@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../../components/ui/PageHeader'
 import { WORKING_RULES, getActiveCommunityChannels } from '../../data'
@@ -5,6 +6,78 @@ import { WORKING_RULES, getActiveCommunityChannels } from '../../data'
 const OPERATOR_NAME = 'The Next Wave — an independent student and builder community'
 const EFFECTIVE_DATE = '10 January 2027'
 const CONTACT_EMAIL = 'next.waveteam00@gmail.com'
+
+type TocEntry = { id: string; label: string }
+
+function ReadingToc({ heading, items, showContact = false }: { heading: string; items: TocEntry[]; showContact?: boolean }) {
+  const [activeId, setActiveId] = useState(items[0]?.id ?? '')
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || items.length === 0) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.find((entry) => entry.isIntersecting)
+        if (visible?.target.id) setActiveId(visible.target.id)
+      },
+      { rootMargin: '-18% 0px -65% 0px', threshold: 0.05 },
+    )
+    items.forEach((item) => {
+      const node = document.getElementById(item.id)
+      if (node) observer.observe(node)
+    })
+    return () => observer.disconnect()
+  }, [items])
+
+  return (
+    <nav className="reading-toc" aria-label="On this page">
+      <span className="eyebrow" style={{ marginBottom: 6 }}>{heading}</span>
+      {items.map((item) => (
+        <a
+          key={item.id}
+          href={`#${item.id}`}
+          className={activeId === item.id ? 'is-active' : undefined}
+          onClick={() => setActiveId(item.id)}
+        >
+          {item.label}
+        </a>
+      ))}
+      {showContact && (
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)', fontSize: 12.5 }}>
+          <span className="text-muted" style={{ display: 'block', marginBottom: 4 }}>Contact</span>
+          <ContactEmailLink />
+        </div>
+      )}
+    </nav>
+  )
+}
+
+const GUIDELINES_TOC: TocEntry[] = [
+  { id: 'rules', label: 'Core working rules' },
+  { id: 'credit', label: 'Fair credit & honesty' },
+  { id: 'safety', label: 'Safety & respect' },
+]
+
+const PRIVACY_TOC: TocEntry[] = [
+  { id: 'p-1', label: '1. Data we collect' },
+  { id: 'p-2', label: '2. How we use data' },
+  { id: 'p-3', label: '3. Sharing & services' },
+  { id: 'p-4', label: '4. Files & verification' },
+  { id: 'p-5', label: '5. Age 15–17 notice' },
+  { id: 'p-6', label: '6. Data retention' },
+  { id: 'p-7', label: '7. Account deletion' },
+  { id: 'p-8', label: '8. Updates & contact' },
+]
+
+const TERMS_TOC: TocEntry[] = [
+  { id: 't-1', label: '1. Eligibility & age' },
+  { id: 't-2', label: '2. Accounts & use' },
+  { id: 't-3', label: '3. Content & license' },
+  { id: 't-4', label: '4. Verification' },
+  { id: 't-5', label: '5. External links' },
+  { id: 't-6', label: '6. Account deletion' },
+  { id: 't-7', label: '7. Availability' },
+  { id: 't-8', label: '8. Governing law' },
+]
 
 function ContactEmailLink() {
   const emailChannel = getActiveCommunityChannels().find((ch) => ch.href.startsWith('mailto:'))
@@ -28,12 +101,7 @@ export function GuidelinesPage() {
       />
 
       <div className="reading-layout">
-        <nav className="reading-toc" aria-label="On this page">
-          <span className="eyebrow" style={{ marginBottom: 6 }}>Contents</span>
-          <a href="#rules">Core working rules</a>
-          <a href="#credit">Fair credit &amp; honesty</a>
-          <a href="#safety">Safety &amp; respect</a>
-        </nav>
+        <ReadingToc heading="Contents" items={GUIDELINES_TOC} />
 
         <div className="reading-prose">
           <div id="rules">
@@ -79,21 +147,10 @@ export function PrivacyPage() {
         title="Privacy Policy"
         description={`Operated by ${OPERATOR_NAME} (India). Review notice: Written to reflect the current platform accurately; pending qualified legal review regarding verifiable parental consent for members aged 15–17 under India’s DPDP framework before wide public launch.`}
         variant="reading"
-        actions={<ContactEmailLink />}
       />
 
       <div className="reading-layout">
-        <nav className="reading-toc" aria-label="On this page">
-          <span className="eyebrow" style={{ marginBottom: 6 }}>Sections</span>
-          <a href="#p-1">1. Data we collect</a>
-          <a href="#p-2">2. How we use data</a>
-          <a href="#p-3">3. Sharing &amp; services</a>
-          <a href="#p-4">4. Files &amp; verification</a>
-          <a href="#p-5">5. Age 15–17 notice</a>
-          <a href="#p-6">6. Data retention</a>
-          <a href="#p-7">7. Account deletion</a>
-          <a href="#p-8">8. Updates &amp; contact</a>
-        </nav>
+        <ReadingToc heading="Sections" items={PRIVACY_TOC} showContact />
 
         <div className="reading-prose">
           <div id="p-1">
@@ -246,21 +303,10 @@ export function TermsPage() {
         title="Terms of Service"
         description={`Operated by ${OPERATOR_NAME} (India). Review notice: Written to reflect the current community platform accurately and pending final human/legal review before wide public launch.`}
         variant="reading"
-        actions={<ContactEmailLink />}
       />
 
       <div className="reading-layout">
-        <nav className="reading-toc" aria-label="On this page">
-          <span className="eyebrow" style={{ marginBottom: 6 }}>Sections</span>
-          <a href="#t-1">1. Eligibility &amp; age</a>
-          <a href="#t-2">2. Accounts &amp; use</a>
-          <a href="#t-3">3. Content &amp; license</a>
-          <a href="#t-4">4. Verification</a>
-          <a href="#t-5">5. External links</a>
-          <a href="#t-6">6. Account deletion</a>
-          <a href="#t-7">7. Availability</a>
-          <a href="#t-8">8. Governing law</a>
-        </nav>
+        <ReadingToc heading="Sections" items={TERMS_TOC} showContact />
 
         <div className="reading-prose">
           <div id="t-1">

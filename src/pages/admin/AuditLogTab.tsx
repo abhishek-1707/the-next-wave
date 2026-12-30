@@ -31,29 +31,54 @@ export default function AuditLogTab({ auditLogs }: AuditLogTabProps) {
           </div>
         ) },
         { key: 'actor', header: 'Actor', render: (log) => <code style={{ fontSize: 12 }}>{log.actor_id ? `${log.actor_id.slice(0, 8)}…` : 'system'}</code> },
-        { key: 'meta', header: 'Metadata', render: (log) => (
-          <span className="text-muted mono" style={{ fontSize: 11.5 }}>
-            {Object.keys(log.metadata ?? {}).length > 0 ? JSON.stringify(log.metadata) : '—'}
-          </span>
-        ) },
+        { key: 'meta', header: 'Metadata', render: (log) => {
+          const text = Object.keys(log.metadata ?? {}).length > 0 ? JSON.stringify(log.metadata) : '—'
+          return (
+            <span
+              className="text-muted mono"
+              title={text}
+              style={{
+                display: 'block',
+                maxWidth: 260,
+                fontSize: 11.5,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {text}
+            </span>
+          )
+        } },
         { key: 'time', header: 'Timestamp', render: (log) => (
           <span className="mono text-muted" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
             {new Date(log.created_at).toLocaleString()}
           </span>
         ) },
       ]}
-      renderMobileCard={(log) => (
-        <div style={{ display: 'grid', gap: 8 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-            <Badge tone="accent">{log.action}</Badge>
-            <Badge>{log.target_type}</Badge>
+      renderMobileCard={(log) => {
+        const metaText = Object.keys(log.metadata ?? {}).length > 0 ? JSON.stringify(log.metadata) : ''
+        return (
+          <div style={{ display: 'grid', gap: 6 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              <Badge tone="accent">{log.action}</Badge>
+              <Badge>{log.target_type}</Badge>
+            </div>
+            <code style={{ fontSize: 11.5, overflowWrap: 'anywhere' }}>{log.target_id}</code>
+            <span className="mono text-muted" style={{ fontSize: 11.5 }}>
+              Actor: {log.actor_id ? `${log.actor_id.slice(0, 8)}…` : 'system'}
+            </span>
+            {metaText && (
+              <span className="mono text-muted" style={{ fontSize: 11, overflowWrap: 'anywhere' }}>
+                {metaText}
+              </span>
+            )}
+            <span className="mono text-muted" style={{ fontSize: 11.5 }}>
+              {new Date(log.created_at).toLocaleString()}
+            </span>
           </div>
-          <code style={{ fontSize: 11.5 }}>{log.target_id}</code>
-          <span className="mono text-muted" style={{ fontSize: 11.5 }}>
-            {new Date(log.created_at).toLocaleString()}
-          </span>
-        </div>
-      )}
+        )
+      }}
     />
   )
 }

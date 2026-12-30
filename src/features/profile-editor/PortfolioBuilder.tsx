@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import PageHeader from '../../components/ui/PageHeader'
+import Tabs from '../../components/ui/Tabs'
 import { supabase } from '../../lib/supabase'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import AboutSection from './AboutSection'
@@ -29,6 +30,7 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
   const [profileSlug, setProfileSlug] = useState('')
   const [isLoadingOnline, setIsLoadingOnline] = useState(false)
   const [isSavingOnline, setIsSavingOnline] = useState(false)
+  const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit')
 
   useEffect(() => {
     const targetId =
@@ -185,7 +187,19 @@ export default function PortfolioBuilder({ user }: { user: User | null }) {
         ) : undefined}
       />
 
-      <div className="builder-layout">
+      <div className="builder-mobile-toggle">
+        <Tabs
+          ariaLabel="Editor view"
+          value={mobilePane}
+          onChange={setMobilePane}
+          items={[
+            { value: 'edit', label: 'Edit profile' },
+            { value: 'preview', label: 'Live preview' },
+          ]}
+        />
+      </div>
+
+      <div className={`builder-layout builder-pane-${mobilePane}`}>
         <form className="builder-form" onSubmit={handleFormSubmit}>
           <AboutSection draft={draft} userId={user?.id} onChange={updateField} />
 

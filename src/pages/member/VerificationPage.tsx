@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import EmptyState from '../../components/ui/EmptyState'
 import { FileDropzone } from '../../components/ui/FormControls'
 import PageHeader from '../../components/ui/PageHeader'
+import Skeleton from '../../components/ui/Skeleton'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabase, supabaseIsConfigured } from '../../lib/supabase'
 import {
@@ -153,8 +154,8 @@ export default function VerificationPage({ user }: VerificationPageProps) {
       {error && <p className="alert alert-error" role="alert" style={{ marginBottom: 16 }}>{error}</p>}
       {notice && <p className="alert alert-success" role="status" style={{ marginBottom: 16 }}>{notice}</p>}
 
-      <div className="community-layout">
-        <aside className="card" style={{ display: 'grid', gap: 10 }}>
+      <div className="community-layout inbox-layout">
+        <aside data-glass="" className="card inbox-aside" style={{ display: 'grid', gap: 10 }}>
           <p className="eyebrow" style={{ margin: 0 }}>Privacy guarantee</p>
           <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>
             No single document type is mandatory. You can verify with a college ID, GitHub/portfolio proof,
@@ -168,8 +169,8 @@ export default function VerificationPage({ user }: VerificationPageProps) {
           </ul>
         </aside>
 
-        <div style={{ display: 'grid', gap: 24 }}>
-          <div className="card">
+        <div className="inbox-main" style={{ display: 'grid', gap: 24 }}>
+          <div data-glass="" className="card">
             <h2 style={{ fontSize: 20, marginBottom: 8 }}>New verification request</h2>
             {hasPending ? (
               <p className="alert alert-info">
@@ -184,16 +185,13 @@ export default function VerificationPage({ user }: VerificationPageProps) {
                     value={requestedLevel}
                     onChange={(e) => setRequestedLevel(e.target.value as VerificationLevel)}
                   >
-                    <option value="profile_verified">Verified Member (profile_verified)</option>
-                    <option value="org_verified">Verified Organization / Club (org_verified)</option>
+                    <option value="profile_verified">Verified Member</option>
+                    <option value="org_verified">Verified Organization / Club</option>
                   </select>
                 </label>
 
                 <label className="field-label">
-                  <span className="field-label-row">
-                    <span>Evidence type</span>
-                    {selectedEvidence && <span className="field-hint">{selectedEvidence.hint}</span>}
-                  </span>
+                  <span>Evidence type</span>
                   <select
                     value={evidenceType}
                     onChange={(e) => setEvidenceType(e.target.value as VerificationEvidenceType)}
@@ -202,6 +200,7 @@ export default function VerificationPage({ user }: VerificationPageProps) {
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                   </select>
+                  {selectedEvidence && <span className="field-hint">{selectedEvidence.hint}</span>}
                 </label>
 
                 <div className="field-label">
@@ -242,7 +241,9 @@ export default function VerificationPage({ user }: VerificationPageProps) {
           <div>
             <h2 style={{ fontSize: 20, marginBottom: 14 }}>Your requests</h2>
             {isLoading ? (
-              <EmptyState title="Loading requests…" description="Fetching your verification history." />
+              <div style={{ display: 'grid', gap: 12 }}>
+                <Skeleton variant="row" count={2} />
+              </div>
             ) : requests.length === 0 ? (
               <EmptyState
                 title="No verification requests yet"
@@ -251,7 +252,7 @@ export default function VerificationPage({ user }: VerificationPageProps) {
             ) : (
               <div style={{ display: 'grid', gap: 12 }}>
                 {requests.map((req) => (
-                  <article key={req.id} className="card" style={{ display: 'grid', gap: 10 }}>
+                  <article key={req.id} data-glass="" className="card" style={{ display: 'grid', gap: 10 }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                         <span className={statusTagClass(req.status)}>{req.status}</span>

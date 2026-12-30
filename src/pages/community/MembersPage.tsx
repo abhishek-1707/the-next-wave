@@ -17,6 +17,7 @@ import { getBackendErrorMessage } from '../../lib/errorMessage'
 import { supabaseIsConfigured } from '../../lib/supabase'
 
 type MemberCategory = 'all' | 'verified' | 'students' | 'mentors' | 'leads'
+type MemberSort = 'default' | 'projects' | 'verified'
 
 const PAGE_SIZE = 12
 
@@ -26,6 +27,7 @@ export default function MembersPage() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<MemberCategory>('all')
   const [activeSkill, setActiveSkill] = useState('All')
+  const [sortBy, setSortBy] = useState<MemberSort>('default')
   const [page, setPage] = useState(1)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
   const [error, setError] = useState('')
@@ -55,7 +57,7 @@ export default function MembersPage() {
 
   useEffect(() => {
     setPage(1)
-  }, [query, category, activeSkill])
+  }, [query, category, activeSkill, sortBy])
 
   const projectCountByUser = useMemo(() => {
     const counts = new Map<string, number>()
@@ -132,9 +134,23 @@ export default function MembersPage() {
     })
   }, [activeSkill, category, profiles, projectsByUser, query])
 
+  const sorted = useMemo(() => {
+    const copy = [...filtered]
+    if (sortBy === 'projects') {
+      copy.sort((a, b) => (projectCountByUser.get(b.id) ?? 0) - (projectCountByUser.get(a.id) ?? 0))
+    } else if (sortBy === 'verified') {
+      copy.sort((a, b) => {
+        const av = a.verification_level && a.verification_level !== 'registered' ? 1 : 0
+        const bv = b.verification_level && b.verification_level !== 'registered' ? 1 : 0
+        return bv - av
+      })
+    }
+    return copy
+  }, [filtered, projectCountByUser, sortBy])
+
   const paginated = useMemo(
-    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-    [filtered, page],
+    () => sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [sorted, page],
   )
 
   return (
@@ -171,22 +187,33 @@ export default function MembersPage() {
               { value: 'leads', label: 'Leads' },
             ]}
           />
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', width: '100%', maxWidth: 400, minWidth: 0 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: 490, minWidth: 0 }}>
             <label className="sr-only" htmlFor="member-search">Search members, skills, projects, or contributions</label>
             <input
               id="member-search"
-              className="search-input"
+              className="search-input search-input-glass"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search name, skill, or project…"
-              style={{ flex: 1, minWidth: 0, background: 'rgba(11, 17, 32, 0.55)' }}
+              style={{ flex: '1 1 180px', minWidth: 0 }}
             />
+            <select
+              className="field-select"
+              aria-label="Sort members"
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as MemberSort)}
+              style={{ width: 'auto', minHeight: 38 }}
+            >
+              <option value="default">Default order</option>
+              <option value="projects">Most projects</option>
+              <option value="verified">Verified first</option>
+            </select>
             {(query || activeSkill !== 'All' || category !== 'all') && (
               <button
                 type="button"
                 className="button button-ghost button-sm"
-                onClick={() => { setQuery(''); setActiveSkill('All'); setCategory('all') }}
+                onClick={() => { setQuery(''); setActiveSkill('All'); setCategory('all'); setSortBy('default') }}
               >
                 Clear
               </button>
@@ -226,7 +253,7 @@ export default function MembersPage() {
         <EmptyState title="Could not load members" description={error} variant="error" />
       ) : isLoading ? (
         <div className="grid-4">
-          <Skeleton variant="card" count={4} />
+          <Skeleton variant="card" count={8} />
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState

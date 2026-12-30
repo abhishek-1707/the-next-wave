@@ -113,8 +113,8 @@ export default function CollaboratePage() {
               description="Start the next build and mark its status as Recruiting so peers can send join requests right here."
               action={
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 6 }}>
-                  <Link to="/profile/edit#projects" className="button button-primary button-sm">Start a project →</Link>
-                  <Link to="/members" className="button button-secondary button-sm">Find teammates</Link>
+                  <Link to="/profile/edit#projects" data-glass="" className="nw-glass-btn nw-glass-btn-primary nw-glass-btn-sm">Start a project →</Link>
+                  <Link to="/members" data-glass="" className="nw-glass-btn nw-glass-btn-sm">Find teammates</Link>
                 </div>
               }
             />
@@ -167,6 +167,7 @@ export default function CollaboratePage() {
                     rel={ch.href.startsWith('mailto:') ? undefined : 'noreferrer'}
                     className="nw-glass-btn nw-glass-btn-sm"
                     data-glass=""
+                    style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
                   >
                     {ch.label} {ch.href.startsWith('mailto:') ? '' : '↗'}
                   </a>

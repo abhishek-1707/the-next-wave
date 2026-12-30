@@ -1,4 +1,5 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react'
+import EmptyState from '../../components/ui/EmptyState'
 import type {
   AdminEventRow,
   AdminResourceRow,
@@ -35,7 +36,7 @@ export default function HubsTab({
 }: HubsTabProps) {
   return (
     <div style={{ display: 'grid', gap: 28 }}>
-      <div className="grid-2" style={{ alignItems: 'start' }}>
+      <div className="admin-split-2">
         <form className="card auth-form" onSubmit={onCreateEvent}>
           <h2 style={{ fontSize: 20, margin: 0 }}>Create event</h2>
           <label className="field-label">
@@ -168,10 +169,12 @@ export default function HubsTab({
         </form>
       </div>
 
-      <div className="grid-2" style={{ alignItems: 'start' }}>
+      <div className="admin-split-2">
         <div style={{ display: 'grid', gap: 10 }}>
           <h3 style={{ fontSize: 18, margin: 0 }}>Published events ({events.length})</h3>
-          {events.map((ev) => (
+          {events.length === 0 ? (
+            <EmptyState title="No events yet" description="Use the form above to publish your first event." />
+          ) : events.map((ev) => (
             <div key={ev.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div>
                 <strong>{ev.title}</strong>
@@ -193,7 +196,9 @@ export default function HubsTab({
 
         <div style={{ display: 'grid', gap: 10 }}>
           <h3 style={{ fontSize: 18, margin: 0 }}>Learning resources ({resources.length})</h3>
-          {resources.map((res) => (
+          {resources.length === 0 ? (
+            <EmptyState title="No learning resources yet" description="Use the form above to add a curated resource." />
+          ) : resources.map((res) => (
             <div key={res.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div>
                 <strong>{res.title}</strong>

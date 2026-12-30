@@ -10,10 +10,18 @@ export default function NotFoundPage() {
       </h1>
       <p>
         The link you followed may have moved or no longer exists. Jump back into active projects,
-        discussions, or press Ctrl+K to search anywhere across The Next Wave.
+        discussions, or search anywhere across The Next Wave.
       </p>
       <div className="open-hero-actions">
         <Link to="/" data-glass="" className="nw-glass-btn nw-glass-btn-primary">Back to home →</Link>
+        <button
+          type="button"
+          data-glass=""
+          className="nw-glass-btn"
+          onClick={() => window.dispatchEvent(new Event('nextwave:open-search'))}
+        >
+          Search community
+        </button>
         <Link to="/community" data-glass="" className="nw-glass-btn">Community</Link>
         <Link to="/projects" data-glass="" className="nw-glass-btn nw-glass-btn-ghost">Projects</Link>
       </div>

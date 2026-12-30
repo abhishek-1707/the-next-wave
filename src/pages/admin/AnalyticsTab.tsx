@@ -158,7 +158,7 @@ export default function AnalyticsTab() {
 
       {loading ? (
         <div className="grid-4">
-          <Skeleton variant="row" count={8} />
+          <Skeleton variant="card" count={8} />
         </div>
       ) : (
         <div className="grid-4">
@@ -167,6 +167,7 @@ export default function AnalyticsTab() {
             return (
               <article
                 key={card.label}
+                data-glass=""
                 className="nw-card"
                 style={{
                   display: 'grid',
