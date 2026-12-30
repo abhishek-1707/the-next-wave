@@ -18,7 +18,7 @@ export default function ProjectCard({ project, author, showFullTeam = false }: P
   const visibleMembers = showFullTeam ? members : members.slice(0, 3)
 
   return (
-    <article className="project-card">
+    <article data-glass="" className="project-card">
       {isSafeHttpUrl(project.cover_image_url) ? (
         <Link to={`/projects/${project.id}`} className="project-media-frame">
           <img

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import MemberCard from '../../components/cards/MemberCard'
 import ProjectCard from '../../components/cards/ProjectCard'
@@ -9,9 +9,6 @@ import Badge from '../../components/ui/Badge'
 import SectionHeader from '../../components/ui/SectionHeader'
 import Skeleton from '../../components/ui/Skeleton'
 import { useToast } from '../../components/ui/Toast'
-import HeroVisualFallback from '../../components/webgl/HeroVisualFallback'
-import WebGLErrorBoundary from '../../components/webgl/WebGLErrorBoundary'
-import { shouldEnableWebGL } from '../../components/webgl/webglSupport'
 import { COMMUNITY, CONTACT_LEADS, getActiveCommunityChannels } from '../../data'
 import {
   fetchPublicProfiles,
@@ -29,8 +26,6 @@ import {
 import { formatCalendarDate } from '../../lib/format'
 import { fetchLearningResources, fetchPublishedEvents, type PublicEvent } from '../../lib/hubsApi'
 import { supabaseIsConfigured } from '../../lib/supabase'
-
-const WaveNetworkScene = lazy(() => import('../../components/webgl/WaveNetworkScene'))
 
 const CORE_MODULES = [
   {
@@ -97,12 +92,6 @@ export default function HomePage() {
   const [resourceCount, setResourceCount] = useState(0)
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [isLoading, setIsLoading] = useState(supabaseIsConfigured)
-  const [webglAllowed, setWebglAllowed] = useState(false)
-  const [webglReady, setWebglReady] = useState(false)
-
-  useEffect(() => {
-    setWebglAllowed(shouldEnableWebGL())
-  }, [])
 
   useEffect(() => {
     if (!supabaseIsConfigured) return
@@ -156,19 +145,8 @@ export default function HomePage() {
 
   return (
     <div className="fluid-flow">
-      {/* Continuous seamless Hero flowing straight into live numbers */}
+      {/* Continuous seamless Hero floating directly over Living Digital Atmosphere */}
       <section className="open-hero">
-        <div className="open-hero-webgl-layer" aria-hidden="true">
-          {!webglReady && <HeroVisualFallback />}
-          {webglAllowed && (
-            <WebGLErrorBoundary fallback={<HeroVisualFallback />}>
-              <Suspense fallback={null}>
-                <WaveNetworkScene onReady={() => setWebglReady(true)} />
-              </Suspense>
-            </WebGLErrorBoundary>
-          )}
-        </div>
-
         <div className="wrap">
           <div className="open-hero-inner stagger-1">
             <span className="open-hero-kicker">
@@ -190,10 +168,10 @@ export default function HomePage() {
             </p>
 
             <div className="open-hero-actions">
-              <Link to="/signup" className="button button-primary button-lg">
+              <Link to="/signup" data-glass="" className="nw-glass-btn nw-glass-btn-primary nw-glass-btn-lg">
                 Join the community →
               </Link>
-              <Link to="/projects" className="button button-secondary button-lg">
+              <Link to="/projects" data-glass="" className="nw-glass-btn nw-glass-btn-lg">
                 Explore projects
               </Link>
             </div>
@@ -299,7 +277,7 @@ export default function HomePage() {
           <StaggerGroup className="matrix-grid">
             {CORE_MODULES.map((mod) => (
               <StaggerItem key={mod.num}>
-                <Link to={mod.to} className="matrix-cell" style={{ height: '100%' }}>
+                <Link to={mod.to} data-glass="" className="matrix-cell" style={{ height: '100%' }}>
                   <span className="matrix-num">{mod.num}</span>
                   <h3>{mod.title}</h3>
                   <p>{mod.desc}</p>
@@ -329,7 +307,7 @@ export default function HomePage() {
               const poster = parseEventPoster(event, idx)
               return (
                 <StaggerItem key={event.id}>
-                  <article className="event-poster-card">
+                  <article data-glass="" className="event-poster-card">
                     <Link to="/events" className="event-poster-top">
                       <div className="tag-list" style={{ position: 'relative', zIndex: 1 }}>
                         <Badge tone="accent">{event.event_type.replace(/_/g, ' ')}</Badge>
@@ -354,12 +332,12 @@ export default function HomePage() {
             })}
           </StaggerGroup>
         ) : (
-          <div className="editorial-invite">
+          <div data-glass="" data-glass-refract="soft" className="editorial-invite">
             <div>
               <h3>Events calendar is open for proposals.</h3>
               <p>Co-host a workshop, sprint, or hackathon with our community leads.</p>
             </div>
-            <Link to="/collaborate" className="button button-secondary">Co-host an event →</Link>
+            <Link to="/collaborate" data-glass="" className="nw-glass-btn">Co-host an event →</Link>
           </div>
         )}
       </div>
@@ -388,7 +366,7 @@ export default function HomePage() {
           </StaggerGroup>
         ) : (
           <Reveal>
-            <div className="editorial-invite">
+            <div data-glass="" data-glass-refract="soft" className="editorial-invite">
               <div>
                 <h3>First wave of builds is forming now.</h3>
                 <p>
@@ -396,7 +374,7 @@ export default function HomePage() {
                   to feature it here on the homepage.
                 </p>
               </div>
-              <Link to="/profile/edit#projects" className="button button-primary">
+              <Link to="/profile/edit#projects" data-glass="" className="nw-glass-btn nw-glass-btn-primary">
                 Share the first build →
               </Link>
             </div>
@@ -415,7 +393,7 @@ export default function HomePage() {
         <Reveal>
           <div className="leads-row">
             {CONTACT_LEADS.map((lead, idx) => (
-              <div key={lead.name} className="lead-open-cell">
+              <div key={lead.name} data-glass="" className="lead-open-cell">
                 <div className={`avatar-circle avatar-tone-${idx % 5}`} aria-hidden="true">
                   {lead.name.charAt(0)}
                 </div>
@@ -450,14 +428,14 @@ export default function HomePage() {
                 companies, and mentors. Reach out to collaborate on problem statements or events.
               </p>
               <div className="open-hero-actions">
-                <Link to="/collaborate" className="button button-primary button-lg">
+                <Link to="/collaborate" data-glass="" className="nw-glass-btn nw-glass-btn-primary nw-glass-btn-lg">
                   Explore collaboration →
                 </Link>
-                <Link to="/mentorship" className="button button-secondary button-lg">
+                <Link to="/mentorship" data-glass="" className="nw-glass-btn nw-glass-btn-lg">
                   Mentorship hub
                 </Link>
                 {emailAddress && (
-                  <button type="button" className="button button-ghost button-lg" onClick={() => { void handleCopyEmail() }}>
+                  <button type="button" data-glass="" className="nw-glass-btn nw-glass-btn-ghost nw-glass-btn-lg" onClick={() => { void handleCopyEmail() }}>
                     {copiedEmail ? '✓ Email copied' : emailAddress}
                   </button>
                 )}

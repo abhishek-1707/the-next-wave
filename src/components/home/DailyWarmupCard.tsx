@@ -92,7 +92,7 @@ export default function DailyWarmupCard() {
   }
 
   return (
-    <aside className="warmup-card" aria-label="Daily builder warmup">
+    <aside data-glass="" data-glass-refract="soft" className="warmup-card" aria-label="Daily builder warmup">
       <div className="warmup-head">
         <div>
           <span className="eyebrow" style={{ marginBottom: 4 }}>

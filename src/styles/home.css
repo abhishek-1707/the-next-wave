@@ -438,9 +438,11 @@
 .card {
   padding: 20px 22px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface-subtle);
+  backdrop-filter: blur(11px) saturate(132%);
+  -webkit-backdrop-filter: blur(11px) saturate(132%);
+  box-shadow: var(--glass-shadow);
   transition:
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-med) var(--ease-out),
@@ -448,8 +450,8 @@
 }
 
 .card-hover:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-hover);
+  border-color: var(--glass-border-highlight);
+  box-shadow: var(--glass-shadow-hover);
   transform: translateY(-2px);
 }
 
@@ -831,18 +833,18 @@
 .warmup-card {
   padding: 26px;
   border-radius: var(--radius-lg);
-  border: 0;
-  background: linear-gradient(155deg, rgba(17, 26, 46, 0.62) 0%, rgba(11, 17, 32, 0.42) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 60px rgba(2, 6, 23, 0.35);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  box-shadow: var(--glass-shadow);
   display: grid;
   gap: 15px;
 }
 
 :root[data-theme='light'] .warmup-card {
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
 }
 
 .warmup-head {

@@ -13,9 +13,9 @@ export default function NotFoundPage() {
         discussions, or press Ctrl+K to search anywhere across The Next Wave.
       </p>
       <div className="open-hero-actions">
-        <Link to="/" className="button button-primary">Back to home →</Link>
-        <Link to="/community" className="button button-secondary">Community</Link>
-        <Link to="/projects" className="button button-ghost">Projects</Link>
+        <Link to="/" data-glass="" className="nw-glass-btn nw-glass-btn-primary">Back to home →</Link>
+        <Link to="/community" data-glass="" className="nw-glass-btn">Community</Link>
+        <Link to="/projects" data-glass="" className="nw-glass-btn nw-glass-btn-ghost">Projects</Link>
       </div>
     </section>
   )

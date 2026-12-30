@@ -21,5 +21,9 @@ export default function Card({
   ]
     .filter(Boolean)
     .join(' ')
-  return <div className={classes}>{children}</div>
+  return (
+    <div data-glass="" className={classes}>
+      {children}
+    </div>
+  )
 }

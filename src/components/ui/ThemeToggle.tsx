@@ -39,10 +39,10 @@ export default function ThemeToggle({ showLabel = false }: { showLabel?: boolean
   return (
     <button
       type="button"
+      data-glass=""
       className="theme-toggle-btn"
       onClick={() => setTheme(nextTheme)}
       aria-label={`Switch to ${nextTheme} theme`}
-      title={`Switch to ${nextTheme} theme`}
     >
       {theme === 'dark' ? (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

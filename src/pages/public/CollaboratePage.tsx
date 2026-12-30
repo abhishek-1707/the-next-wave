@@ -76,10 +76,10 @@ export default function CollaboratePage() {
           ]}
           actions={
             <>
-              <a href="#open-teams" className="button button-primary">Browse open teams →</a>
-              <a href="#contacts" className="button button-secondary">Contact leads</a>
+              <a href="#open-teams" data-glass="" className="nw-glass-btn nw-glass-btn-primary">Browse open teams →</a>
+              <a href="#contacts" data-glass="" className="nw-glass-btn">Contact leads</a>
               {emailAddress && (
-                <button type="button" className="button button-ghost" onClick={() => { void copyEmail() }}>
+                <button type="button" data-glass="" className="nw-glass-btn nw-glass-btn-ghost" onClick={() => { void copyEmail() }}>
                   {copied ? '✓ Email copied' : emailAddress}
                 </button>
               )}
@@ -145,7 +145,7 @@ export default function CollaboratePage() {
             <SectionHeader eyebrow="Contact our leads" title="Get in touch" />
             <div className="leads-row">
               {CONTACT_LEADS.map((lead, idx) => (
-                <article key={lead.name} className="lead-open-cell">
+                <article key={lead.name} data-glass="" className="lead-open-cell">
                   <div className={`avatar-circle avatar-tone-${idx % 5}`} aria-hidden="true">
                     {lead.name.charAt(0)}
                   </div>
@@ -165,7 +165,8 @@ export default function CollaboratePage() {
                     href={ch.href}
                     target={ch.href.startsWith('mailto:') ? undefined : '_blank'}
                     rel={ch.href.startsWith('mailto:') ? undefined : 'noreferrer'}
-                    className="button button-secondary button-sm"
+                    className="nw-glass-btn nw-glass-btn-sm"
+                    data-glass=""
                   >
                     {ch.label} {ch.href.startsWith('mailto:') ? '' : '↗'}
                   </a>

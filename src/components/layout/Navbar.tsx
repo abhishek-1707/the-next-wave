@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import type { User } from '@supabase/supabase-js'
 import BrandLogo from './BrandLogo'
 import GlobalSearch from './GlobalSearch'
+import { GlassDropdown, GlassNavigation, GlassTooltip } from '../glass'
 import ThemeToggle from '../ui/ThemeToggle'
 import { DURATION, EASE_SMOOTH, SPRING_SNAPPY } from '../motion/presets'
 import { supabase } from '../../lib/supabase'
@@ -36,7 +37,6 @@ export default function Navbar({ user }: NavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [canModerate, setCanModerate] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
-  const menuRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const links = user ? memberLinks : publicLinks
@@ -71,23 +71,14 @@ export default function Navbar({ user }: NavbarProps) {
   }, [userId])
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false)
-      }
-    }
     function handleShortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setSearchOpen((open) => !open)
-      } else if (event.key === 'Escape') {
-        setMenuOpen(false)
       }
     }
-    document.addEventListener('mousedown', handleClickOutside)
     window.addEventListener('keydown', handleShortcut)
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
       window.removeEventListener('keydown', handleShortcut)
     }
   }, [])
@@ -103,7 +94,7 @@ export default function Navbar({ user }: NavbarProps) {
 
   return (
     <>
-      <header className="topbar">
+      <GlassNavigation className="topbar">
         <div className="wrap topbar-inner">
           <Link to="/" aria-label="The Next Wave home" onClick={() => setMobileOpen(false)}>
             <BrandLogo variant="compact" />
@@ -141,66 +132,71 @@ export default function Navbar({ user }: NavbarProps) {
           </nav>
 
           <div className="topbar-actions">
-            <button
-              type="button"
-              className="search-trigger-btn"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Open global search (Ctrl+K)"
-            >
-              <span>Search</span>
-              <kbd>Ctrl K</kbd>
-            </button>
+            <GlassTooltip content="Search everywhere (Ctrl+K)" side="bottom">
+              <button
+                type="button"
+                data-glass=""
+                className="search-trigger-btn"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Open global search (Ctrl+K)"
+              >
+                <span>Search</span>
+                <kbd>Ctrl K</kbd>
+              </button>
+            </GlassTooltip>
 
-            <ThemeToggle />
+            <GlassTooltip content="Switch theme" side="bottom">
+              <ThemeToggle />
+            </GlassTooltip>
 
             {user ? (
-              <div className="account-menu" ref={menuRef}>
+              <GlassDropdown
+                isOpen={menuOpen}
+                onOpenChange={setMenuOpen}
+                align="end"
+                ariaLabel="Account menu"
+                trigger={
+                  <button
+                    type="button"
+                    data-glass=""
+                    className="account-trigger"
+                    onClick={() => setMenuOpen((open) => !open)}
+                    aria-expanded={menuOpen}
+                    aria-haspopup="menu"
+                  >
+                    <span className="account-avatar" aria-hidden="true">{initial}</span>
+                    <span>Account{unreadCount > 0 ? ` · ${unreadCount}` : ''}</span>
+                  </button>
+                }
+              >
+                <Link to="/app/home" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>Member home</Link>
+                <Link to="/app/saved" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>Saved items</Link>
+                <Link to="/app/notifications" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>
+                  Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
+                </Link>
+                <Link to="/app/verification" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>Verification</Link>
+                <Link to="/profile/edit" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>Edit profile &amp; projects</Link>
+                <Link to="/collaborate" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>Collaborate</Link>
+                {canModerate && (
+                  <>
+                    <div className="nw-glass-dropdown-divider" />
+                    <Link to="/admin" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>Admin console</Link>
+                  </>
+                )}
+                <div className="nw-glass-dropdown-divider" />
                 <button
                   type="button"
-                  className="account-trigger"
-                  onClick={() => setMenuOpen((open) => !open)}
-                  aria-expanded={menuOpen}
-                  aria-haspopup="menu"
+                  className="nw-glass-dropdown-item nw-glass-dropdown-item-danger"
+                  role="menuitem"
+                  onClick={() => { void handleSignOut() }}
                 >
-                  <span className="account-avatar" aria-hidden="true">{initial}</span>
-                  <span>Account{unreadCount > 0 ? ` · ${unreadCount}` : ''}</span>
+                  Sign out
                 </button>
-                <AnimatePresence>
-                  {menuOpen && (
-                    <motion.div
-                      className="account-dropdown"
-                      role="menu"
-                      initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                      transition={{ duration: DURATION.fast, ease: EASE_SMOOTH }}
-                    >
-                      <Link to="/app/home" role="menuitem" onClick={() => setMenuOpen(false)}>Member home</Link>
-                      <Link to="/app/saved" role="menuitem" onClick={() => setMenuOpen(false)}>Saved items</Link>
-                      <Link to="/app/notifications" role="menuitem" onClick={() => setMenuOpen(false)}>
-                        Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
-                      </Link>
-                      <Link to="/app/verification" role="menuitem" onClick={() => setMenuOpen(false)}>Verification</Link>
-                      <Link to="/profile/edit" role="menuitem" onClick={() => setMenuOpen(false)}>Edit profile &amp; projects</Link>
-                      <Link to="/collaborate" role="menuitem" onClick={() => setMenuOpen(false)}>Collaborate</Link>
-                      {canModerate && (
-                        <>
-                          <div className="menu-divider" />
-                          <Link to="/admin" role="menuitem" onClick={() => setMenuOpen(false)}>Admin console</Link>
-                        </>
-                      )}
-                      <div className="menu-divider" />
-                      <button type="button" className="signout-btn" role="menuitem" onClick={() => { void handleSignOut() }}>
-                        Sign out
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+              </GlassDropdown>
             ) : (
               <>
-                <Link to="/signin" className="button button-ghost button-sm">Sign in</Link>
-                <Link to="/signup" className="button button-primary button-sm">Join</Link>
+                <Link to="/signin" data-glass="" className="nw-glass-btn nw-glass-btn-ghost nw-glass-btn-sm">Sign in</Link>
+                <Link to="/signup" data-glass="" className="nw-glass-btn nw-glass-btn-primary nw-glass-btn-sm">Join</Link>
               </>
             )}
           </div>
@@ -298,7 +294,7 @@ export default function Navbar({ user }: NavbarProps) {
             </motion.div>
           )}
         </AnimatePresence>
-      </header>
+      </GlassNavigation>
 
       <GlobalSearch isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </>

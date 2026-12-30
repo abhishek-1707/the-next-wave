@@ -8,9 +8,11 @@
 .nw-card {
   padding: 22px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface-subtle);
+  backdrop-filter: blur(12px) saturate(132%);
+  -webkit-backdrop-filter: blur(12px) saturate(132%);
+  box-shadow: var(--glass-shadow);
 }
 
 .nw-card-interactive {
@@ -121,8 +123,10 @@
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface-subtle);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -306,9 +310,13 @@
   width: 100%;
   overflow-x: auto;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--glass-border);
+  background: rgba(11, 17, 32, 0.9);
+  box-shadow: var(--glass-shadow);
+}
+
+:root[data-theme='light'] .nw-table-wrap {
+  background: rgba(255, 255, 255, 0.94);
 }
 
 .nw-table {
@@ -474,9 +482,11 @@
   gap: 4px;
   padding: 12px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: var(--glass-shadow);
 }
 
 .admin-nav-btn {
@@ -575,91 +585,54 @@
   background: var(--accent);
 }
 
-/* WebGL Hero Backdrop */
-.hero-webgl-stage {
-  position: relative;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border);
-  background:
-    radial-gradient(620px 360px at 78% 36%, rgba(56, 189, 248, 0.16), transparent 68%),
-    radial-gradient(480px 300px at 14% 85%, rgba(14, 165, 233, 0.1), transparent 70%),
-    linear-gradient(160deg, #0b1120 0%, #050811 100%);
-  overflow: hidden;
-  min-height: 460px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  align-items: center;
-  box-shadow: var(--shadow-elevated);
-}
-
-:root[data-theme='light'] .hero-webgl-stage {
-  background:
-    radial-gradient(620px 360px at 78% 36%, rgba(56, 189, 248, 0.18), transparent 68%),
-    linear-gradient(160deg, #ffffff 0%, #edf4fa 100%);
-}
-
-.hero-webgl-copy {
-  position: relative;
-  z-index: 2;
-  padding: clamp(28px, 4vw, 56px);
-  display: grid;
-  gap: 18px;
-}
-
-.hero-webgl-copy h1 {
-  font-size: var(--text-hero);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.03;
-  margin: 0;
-}
-
-.hero-webgl-canvas-wrap {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 420px;
-}
-
-.hero-webgl-canvas-wrap canvas {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-}
-
-.hero-css-fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.hero-css-grid-overlay {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 30%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 30%, transparent 100%);
-}
-
-@media (max-width: 960px) {
-  .hero-webgl-stage {
-    grid-template-columns: 1fr;
-    min-height: auto;
-  }
-
-  .hero-webgl-canvas-wrap {
-    min-height: 240px;
-    height: 260px;
-  }
-}
-
 /* Split Auth layout */
+.auth-code-motif {
+  display: grid;
+  gap: 10px;
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: rgba(5, 8, 17, 0.42);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+:root[data-theme='light'] .auth-code-motif {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.auth-code-line {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.auth-code-line > span {
+  display: inline-block;
+  color: var(--text-muted);
+  opacity: 0.65;
+  min-width: 22px;
+  margin-right: 10px;
+}
+
+.auth-code-line em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.auth-code-line strong {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.auth-code-dim {
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
 .auth-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -667,9 +640,11 @@
   width: min(1040px, calc(100% - 32px));
   margin: 48px auto;
   border-radius: var(--radius-xl);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-elevated);
+  border: 1px solid var(--glass-border-highlight);
+  background: var(--glass-surface-strong);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: var(--glass-shadow-modal);
   overflow: hidden;
 }
 
@@ -681,15 +656,15 @@
   justify-content: space-between;
   gap: 24px;
   background:
-    radial-gradient(460px 280px at 80% 20%, rgba(56, 189, 248, 0.18), transparent 70%),
-    linear-gradient(160deg, #0b1120 0%, #050811 100%);
-  border-right: 1px solid var(--border);
+    radial-gradient(460px 280px at 80% 20%, rgba(56, 189, 248, 0.16), transparent 70%),
+    rgba(5, 8, 17, 0.42);
+  border-right: 1px solid var(--glass-border);
 }
 
 :root[data-theme='light'] .auth-visual-panel {
   background:
-    radial-gradient(460px 280px at 80% 20%, rgba(56, 189, 248, 0.2), transparent 70%),
-    linear-gradient(160deg, #f8fbff 0%, #e6f0f8 100%);
+    radial-gradient(460px 280px at 80% 20%, rgba(56, 189, 248, 0.18), transparent 70%),
+    rgba(241, 245, 249, 0.56);
 }
 
 .auth-form-panel {

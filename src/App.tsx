@@ -6,7 +6,7 @@ import { SpeedInsights } from '@vercel/speed-insights/react'
 import type { User } from '@supabase/supabase-js'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
-import AmbientBackdrop from './components/layout/AmbientBackdrop'
+import { AsciiEnvironment, GlassSvgFilters, PointerGlassProvider } from './components/glass'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import EmptyState from './components/ui/EmptyState'
 import { ToastProvider } from './components/ui/Toast'
@@ -103,9 +103,11 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
   }, [isRecovery, navigate])
 
   return (
-    <div className="app-shell">
-      <AmbientBackdrop />
-      <a href="#main-content" className="skip-link">Skip to content</a>
+    <PointerGlassProvider>
+      <GlassSvgFilters />
+      <div className="app-shell">
+        <AsciiEnvironment />
+        <a href="#main-content" className="skip-link">Skip to content</a>
       <ScrollAndLegacyRedirect />
       <Navbar user={user} />
       <main id="main-content" className="app-main">
@@ -154,9 +156,10 @@ function AppRoutes({ user, isRecovery }: { user: User | null; isRecovery: boolea
             </Suspense>
           </ErrorBoundary>
         </div>
-      </main>
-      <Footer />
-    </div>
+        </main>
+        <Footer />
+      </div>
+    </PointerGlassProvider>
   )
 }
 

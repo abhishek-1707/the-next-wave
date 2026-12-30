@@ -397,7 +397,7 @@ export default function CommunityPage({ user }: { user: User | null }) {
           {/* Main feed */}
           <div>
             {composerOpen && user && (
-              <form className="post-composer" onSubmit={handleCreatePost}>
+              <form data-glass="" data-glass-refract="soft" className="post-composer" onSubmit={handleCreatePost}>
                 <div className="form-grid-2">
                   <label className="field-label">
                     Topic community

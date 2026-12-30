@@ -149,6 +149,8 @@ export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
           onClick={onClose}
         >
           <motion.div
+            data-glass=""
+            data-glass-refract="strong"
             className="search-modal"
             initial={{ opacity: 0, y: -12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -203,7 +205,7 @@ export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
                       className="search-modal-item"
                       style={
                         flatIndex === activeIndex
-                          ? { background: 'var(--accent-soft)', borderColor: 'var(--border-accent)' }
+                          ? { background: 'rgba(56, 189, 248, 0.14)', borderColor: 'var(--glass-border-highlight)' }
                           : undefined
                       }
                       onMouseEnter={() => setActiveIndex(flatIndex)}

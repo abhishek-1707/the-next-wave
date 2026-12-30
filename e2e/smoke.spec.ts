@@ -115,3 +115,41 @@ test('dark-default theme toggle switches data-theme cleanly', async ({ page, isM
   await page.getByRole('button', { name: /switch to dark theme/i }).first().click()
   await expect(html).toHaveAttribute('data-theme', 'dark')
 })
+
+test('global Living Digital Atmosphere replaces legacy mesh, persists across nav, and stays static under reduced motion', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('.nw-ascii-canvas')
+  expect(await page.locator('.open-hero-webgl-layer, .hero-css-fallback').count()).toBe(0)
+  await page.evaluate(() => {
+    ;(window as Window & { __nwTestCanvas?: Element | null }).__nwTestCanvas =
+      document.querySelector('.nw-ascii-canvas')
+  })
+  await page.getByRole('link', { name: 'Members' }).first().click()
+  await expect(page).toHaveURL(/\/members$/)
+  const persisted = await page.evaluate(
+    () =>
+      document.querySelector('.nw-ascii-canvas') ===
+      (window as Window & { __nwTestCanvas?: Element | null }).__nwTestCanvas,
+  )
+  expect(persisted).toBe(true)
+  await page.goto('/signin', { waitUntil: 'domcontentloaded' })
+  expect(await page.locator('.hero-css-fallback').count()).toBe(0)
+  await ctx.close()
+
+  const rmCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+  const rmPage = await rmCtx.newPage()
+  await rmPage.goto('/about', { waitUntil: 'domcontentloaded' })
+  await rmPage.waitForSelector('.nw-ascii-canvas')
+  await rmPage.evaluate(() => document.fonts?.ready)
+  await rmPage.waitForTimeout(350)
+  const snapA = await rmPage.evaluate(() => (document.querySelector('.nw-ascii-canvas') as HTMLCanvasElement)?.toDataURL('image/png') ?? '')
+  await rmPage.mouse.move(480, 320, { steps: 3 })
+  await rmPage.mouse.click(480, 320)
+  await rmPage.waitForTimeout(450)
+  const snapB = await rmPage.evaluate(() => (document.querySelector('.nw-ascii-canvas') as HTMLCanvasElement)?.toDataURL('image/png') ?? '')
+  expect(snapA.length).toBeGreaterThan(2000)
+  expect(snapA).toBe(snapB)
+  await rmCtx.close()
+})

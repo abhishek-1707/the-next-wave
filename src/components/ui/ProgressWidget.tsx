@@ -117,7 +117,7 @@ export default function ProgressWidget({ user }: ProgressWidgetProps) {
   }, [hasComparison, isUnlocked, user.id])
 
   return (
-    <div className="progress-card" id="dashboard">
+    <div data-glass="" className="progress-card" id="dashboard">
       <div>
         <p className="eyebrow eyebrow-amber" style={{ marginBottom: 6 }}>Personal growth</p>
         <h3 style={{ margin: 0, fontSize: 19 }}>Your building activity</h3>

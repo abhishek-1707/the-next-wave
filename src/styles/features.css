@@ -351,8 +351,11 @@
 .progress-card {
   padding: 24px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  backdrop-filter: blur(14px) saturate(138%);
+  -webkit-backdrop-filter: blur(14px) saturate(138%);
+  box-shadow: var(--glass-shadow);
   display: grid;
   gap: 16px;
 }

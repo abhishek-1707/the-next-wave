@@ -18,6 +18,21 @@
   --bg-footer: #04060d;
   --bg-backdrop: rgba(2, 5, 12, 0.78);
 
+  /* Liquid-glass design system tokens */
+  --glass-surface-subtle: linear-gradient(155deg, rgba(17, 26, 46, 0.44) 0%, rgba(9, 14, 26, 0.34) 100%);
+  --glass-surface: linear-gradient(155deg, rgba(19, 30, 52, 0.62) 0%, rgba(9, 15, 28, 0.56) 100%);
+  --glass-surface-strong: linear-gradient(160deg, rgba(20, 32, 56, 0.78) 0%, rgba(8, 13, 24, 0.76) 100%);
+  --glass-nav-bg: linear-gradient(180deg, rgba(5, 8, 17, 0.72) 0%, rgba(5, 8, 17, 0.42) 100%);
+  --glass-nav-scrolled: linear-gradient(180deg, rgba(5, 8, 17, 0.88) 0%, rgba(8, 14, 26, 0.76) 100%);
+  --glass-border: rgba(148, 163, 184, 0.16);
+  --glass-border-highlight: rgba(125, 211, 252, 0.34);
+  --glass-rim-top: rgba(255, 255, 255, 0.11);
+  --glass-specular: rgba(125, 211, 252, 0.105);
+  --glass-specular-strong: rgba(56, 189, 248, 0.18);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(148, 163, 184, 0.04), 0 14px 36px rgba(2, 6, 23, 0.36);
+  --glass-shadow-hover: inset 0 1px 0 rgba(125, 211, 252, 0.22), 0 22px 54px rgba(2, 6, 23, 0.5), 0 0 0 1px rgba(56, 189, 248, 0.14);
+  --glass-shadow-modal: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 32px 84px rgba(2, 6, 23, 0.72);
+
   /* Hairline structural borders */
   --border: rgba(148, 163, 184, 0.14);
   --border-strong: rgba(148, 163, 184, 0.24);
@@ -159,6 +174,21 @@
   --bg-glass: rgba(244, 247, 251, 0.86);
   --bg-footer: #e8eef5;
   --bg-backdrop: rgba(5, 8, 17, 0.56);
+
+  /* Liquid-glass design system tokens (light frosted crystal) */
+  --glass-surface-subtle: linear-gradient(155deg, rgba(255, 255, 255, 0.56) 0%, rgba(241, 245, 249, 0.46) 100%);
+  --glass-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(241, 245, 249, 0.66) 100%);
+  --glass-surface-strong: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(241, 245, 249, 0.84) 100%);
+  --glass-nav-bg: linear-gradient(180deg, rgba(244, 247, 251, 0.78) 0%, rgba(244, 247, 251, 0.48) 100%);
+  --glass-nav-scrolled: linear-gradient(180deg, rgba(248, 250, 252, 0.92) 0%, rgba(241, 245, 249, 0.82) 100%);
+  --glass-border: rgba(15, 23, 42, 0.11);
+  --glass-border-highlight: rgba(2, 132, 199, 0.3);
+  --glass-rim-top: rgba(255, 255, 255, 0.86);
+  --glass-specular: rgba(56, 189, 248, 0.16);
+  --glass-specular-strong: rgba(2, 132, 199, 0.22);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 12px 30px rgba(15, 23, 42, 0.06);
+  --glass-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 18px 42px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(2, 132, 199, 0.14);
+  --glass-shadow-modal: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 28px 70px rgba(15, 23, 42, 0.18);
 
   --border: rgba(15, 23, 42, 0.1);
   --border-strong: rgba(15, 23, 42, 0.18);

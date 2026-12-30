@@ -29,8 +29,8 @@ export default function AboutPage() {
           ]}
           actions={
             <>
-              <Link to="/signup" className="button button-primary">Join the community →</Link>
-              <Link to="/collaborate" className="button button-secondary">Partner with us</Link>
+              <Link to="/signup" data-glass="" className="nw-glass-btn nw-glass-btn-primary">Join the community →</Link>
+              <Link to="/collaborate" data-glass="" className="nw-glass-btn">Partner with us</Link>
             </>
           }
         />

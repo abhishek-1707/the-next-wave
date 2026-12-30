@@ -204,7 +204,12 @@ export default function ProjectsPage() {
       {spotlight && !isLoading && (
         <div style={{ marginBottom: 42 }}>
           <TiltCard maxDeg={2}>
-            <article className="nw-grid" style={{ alignItems: 'center', gap: 'clamp(20px, 4vw, 48px)' }}>
+            <article
+              data-glass=""
+              data-glass-refract="soft"
+              className="nw-grid nw-glass-panel"
+              style={{ alignItems: 'center', gap: 'clamp(20px, 4vw, 48px)', padding: 'clamp(20px, 3vw, 32px)' }}
+            >
               <div className="nw-col-7">
                 {isSafeHttpUrl(spotlight.cover_image_url) ? (
                   <Link to={`/projects/${spotlight.id}`} className="project-media-frame" style={{ aspectRatio: '16 / 10', borderRadius: 'var(--radius-lg)' }}>

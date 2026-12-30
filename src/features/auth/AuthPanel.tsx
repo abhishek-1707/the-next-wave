@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import BrandLogo from '../../components/layout/BrandLogo'
-import HeroVisualFallback from '../../components/webgl/HeroVisualFallback'
 import { COMMUNITY } from '../../data'
 import { supabase } from '../../lib/supabase'
 import { getBackendErrorMessage } from '../../lib/errorMessage'
@@ -149,7 +148,7 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
 
   return (
     <section className="page-shell" style={{ paddingBlock: 24 }}>
-      <div className="auth-split">
+      <div data-glass="" data-glass-refract="soft" className="auth-split">
         <div className="auth-visual-panel">
           <div style={{ position: 'relative', zIndex: 2 }}>
             <Link to="/" aria-label="The Next Wave home">
@@ -157,8 +156,11 @@ export default function AuthPanel({ initialMode = 'sign-in' }: AuthPanelProps) {
             </Link>
           </div>
 
-          <div style={{ position: 'relative', minHeight: 210 }}>
-            <HeroVisualFallback />
+          <div className="auth-code-motif" aria-hidden="true">
+            <div className="auth-code-line"><span>01</span> <em>const</em> wave = <strong>createCollective</strong>()</div>
+            <div className="auth-code-line"><span>02</span> <em>await</em> wave.<strong>learn</strong>(&apos;fundamentals&apos;)</div>
+            <div className="auth-code-line"><span>03</span> <em>return</em> wave.<strong>build</strong>({`{ open: true }`})</div>
+            <div className="auth-code-line auth-code-dim"><span>//</span> connect · ship · grow</div>
           </div>
 
           <div style={{ position: 'relative', zIndex: 2, display: 'grid', gap: 10 }}>

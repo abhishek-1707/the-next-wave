@@ -41,8 +41,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {toasts.map((item) => (
             <motion.div
               key={item.id}
+              data-glass=""
               role={item.tone === 'error' ? 'alert' : 'status'}
-              className={`nw-toast nw-toast-${item.tone}`}
+              className={`nw-toast nw-glass-toast nw-toast-${item.tone}`}
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 24, scale: 0.96 }}

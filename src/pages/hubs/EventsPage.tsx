@@ -181,15 +181,20 @@ export default function EventsPage({ user }: { user: User | null }) {
                       </div>
                     ) : (
                       <div
+                        data-glass=""
+                        data-glass-refract="soft"
                         className="event-poster-top"
                         style={{
                           height: '100%',
                           minHeight: 240,
                           borderRadius: 'var(--radius-xl)',
                           padding: '32px 28px',
+                          border: '1px solid var(--glass-border-highlight)',
                           background:
-                            'radial-gradient(360px 200px at 84% 16%, rgba(56,189,248,0.22), transparent 72%), linear-gradient(155deg, rgba(17,26,46,0.72) 0%, rgba(11,17,32,0.45) 100%)',
-                          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
+                            'radial-gradient(360px 200px at 84% 16%, rgba(56,189,248,0.22), transparent 72%), var(--glass-surface)',
+                          backdropFilter: 'blur(16px) saturate(145%)',
+                          WebkitBackdropFilter: 'blur(16px) saturate(145%)',
+                          boxShadow: 'var(--glass-shadow)',
                         }}
                       >
                         <div className="tag-list">

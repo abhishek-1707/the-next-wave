@@ -109,6 +109,7 @@ export default function OnboardingChecklist({ user, profile, hasProject }: Onboa
 
   return (
     <section
+      data-glass=""
       className="card"
       aria-label="Getting started checklist"
       style={{ display: 'grid', gap: 14, borderColor: 'var(--wave-border)' }}

@@ -14,8 +14,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
     "@supabase/server": "^1.10.0",
     "@supabase/supabase-js": "^2.121.0",
     "@vercel/analytics": "^2.0.1",
@@ -23,15 +21,13 @@
     "motion": "^15.0.3",
     "react": "latest",
     "react-dom": "latest",
-    "react-router-dom": "^7.18.8",
-    "three": "^0.188.0"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "latest",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

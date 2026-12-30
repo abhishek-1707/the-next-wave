@@ -21,7 +21,7 @@ export default function MemberCard({ profile, projectCount }: MemberCardProps) {
   const toneClass = getAvatarTone(profile.slug || profile.display_name)
 
   return (
-    <Link to={`/members/${profile.slug}`} className="member-card">
+    <Link to={`/members/${profile.slug}`} data-glass="" className="member-card">
       <div className="member-card-head">
         <div className={`avatar-circle ${toneClass}`} aria-hidden="true">
           {isSafeHttpUrl(profile.avatar_url) ? (
