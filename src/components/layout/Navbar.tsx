@@ -88,6 +88,20 @@ export default function Navbar({ user }: NavbarProps) {
     }
   }, [])
 
+  useEffect(() => {
+    setMobileOpen(false)
+    setMenuOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!mobileOpen) return
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMobileOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileOpen])
+
   async function handleSignOut() {
     setMenuOpen(false)
     setMobileOpen(false)
@@ -170,7 +184,15 @@ export default function Navbar({ user }: NavbarProps) {
                     aria-haspopup="menu"
                   >
                     <span className="account-avatar" aria-hidden="true">{initial}</span>
-                    <span>Account{unreadCount > 0 ? ` · ${unreadCount}` : ''}</span>
+                    <span>
+                      Account
+                      {unreadCount > 0 && (
+                        <>
+                          <span aria-hidden="true">{` · ${unreadCount}`}</span>
+                          <span className="sr-only">{`, ${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}`}</span>
+                        </>
+                      )}
+                    </span>
                   </button>
                 }
               >
@@ -184,11 +206,11 @@ export default function Navbar({ user }: NavbarProps) {
                 <Link to="/collaborate" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>Collaborate</Link>
                 {canModerate && (
                   <>
-                    <div className="nw-glass-dropdown-divider" />
+                    <div className="nw-glass-dropdown-divider" role="separator" />
                     <Link to="/admin" role="menuitem" className="nw-glass-dropdown-item" onClick={() => setMenuOpen(false)}>Admin console</Link>
                   </>
                 )}
-                <div className="nw-glass-dropdown-divider" />
+                <div className="nw-glass-dropdown-divider" role="separator" />
                 <button
                   type="button"
                   className="nw-glass-dropdown-item nw-glass-dropdown-item-danger"
@@ -210,6 +232,7 @@ export default function Navbar({ user }: NavbarProps) {
             type="button"
             className="mobile-menu-btn"
             aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer"
             aria-label="Toggle navigation menu"
             onClick={() => setMobileOpen((open) => !open)}
           >
@@ -220,6 +243,7 @@ export default function Navbar({ user }: NavbarProps) {
         <AnimatePresence>
           {mobileOpen && (
             <motion.div
+              id="mobile-nav-drawer"
               className="mobile-drawer open"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -227,7 +251,7 @@ export default function Navbar({ user }: NavbarProps) {
               transition={{ duration: DURATION.med, ease: EASE_SMOOTH }}
               style={{ overflow: 'hidden' }}
             >
-              <div className="mobile-drawer-links">
+              <nav className="mobile-drawer-links" aria-label="Mobile navigation">
                 <button
                   type="button"
                   className="button button-secondary button-sm"
@@ -272,7 +296,7 @@ export default function Navbar({ user }: NavbarProps) {
                 <NavLink to="/collaborate" onClick={() => setMobileOpen(false)}>
                   Collaborate
                 </NavLink>
-              </div>
+              </nav>
 
               <div className="mobile-drawer-actions">
                 <ThemeToggle showLabel />

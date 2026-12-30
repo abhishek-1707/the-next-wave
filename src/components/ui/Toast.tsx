@@ -36,7 +36,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="nw-toast-stack" aria-live="polite" aria-relevant="additions">
+      <div className="nw-toast-stack">
         <AnimatePresence>
           {toasts.map((item) => (
             <motion.div

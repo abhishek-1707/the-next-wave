@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { DURATION, EASE_SMOOTH } from '../motion/presets'
@@ -22,8 +22,15 @@ export default function GlassModal({
   footer,
   children,
 }: GlassModalProps) {
+  const titleId = useId()
+  const descId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
+  const onCloseRef = useRef(onClose)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!isOpen) return
@@ -33,17 +40,20 @@ export default function GlassModal({
     function handleKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key === 'Tab' && dialogRef.current) {
         const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
         )
-        if (focusable.length === 0) return
+        if (focusable.length === 0) {
+          event.preventDefault()
+          return
+        }
         const first = focusable[0]
         const last = focusable[focusable.length - 1]
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
           event.preventDefault()
           last.focus()
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -63,7 +73,7 @@ export default function GlassModal({
       document.body.style.overflow = prevOverflow
       previousFocusRef.current?.focus()
     }
-  }, [isOpen, onClose])
+  }, [isOpen])
 
   if (typeof document === 'undefined') return null
 
@@ -83,7 +93,8 @@ export default function GlassModal({
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
-            aria-label={title}
+            aria-labelledby={titleId}
+            aria-describedby={description ? descId : undefined}
             data-glass=""
             data-glass-refract="strong"
             className={`nw-glass-modal ${size === 'lg' ? 'nw-glass-modal-lg' : ''}`}
@@ -95,8 +106,8 @@ export default function GlassModal({
           >
             <div className="nw-glass-modal-head">
               <div>
-                <h2>{title}</h2>
-                {description && <p>{description}</p>}
+                <h2 id={titleId}>{title}</h2>
+                {description && <p id={descId}>{description}</p>}
               </div>
               <button
                 type="button"

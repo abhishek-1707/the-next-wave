@@ -100,6 +100,15 @@
   .section {
     padding: 36px 0;
   }
+
+  .footer-col a {
+    display: inline-block;
+    padding-block: 5px;
+  }
+
+  .text-link {
+    padding-block: 4px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

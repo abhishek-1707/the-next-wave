@@ -24,20 +24,32 @@ export default function GlassDropdown({
 }: GlassDropdownProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const onOpenChangeRef = useRef(onOpenChange)
+
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange
+  }, [onOpenChange])
 
   useEffect(() => {
     if (!isOpen) return
 
     function handleClickOutside(event: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        onOpenChange(false)
+        onOpenChangeRef.current(false)
+      }
+    }
+
+    function handleFocusOut(event: FocusEvent) {
+      const next = event.relatedTarget as Node | null
+      if (rootRef.current && next && !rootRef.current.contains(next)) {
+        onOpenChangeRef.current(false)
       }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.stopPropagation()
-        onOpenChange(false)
+        onOpenChangeRef.current(false)
         const triggerBtn = rootRef.current?.querySelector<HTMLElement>('button, a')
         triggerBtn?.focus()
         return
@@ -55,13 +67,16 @@ export default function GlassDropdown({
       }
     }
 
+    const rootNode = rootRef.current
     document.addEventListener('mousedown', handleClickOutside)
+    rootNode?.addEventListener('focusout', handleFocusOut)
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
+      rootNode?.removeEventListener('focusout', handleFocusOut)
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [isOpen, onOpenChange])
+  }, [isOpen])
 
   return (
     <div ref={rootRef} className={`nw-glass-dropdown ${className}`.trim()}>

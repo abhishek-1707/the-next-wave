@@ -230,6 +230,9 @@
 
 .mobile-menu-btn {
   display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--glass-border);
@@ -253,7 +256,6 @@
 
 .mobile-drawer.open {
   display: block;
-  animation: nw-drawer-in var(--dur-med) var(--ease-out) both;
 }
 
 .mobile-drawer-links {

@@ -105,12 +105,20 @@ export function TiltCard({
 }) {
   const rx = useMotionValue(0)
   const ry = useMotionValue(0)
+  const rectRef = useRef<DOMRect | null>(null)
   const springX = useSpring(rx, { stiffness: 260, damping: 24 })
   const springY = useSpring(ry, { stiffness: 260, damping: 24 })
 
+  function handleEnter(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'mouse') return
+    rectRef.current = event.currentTarget.getBoundingClientRect()
+  }
+
   function handleMove(event: React.PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse') return
-    const rect = event.currentTarget.getBoundingClientRect()
+    const rect = rectRef.current ?? event.currentTarget.getBoundingClientRect()
+    rectRef.current = rect
+    if (rect.width <= 0 || rect.height <= 0) return
     const px = (event.clientX - rect.left) / rect.width - 0.5
     const py = (event.clientY - rect.top) / rect.height - 0.5
     rx.set(-py * maxDeg * 2)
@@ -118,6 +126,7 @@ export function TiltCard({
   }
 
   function handleLeave() {
+    rectRef.current = null
     rx.set(0)
     ry.set(0)
   }
@@ -127,6 +136,7 @@ export function TiltCard({
       <motion.div
         className="tilt-inner"
         style={{ rotateX: springX, rotateY: springY }}
+        onPointerEnter={handleEnter}
         onPointerMove={handleMove}
         onPointerLeave={handleLeave}
       >

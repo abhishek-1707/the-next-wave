@@ -462,8 +462,11 @@ export default function AsciiEnvironment() {
     let resizeTimer = 0
     const mutateRand = seededRandom(551199)
 
+    let disposed = false
+    let palette = getPalette(isLight)
+
     function rebuildSprites() {
-      const palette = getPalette(isLight)
+      palette = getPalette(isLight)
       sharpSprites = palette.particleSpritesRgb.map((rgb) => createGlowSprite(rgb, 0.1))
       bokehSprites = palette.particleSpritesRgb.map((rgb) => createGlowSprite(rgb, 0.9))
     }
@@ -594,7 +597,6 @@ export default function AsciiEnvironment() {
 
     function drawFrame(dt: number, animate: boolean) {
       if (!ctx) return
-      const palette = getPalette(isLight)
       ctx.clearRect(0, 0, width, height)
 
       // Smooth frame-rate independent route intensity lerp
@@ -998,7 +1000,7 @@ export default function AsciiEnvironment() {
     startOrDrawStatic()
 
     document.fonts?.ready.then(() => {
-      if (reducedMotion) drawFrame(0, false)
+      if (!disposed && reducedMotion) drawFrame(0, false)
     })
 
     window.addEventListener('resize', onResize, { passive: true })
@@ -1007,6 +1009,7 @@ export default function AsciiEnvironment() {
     coarseQuery.addEventListener('change', onCoarseChange)
 
     return () => {
+      disposed = true
       stopLoop()
       window.clearTimeout(resizeTimer)
       themeObserver.disconnect()

@@ -305,7 +305,7 @@
 }
 
 .event-poster-card:hover {
-  transform: translateY(-4px);
+  transform: perspective(1000px) rotateX(var(--gtilt-x)) rotateY(var(--gtilt-y)) translateY(-4px);
   border-color: var(--glass-border-highlight);
   box-shadow: var(--glass-shadow-hover);
 }

@@ -20,6 +20,8 @@ export default function GlassTooltip({
   const id = useId()
   const [open, setOpen] = useState(false)
   const timerRef = useRef<number | null>(null)
+  const hoveredRef = useRef(false)
+  const focusedRef = useRef(false)
 
   function clearTimer() {
     if (timerRef.current !== null) {
@@ -28,12 +30,13 @@ export default function GlassTooltip({
     }
   }
 
-  function show() {
+  function scheduleShow() {
     clearTimer()
     timerRef.current = window.setTimeout(() => setOpen(true), delayMs)
   }
 
-  function hide() {
+  function maybeHide() {
+    if (hoveredRef.current || focusedRef.current) return
     clearTimer()
     setOpen(false)
   }
@@ -41,7 +44,10 @@ export default function GlassTooltip({
   useEffect(() => {
     if (!open) return
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        clearTimer()
+        setOpen(false)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -52,11 +58,10 @@ export default function GlassTooltip({
   return (
     <span
       className={`nw-glass-tooltip-anchor ${className}`.trim()}
-      aria-describedby={open ? id : undefined}
-      onMouseEnter={show}
-      onMouseLeave={hide}
-      onFocus={show}
-      onBlur={hide}
+      onMouseEnter={() => { hoveredRef.current = true; scheduleShow() }}
+      onMouseLeave={() => { hoveredRef.current = false; maybeHide() }}
+      onFocus={() => { focusedRef.current = true; scheduleShow() }}
+      onBlur={() => { focusedRef.current = false; maybeHide() }}
     >
       {children}
       <AnimatePresence>

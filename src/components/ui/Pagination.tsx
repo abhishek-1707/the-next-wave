@@ -60,6 +60,7 @@ export default function Pagination({
               key={entry}
               type="button"
               className={`nw-page-btn ${entry === safePage ? 'is-active' : ''}`}
+              aria-label={`Page ${entry}`}
               aria-current={entry === safePage ? 'page' : undefined}
               onClick={() => onPageChange(entry)}
             >

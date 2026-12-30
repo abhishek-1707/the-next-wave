@@ -24,7 +24,7 @@ type PointerGlassContextValue = {
 const PointerGlassContext = createContext<PointerGlassContextValue | null>(null)
 
 function clearGlassElement(el: HTMLElement | null) {
-  if (!el) return
+  if (!el || !el.isConnected) return
   el.removeAttribute('data-glass-active')
   el.style.removeProperty('--gx')
   el.style.removeProperty('--gy')
@@ -80,13 +80,6 @@ export function PointerGlassProvider({ children }: { children: ReactNode }) {
     function flushPointer() {
       rafId = 0
       if (reducedMotion || !pointerActive) return
-
-      const vw = window.innerWidth || 1
-      const vh = window.innerHeight || 1
-      root.style.setProperty('--nw-px', `${lastX.toFixed(1)}px`)
-      root.style.setProperty('--nw-py', `${lastY.toFixed(1)}px`)
-      root.style.setProperty('--nw-pnx', (lastX / vw).toFixed(4))
-      root.style.setProperty('--nw-pny', (lastY / vh).toFixed(4))
 
       notifyPointer(lastX, lastY, true)
 
@@ -161,6 +154,11 @@ export function PointerGlassProvider({ children }: { children: ReactNode }) {
 
     function onVisibilityChange() {
       if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId)
+          rafId = 0
+        }
+        pointerActive = false
         clearGlassElement(activeEl)
         activeEl = null
         activeRect = null

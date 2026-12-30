@@ -23,13 +23,19 @@ const GROUP_LABELS: Record<SearchHit['entity_type'], string> = {
 
 export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
   const navigate = useNavigate()
+  const dialogRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const onCloseRef = useRef(onClose)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchHit[]>([])
   const [activeIndex, setActiveIndex] = useState(-1)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!isOpen) {
@@ -45,16 +51,47 @@ export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
       return
     }
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const timer = window.setTimeout(() => inputRef.current?.focus(), 20)
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onCloseRef.current()
+        return
+      }
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )
+        if (focusable.length === 0) {
+          event.preventDefault()
+          return
+        }
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.clearTimeout(timer)
+      document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [isOpen, onClose])
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen || activeIndex < 0) return
+    const activeNode = document.getElementById(`global-search-opt-${activeIndex}`)
+    activeNode?.scrollIntoView({ block: 'nearest' })
+  }, [activeIndex, isOpen])
 
   useEffect(() => {
     if (!isOpen) return
@@ -149,6 +186,7 @@ export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
           onClick={onClose}
         >
           <motion.div
+            ref={dialogRef}
             data-glass=""
             data-glass-refract="strong"
             className="search-modal"
@@ -166,18 +204,22 @@ export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
                 ref={inputRef}
                 id="global-search-input"
                 type="search"
+                role="combobox"
+                aria-expanded={results.length > 0}
+                aria-controls="global-search-listbox"
+                aria-activedescendant={activeIndex >= 0 ? `global-search-opt-${activeIndex}` : undefined}
                 className="search-modal-input"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Search members, projects, hackathons, DSA…"
               />
-              <button type="button" className="button button-ghost button-sm" onClick={onClose}>
+              <button type="button" className="button button-ghost button-sm" aria-label="Close search" onClick={onClose}>
                 Esc
               </button>
             </div>
 
-            <div className="search-modal-body">
+            <div className="search-modal-body" id="global-search-listbox" role="listbox" aria-label="Search results">
               {error && <p className="alert alert-error" role="alert">{error}</p>}
 
               {!query.trim() && !error && (
@@ -196,12 +238,15 @@ export default function GlobalSearch({ isOpen, onClose }: GlobalSearchProps) {
               )}
 
               {!isLoading && grouped.map(([type, entries]) => (
-                <div key={type} className="search-modal-group">
-                  <span className="search-modal-group-title">{GROUP_LABELS[type]}</span>
+                <div key={type} className="search-modal-group" role="group" aria-labelledby={`search-grp-${type}`}>
+                  <span id={`search-grp-${type}`} className="search-modal-group-title">{GROUP_LABELS[type]}</span>
                   {entries.map(({ item, flatIndex }) => (
                     <button
                       key={`${item.entity_type}-${item.entity_id}`}
+                      id={`global-search-opt-${flatIndex}`}
                       type="button"
+                      role="option"
+                      aria-selected={flatIndex === activeIndex}
                       className="search-modal-item"
                       style={
                         flatIndex === activeIndex
